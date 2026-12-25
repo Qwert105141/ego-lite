@@ -1,0 +1,67 @@
+// 16x16 textures, all painted in code. Alpha marks window glass on solid blocks and transparency on cut-out blocks.
+const TEX = (() => {
+  let seed = 1; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const add = (c, k) => [c[0] + k, c[1] + k, c[2] + k, c[3] === undefined ? 255 : c[3]];
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 255];
+  const noise = (h, amp = 10, more = []) => { const b = hex(h), m = more.map(hex); return () => { const k = R(); return m.length && k < .28 ? add(m[R() * m.length | 0], (R() - .5) * amp) : add(b, (R() - .5) * 2 * amp); }; };
+  const brick = (h, mor, bw = 8, bh = 4, amp = 9) => { const b = hex(h), m = hex(mor), t = {}; return (x, y) => { const r = y / bh | 0, xx = (x + (r % 2) * (bw >> 1)) % 16, k = r + '_' + (xx / bw | 0); if (y % bh === bh - 1 || xx % bw === bw - 1) return add(m, (R() - .5) * 6); t[k] ??= (R() - .5) * 2.4 * amp; return add(b, t[k] + (R() - .5) * 5); }; };
+  const tile = (h, line, n = 8, amp = 5) => { const b = hex(h), m = hex(line), t = {}; return (x, y) => { if (x % n === 0 || y % n === 0) return add(m, (R() - .5) * 4); const k = (x / n | 0) + '_' + (y / n | 0); t[k] ??= (R() - .5) * 2 * amp; return add(b, t[k] + (R() - .5) * 4); }; };
+  const plain = (h, amp = 3, edge) => { const b = hex(h), e = edge && hex(edge); return (x, y) => e && (y === 15 || x === 15) ? add(e, 0) : add(b, (R() - .5) * 2 * amp); };
+  const glass = (h, fr, o = {}) => { const g = hex(h), f = hex(fr); return (x, y) => { const e = o.e ?? 1; if (x < e || x > 15 - (o.r ?? 0) || y < (o.t ?? e) || y > 15 - (o.b ?? 0) || (o.mv && x === 8) || (o.mh && y === o.mh)) return add(f, (R() - .5) * 8); const s = (x + y) % 16; return [...add(g, (s > 4 && s < 8 ? 16 : 0) + (15 - y) * 1.1 + (R() - .5) * 4).slice(0, 3), 70]; }; };
+  const stripes = (a, b, n = 4, vert = false, dk) => { const p = hex(a), q = hex(b), d = dk && hex(dk); return (x, y) => { const k = (vert ? x : y) % n; return add(d && k === n - 1 ? d : k < n / 2 ? p : q, (R() - .5) * 6); }; };
+  const leaf = (a, b, c) => { const p = [a, b, c].map(hex), g = Array.from({ length: 64 }, R); return (x, y) => { const k = g[(y >> 1) * 8 + (x >> 1)] * .55 + R() * .45; return add(k < .34 ? add(p[2], -14) : k < .62 ? p[0] : p[1], (R() - .5) * 12); }; };
+  const T = {};
+  const G = ['#5d8b40', '#6a984a', '#527d39'], DR = '#8a6a48';
+  T.grass = noise(G[0], 8, [G[1], G[2], '#76a04f']);
+  T.grass_side = (x, y) => y < 3 + (x * 7 % 3 ? R() * 1.6 : 1) ? noise(G[0], 8, [G[2]])() : noise(DR, 9, ['#775a3c'])();
+  T.drygrass = noise('#bda66c', 9, ['#cdb87e', '#a99258', '#8f9a55']);
+  T.drygrass_side = (x, y) => y < 2 + R() * 2 ? noise('#bda66c', 9)() : noise(DR, 9, ['#775a3c'])();
+  T.dirt = noise(DR, 9, ['#775a3c', '#9b7a55']); T.stone = noise('#83817c', 9, ['#74726e', '#928f89']);
+  T.water = (x, y) => [...add(hex('#3f7d92'), Math.sin((x + y * 2) * .8) * 7 + (R() - .5) * 8).slice(0, 3), 200];
+  T.asphalt = noise('#5b5e63', 5, ['#65686d', '#54575b']);
+  T.asphalt_w = (x, y) => x > 3 && x < 12 && y > 3 && y < 12 ? add(hex('#e4e4de'), (R() - .5) * 14) : noise('#5b5e63', 5)();
+  T.asphalt_y = (x, y) => x > 3 && x < 12 ? add(hex('#e0b440'), (R() - .5) * 14) : noise('#5b5e63', 5)();
+  T.concrete = tile('#b1aea7', '#a19e97', 8, 4); T.brickpave = brick('#b27863', '#a08c80', 8, 4, 8); T.tilepave = tile('#d3c9b4', '#bdb29c', 8, 6);
+  T.infield = noise('#c5764f', 7, ['#b96a45', '#d18560']);
+  T.track_blue = noise('#2f6ea6', 4, ['#3a79b0']); T.track_red = noise('#b95255', 5, ['#c45f60']);
+  T.court_blue = noise('#2b64ab', 3); T.court_green = noise('#8db897', 4); T.line_white = noise('#eeeee9', 4);
+  T.turf_a = noise('#3e7f45', 6, ['#4b8d50']); T.turf_b = noise('#509556', 6, ['#5ba160']);
+  T.crop_a = noise('#3f7a38', 9, ['#58934a']); T.crop_b = noise('#5e9948', 10, ['#6ca854', '#4f8a40']); T.crop_c = noise('#a99a6a', 9, ['#b8a978']); T.mud = noise('#7d684c', 8, ['#8d7759', '#6d5a41']);
+  T.trunk = (x, y) => add(hex(x % 5 === 0 ? '#5a4632' : '#77603f'), (R() - .5) * 16); T.trunk_top = noise('#9b8258', 8); T.palmtrunk = (x, y) => add(hex(y % 5 === 0 ? '#7f745f' : '#a59a83'), (R() - .5) * 10);
+  T.leaf_dark = leaf('#3b6a35', '#4a7a3f', '#2b5029'); T.leaf_mid = leaf('#53813c', '#649248', '#3f6830'); T.leaf_light = leaf('#7d9c4b', '#90ad5b', '#65843c'); T.leaf_flame = leaf('#d6512a', '#e8703a', '#5a7d36'); T.leaf_palm = leaf('#5a9a48', '#6dab55', '#437c38'); T.hedge = leaf('#477f3b', '#569147', '#386a30');
+  const plant = (st, fl) => (x, y) => { const h = (x * 37 % 11) + 3; if (fl && ((x - 4) ** 2 + (y - 5) ** 2 < 5 || (x - 11) ** 2 + (y - 7) ** 2 < 4)) return add(hex(fl), (R() - .5) * 26); return (x % 3 === 1 || x * 7 % 5 === 0) && y > h ? add(hex(st), (R() - .5) * 26) : [80, 110, 50, 0]; };
+  T.flower_o = plant('#5f8f3c', '#f0a02c'); T.flower_r = plant('#4f8236', '#dd3f3c'); T.reed = plant('#8aa04e');
+  T.brick_red = brick('#ad6456', '#9d7568', 8, 3, 7); T.brick_pink = brick('#c3917f', '#b08776', 8, 3, 6); T.tan = tile('#dfb48e', '#cda17c', 8, 4); T.tan_dk = tile('#c89a68', '#b2875a', 8, 5); T.stonebeige = tile('#c8b79c', '#b4a389', 8, 4);
+  T.cream = tile('#e4dbc4', '#d2c8b0', 8, 3); T.granite = tile('#9a9a98', '#87878a', 8, 5); T.granite_dk = tile('#6c6d70', '#5c5d60', 8, 4); T.white = plain('#ecebe5', 3, '#dcdbd4'); T.wall_gray = tile('#b4b7ba', '#a2a5a8', 8, 4); T.wall_pink = tile('#ddb9a4', '#cba793', 8, 4);
+  T.win_dark = glass('#3b4d5c', '#c9c6bd', { mv: 1 }); T.win_blue = glass('#4a7c9c', '#aeb6ba', { mv: 1, e: 1 }); T.win_teal = glass('#3f8f86', '#7f9a95', { mv: 1, mh: 8 }); T.win_curtain = glass('#2f6d6a', '#3d5a58', { mh: 8 }); T.win_warm = glass('#6a5f49', '#c9c6bd', { mv: 1 });
+  T.louver_green = stripes('#2c8a7b', '#1f6b60', 4, false, '#134a43'); T.louver_gray = stripes('#a9b2b6', '#8d979c', 4, false, '#6d777c');
+  T.steel_green = plain('#2e6a58', 4, '#22513f'); T.steel_blue = plain('#4f7ba0', 4, '#3e6485'); T.steel_red = plain('#b5282c', 4, '#8f1d22'); T.steel_dark = plain('#43484c', 4, '#33383b'); T.steel_white = plain('#dfe2e2', 3, '#c5c9ca');
+  T.roof_gray = tile('#a39f97', '#97938b', 16, 3); T.roof_white = (x, y) => add(hex(x % 8 === 0 ? '#cfd0ca' : '#e6e6e0'), (R() - .5) * 4); T.roof_metal = (x, y) => add(hex(x % 4 === 0 ? '#5b6876' : '#718092'), (R() - .5) * 6); T.roof_green = (x, y) => add(hex(y % 4 === 0 ? '#6f8f62' : '#87a878'), (R() - .5) * 6);
+  T.roof_pv = (x, y) => add(hex(x % 8 === 0 || y % 16 === 0 ? '#8c9bab' : x % 4 === 0 || y % 4 === 0 ? '#2c4569' : '#22375a'), (R() - .5) * 5);
+  T.wood = stripes('#7d5836', '#6d4b2d', 4, true, '#573a22'); T.plank = stripes('#a67d55', '#98704a', 4, false, '#7a5838'); T.marble = noise('#eceae4', 5, ['#dcd9d2']); T.bronze = stripes('#2f7f74', '#27695f', 4, false, '#1c4e47'); T.gold = noise('#d9ab4c', 10, ['#ecca74']); T.lamp = (x, y) => add(hex(x % 8 === 4 || y === 0 || y === 15 ? '#4a4e50' : '#fbeec8'), (R() - .5) * 8); T.rock = noise('#a59d8e', 11, ['#8f8778', '#bab2a3']);
+  T.gate_brown = brick('#8a6b5e', '#765a4f', 16, 8, 5); T.gate_band = plain('#5f4a43', 4); T.rail = (x, y) => y < 2 || x % 5 === 2 ? add(hex('#c8ccce'), (R() - .5) * 8) : [190, 195, 198, 0];
+  T.town_white = tile('#dcd9d0', '#cdcac1', 8, 3); T.town_gray = tile('#a9aaa9', '#9a9b9a', 8, 4); T.town_brown = brick('#a87c66', '#957060', 8, 4, 6); T.town_beige = tile('#d1bf9f', '#c1af8f', 8, 4); T.town_win = glass('#46545f', '#d7d4cb', { mv: 1 });
+  T.roof_red = stripes('#b0503f', '#9a4334', 4, true); T.roof_tin = stripes('#6f93a8', '#5f8296', 4, true); T.seat_red = stripes('#bd6a58', '#a95a49', 8); T.seat_org = stripes('#d6a262', '#c29053', 8); T.seat_gray = stripes('#b6b5b0', '#a4a39e', 8); T.awning = stripes('#6d4a5a', '#5f3f4e', 8, true); T.red_glass = glass('#7e3a3c', '#b5282c', { mv: 1 }); T.chrome = (x, y) => add(hex('#c9d3d8'), (8 - y) * 5); T.rust = noise('#6d4433', 8, ['#7f523d']);
+  T.post = plain('#3a4044', 5); T.trunk_thin = T.trunk; T.windmill = noise('#e79b2c', 10, ['#f3b24a']); T.container = stripes('#d98a86', '#c97a76', 8, true); T.solar_side = stripes('#8b959b', '#7c868c', 4, true); T.road_red = noise('#a84f45', 6, ['#9c463d', '#b25a4f']);
+  T.indoor = (x, y) => x < 1 || x > 14 || y < 1 || x === 7 || x === 8 ? add(hex('#8f979b'), (R() - .5) * 6) : (y > 6 && y < 9 && (x === 6 || x === 9)) ? hex('#e6e8e8') : add(hex('#3c4c52'), (15 - y) * 1.4 + (R() - .5) * 4);
+  T.floor_terrazzo = (x, y) => add(hex(x % 8 === 0 || y % 8 === 0 ? '#bdb8ab' : R() < .2 ? '#b9b2a2' : R() < .12 ? '#8f897b' : '#cfcabd'), (R() - .5) * 5); T.floor_wood = stripes('#b98a5a', '#ad7e50', 4, false, '#8a6440'); T.floor_carpet = noise('#56657a', 6, ['#4d5b6f', '#5f6f85']); T.floor_gym = stripes('#d9a566', '#d09a5b', 8, true, '#bd894c');
+  T.wall_in = plain('#ece7da', 2, '#ded8c9'); T.wall_mint = plain('#a9c8b2', 2, '#9dbda7'); T.wall_sand = plain('#d9c59c', 2, '#ccb78c'); T.wall_blue = plain('#b2c6d3', 2, '#a5bac8'); T.wall_tile = (x, y) => add(hex(x % 4 === 0 || y % 4 === 0 ? '#b9c6c8' : '#eef3f2'), (R() - .5) * 4); T.door_in = stripes('#8a6440', '#7d5a39', 8, true); T.ceil_light = (x, y) => x > 1 && x < 14 && y > 4 && y < 11 ? hex('#fffdf2') : add(hex('#e9e7e0'), (R() - .5) * 4); T.stair = (x, y) => add(hex(y < 2 ? '#8f897b' : '#c4beb0'), (R() - .5) * 6);
+  T.runway = noise('#44474b', 4, ['#4b4e53', '#3e4145']); T.runway_w = noise('#e8e8e2', 5); T.apron = tile('#a9aaa6', '#94958f', 16, 4); T.hangar = stripes('#8fa1a8', '#7f9198', 4, true, '#71828a'); T.rubble = noise('#8d867b', 16, ['#6f675d', '#a89f91', '#7d4b3c']);
+  T.paver = brick('#8f8680', '#766f6a', 8, 8, 6); T.kerb = plain('#b9b7b0', 4, '#a19f98');
+  T.grasspave = (x, y) => { const a = x % 8, b = y % 8; return a < 2 || b < 2 ? add(hex('#aaa79d'), (R() - .5) * 10) : noise(G[0], 8, [G[2]])(); };
+  // harbour blocks
+  T.forest = leaf('#3f6b36', '#4c7a3e', '#305529'); T.forest_side = noise('#6b5a40', 9, ['#5a4b36']); T.ghost = plain('#43484c', 4); T.roof_blue = stripes('#4d88b8', '#4179a8', 4, true); T.roof_orange = stripes('#d9762c', '#c56522', 4, false, '#a65218'); T.quay = tile('#bdbab1', '#a5a299', 16, 4); T.rock_dark = noise('#6f6a60', 11, ['#5d5950', '#807a6e']); T.ballast = noise('#7d766c', 14, ['#69635a', '#918a7e']); T.deck_wood = stripes('#a5835c', '#967650', 4, false, '#775b3b');
+  T.town_pink = tile('#d9b7a8', '#c8a697', 8, 4); T.town_green = tile('#a9bda6', '#98ac95', 8, 4);
+  const SIDE = { forest: 'forest_side',  grass: 'grass_side', drygrass: 'drygrass_side', asphalt: 'concrete', asphalt_w: 'concrete', road_red: 'concrete', paver: 'concrete', brickpave: 'concrete', tilepave: 'concrete', grasspave: 'dirt' }, BOTTOM = { floor_terrazzo: 'wall_in', floor_wood: 'wall_in', floor_carpet: 'wall_in', floor_gym: 'wall_in', grass: 'concrete', drygrass: 'concrete', trunk: 'trunk_top' }, TOP = { trunk: 'trunk_top' };
+  const ROOF = { win_dark: 'concrete', win_blue: 'concrete', win_teal: 'concrete', win_curtain: 'concrete', town_win: 'concrete', red_glass: 'steel_red', brick_red: 'roof_gray', brick_pink: 'roof_gray', town_brown: 'concrete', town_pink: 'concrete', town_green: 'concrete', seat_red: 'seat_red' };
+  function build(names) {
+    const lay = [], id = {}, L = n => { if (!(n in id)) { if (!T[n]) throw new Error('texture ' + n); id[n] = lay.length; lay.push(n); } return id[n]; };
+    const LAY = new Uint8Array(256 * 3);
+    names.forEach((n, i) => { if (!i) return; LAY[i * 3] = L(TOP[n] || ROOF[n] || n); LAY[i * 3 + 1] = L(SIDE[n] || n); LAY[i * 3 + 2] = L(BOTTOM[n] || n); });
+    const px = new Uint8Array(lay.length * 1024), avg = [];
+    lay.forEach((n, l) => { seed = 7 + l * 977; let s = [0, 0, 0]; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = T[n](x, y), o = l * 1024 + (y * 16 + x) * 4; for (let k = 0; k < 4; k++) px[o + k] = Math.max(0, Math.min(255, c[k] ?? 255)); for (let k = 0; k < 3; k++) s[k] += px[o + k] / 256; } avg.push(s); });
+    return { LAY, px, layers: lay, id, avg };
+  }
+  return { build };
+})();
