@@ -1,0 +1,3 @@
+// height map of the standing surface around a point: node h1.js zone x z half [y]
+const { open } = require('./t.js'); (async () => { const [, , z, X, Z, H, Y] = process.argv; const { b, p } = await open(z, { vp: { width: 300, height: 200 } });
+  console.log(await p.evaluate(([X, Z, H, Y]) => { const o = []; for (let z = Z - H; z <= Z + H; z++) { let s = String(z).padStart(5) + ' '; for (let x = X - H; x <= X + H; x++) { const f = SIM.floorY(x + .5, z + .5, Y); s += (SIM.solid(x + .5, f + 1.15, z + .5) ? '#' : ' ') + String(Math.round(f)).padStart(2); } o.push(s); } return o.join('\n'); }, [X, Z, H, Y || 9].map(Number))); await b.close(); })();

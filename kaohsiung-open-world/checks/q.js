@@ -1,0 +1,1 @@
+const { open } = require('./t.js'); (async () => { const { b, p } = await open(process.argv[2], { vp: { width: 480, height: 300 } }); console.log(JSON.stringify(await p.evaluate(process.argv[3]))); await b.close(); })();
