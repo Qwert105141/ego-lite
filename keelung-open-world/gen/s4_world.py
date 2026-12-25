@@ -20,7 +20,7 @@ land_extra = [PLAT, PLINK, NEAST, NPEN, NWEST]
 BW = [LineString([(1306, 228), (1423, 168), (1613, 59)]).buffer(9, cap_style='flat'), LineString([(1561, 409), (1638, 420)]).buffer(5), LineString([(2167, 133), (2047, 313)]).buffer(6), LineString([(680, 242), (669, 235), (661, 232), (652, 230), (644, 230), (634, 232)]).buffer(4), LineString([(758, 238), (748, 220), (734, 204), (716, 191), (703, 183)]).buffer(4)]
 sea = unary_union([r['g'].intersection(WIN) for r in load('water') if r['g'].area > 0 and r['class'] not in ('swimming_pool', 'basin') and '加蓋' not in (r['name'] or '')]).difference(unary_union(land_extra + BW))
 E0 = pickle.load(open(f'{GEO}/s0.pkl', 'rb')); WHARF = [p for p in polys(sea.difference(E0['water'].buffer(1)).buffer(-4).buffer(4.3)) if 150 < p.area < 2e4 and p.intersection(E0['road']).area < .3 * p.area]      # decks over the water that the survey sheet shows as land
-say('waterfront added', [(round(p.area), int(p.centroid.x), int(p.centroid.y)) for p in WHARF]); WHARF = unary_union(WHARF).buffer(.5); BOARD = WHARF.intersection(E0['green']).buffer(-1).buffer(1.3); sea = sea.difference(WHARF)
+say('waterfront added', [(round(p.area), int(p.centroid.x), int(p.centroid.y)) for p in WHARF]); WHARF = unary_union(WHARF).buffer(.5); BOARD = WHARF.intersection(E0['green']).buffer(-1).buffer(1.3); sea = sea.difference(WHARF).difference(COVER)
 sea = sea.buffer(-.6).buffer(.6); water = ras(sea); bw = ras(BW); plat = ras(land_extra)
 dw = nd.distance_transform_edt(~water)
 

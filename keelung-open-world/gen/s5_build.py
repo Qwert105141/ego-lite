@@ -195,7 +195,16 @@ for s in SL:
         p = N[j]['p']; u = p.union(s.buffer(.12, join_style='mitre')).difference(unary_union([N[i]['p'] for a2, i in c_ if i != j])).buffer(-.75, join_style='mitre', mitre_limit=2).buffer(.75, join_style='mitre', mitre_limit=2)
         if u.geom_type == 'Polygon' and u.area > p.area + .5 * s.area: u = Polygon(u.simplify(.12).exterior, p.interiors); N[j]['p'] = u; N[j]['a'] = u.area; ns += 1; break
 print('slivers', len(SL), 'given to a neighbour', ns, flush=True)
-B = N; print('corners after', sum(len(b['p'].exterior.coords) for b in B), 'dropped', bad, flush=True)
+B = N
+# ---- 4. public buildings the sheet leaves nameless were cut into houses above: one outline, one building again
+TB = STRtree([b['p'] for b in B]); gone = set(); st_ = rng.bit_generator.state
+for r in sorted(rows, key=lambda r: -r['g'].area):
+    if r['name'] or r['subtype'] not in ('civic', 'medical', 'education', 'commercial') or r['g'].area < 500: continue
+    p = unary_union([Polygon(q.exterior) for q in polys(r['g'].buffer(0))]); i_ = [i for i in TB.query(p, predicate='intersects') if i not in gone and B[i]['p'].intersection(p).area > .5 * B[i]['p'].area]
+    if len(i_) < 3 or any(B[i]['n'] and B[i]['n'] != '基隆美術館' for i in i_) or sum(B[i]['p'].intersection(p).area for i in i_) < .65 * p.area: continue
+    q = unary_union([B[i]['p'].buffer(.12, join_style='mitre') for i in i_]).buffer(-.12, join_style='mitre'); q = Polygon(max(polys(q), key=lambda t: t.area).exterior).simplify(.3); arts = any(B[i]['n'] == '基隆美術館' for i in i_)
+    n_ = len(B); add(q, cls_(None, q) if arts else cls_(r, q), dict(name='基隆市文化中心' if arts else None, num_floors=None), src='osm'); gone |= set(i_); print('whole again', r['class'], round(q.area), len(i_), [int(v) for v in q.bounds], flush=True)
+B = [b for i, b in enumerate(B) if i not in gone]; rng.bit_generator.state = st_; print('corners after', sum(len(b['p'].exterior.coords) for b in B), 'dropped', bad, flush=True)
 pickle.dump(B, open(f'{GEO}/s5.pkl', 'wb')); print('total', len(B), collections.Counter(b['k'] for b in B), 'area', round(sum(b['a'] for b in B)))
 im = P1.copy(); m = ras([b['p'] for b in B if b['k'] == 'lot']); m2 = ras([b['p'] for b in B if b['k'] != 'lot']); im[m] = im[m] * .6 + np.array([255, 140, 0]) * .4; im[m2] = im[m2] * .6 + np.array([0, 160, 255]) * .4
 ed = ras([b['p'].exterior for b in B], touched=True); im[ed] = im[ed] * .5; re_ = ras([p.exterior for p in polys(roadU)], touched=True); im[re_] = (255, 240, 0)

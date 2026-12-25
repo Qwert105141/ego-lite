@@ -27,3 +27,7 @@ def lines(g):
     if g.is_empty: return []
     if g.geom_type == 'LineString': return [g]
     return [p for q in getattr(g, 'geoms', []) for p in lines(q)]
+
+# the mouth of the Tianliao canal was roofed over by the civic plaza; frame of the new deck over Zhongzheng Road: s runs to the harbour, t to the south-west
+def cruise(s, t): return 681 - .8535 * s - .521 * t, 3094.5 - .521 * s + .8535 * t
+COVER = Polygon([(615, 3074), (633, 3045.5), cruise(40, -22), cruise(20, -15), cruise(-80, -15), cruise(-80, 15), cruise(20, 15), cruise(40, 22)])

@@ -58,11 +58,52 @@ for c_ in CITY:
     else: say('no block for', c_[2])
 ATT = {'atm': ('atm',), 'bar': ('bar',), 'dj': ('djbooth',), 'claw': ('claw',), 'arcade': ('arcade',), 'slot': ('slot',), 'bed': ('dbed',), 'police': ('reception',), 'info': ('reception',), 'vault': ('gold',), 'med': ('reception', 'medbed'), 'shopw': ('cashier',), 'ammo': ('ammo',), 'food': ('cashier', 'fishtank', 'roundt'), 'wardrobe': ('mirror', 'clothes'), 'stash': ('cash',), 'gym': ('weights', 'ring'), 'ktv': ('karaoke',), 'cells': ('jail',), 'job': ('desk',)}
 OFF = {'gold': 1.7, 'dbed': 1.35, 'ring': 3.4, 'karaoke': 1.6, 'jail': 2.0, 'reception': 1.3, 'bar': 1.3, 'desk': 1.3, 'roundt': 1.9, 'djbooth': 1.3}
+# ---- the real public halls get rooms in the same way; what is inside is invented, the outlines are not
+FIT.update({
+ 'atrium': [('one', 'reception', .12, .5, 0), ('grid', 'lbench', 7, 6, 0), ('one', 'sculpt', .5, .3, 0), ('wall', 'plant', 'ew', 4)], 'shoe': [('wall', 'shoes', 'nw', 2.2), ('grid', 'lbench', 4, 3.4, 0), ('one', 'cashier', .85, .8, PI_)],
+ 'drug': [('grid', 'gondola', 2.4, 3.2, 0), ('wall', 'shelf', 'n', 2.2), ('one', 'cashier', .85, .8, PI_)], 'books': [('wall', 'bookwall', 'nw', 3.3), ('grid', 'shelf', 2.8, 3.2, 0), ('one', 'cashier', .85, .8, PI_), ('one', 'sofa', .2, .85, 0)],
+ 'sportg': [('wall', 'clothes', 'n', 1.9), ('wall', 'shoes', 'w', 2.2), ('grid', 'spinbike', 3, 3, 0), ('one', 'cashier', .85, .8, PI_)], 'bistro': [('wall', 'bar', 'n', 4.4, 1.2), ('grid', 'table', 3.2, 3.2, 0), ('wall', 'picture', 'e', 3, .02), ('one', 'plant', .9, .9, PI_)],
+ 'foodct': [('wall', 'foodbar', 'ns', 3.4, 1.0), ('grid', 'table', 3.4, 3.2, 0), ('wall', 'bins', 'e', 6)], 'cine': [('wall', 'tvwall', 'w', 1.5, .02), ('grid', 'seat', 1.5, 1.35, PI_)], 'cinel': [('one', 'reception', .15, .5, 0), ('grid', 'hightable', 6, 5, 0), ('wall', 'poster', 'ew', 3, .02), ('wall', 'vending', 'e', 2.4)],
+ 'checkin': [('grid', 'counter', 3.4, 7, 0), ('wall', 'seat', 'ns', 1.2, .7), ('wall', 'plant', 'w', 5), ('one', 'reception', .5, .5, PI_ / 2)], 'immig': [('grid', 'gate', 2.6, 6, 0), ('wall', 'pcdesk', 'e', 3, .8), ('wall', 'notice', 'ns', 5, .02)], 'waitl': [('wall', 'vending', 'e', 2.4), ('wall', 'tvwall', 'w', 4, .02), ('wall', 'plant', 'ns', 6), ('grid', 'waitrow', 3.2, 3.6, 0)],
+ 'duty': [('wall', 'drinks', 'n', 2.7), ('wall', 'shelf', 'e', 2.2), ('grid', 'gondola', 2.8, 3.4, 0), ('one', 'cashier', .5, .9, -PI_ / 2)], 'bag': [('grid', 'counter', 3, 7, 0), ('wall', 'bins', 'n', 7), ('wall', 'plant', 's', 6)], 'exh': [('one', 'sculpt', .5, .5, 0), ('wall', 'picture', 'nsew', 3.1, .02), ('grid', 'pedestal', 6, 5.5, 0), ('one', 'lbench', .3, .72, 0), ('one', 'lbench', .7, .28, 0)],
+ 'stacks': [('wall', 'bookwall', 'ns', 3.3), ('grid', 'shelf', 2.8, 2.6, 0)], 'read': [('wall', 'carrel', 'e', 1.9), ('wall', 'bookwall', 'n', 3.3), ('grid', 'table', 3.4, 3.2, 0)], 'playh': [('one', 'stage', .05, .5, 0), ('grid', 'seat', 1.7, 1.5, PI_)], 'dress': [('wall', 'mirror', 'n', 1.8, .02), ('wall', 'sink', 's', 2), ('grid', 'clothes', 3.4, 3.2, 0)], 'rehe': [('wall', 'mirror', 'n', 1.8, .02), ('one', 'piano', .2, .7, 0), ('grid', 'stool', 2.4, 2.4, 0)],
+ 'tickets': [('wall', 'teller', 'n', 2.5, .6), ('wall', 'vending', 'w', 2.4), ('grid', 'waitrow', 3.4, 5.4, 0), ('wall', 'plant', 's', 6), ('one', 'gate', .8, .4, 0), ('one', 'gate', .8, .6, 0)], 'busw': [('wall', 'teller', 'n', 2.5, .6), ('grid', 'waitrow', 3.2, 3.6, 0), ('wall', 'vending', 'e', 2.4), ('wall', 'notice', 's', 5, .02)], 'parkf': [('grid', 'scooterp', 3.4, 5.6, 0), ('wall', 'bins', 'n', 9)]})
+SHOPF = {'wear', 'konbini', 'cafe', 'shoe', 'drug', 'books', 'sportg', 'bistro', 'arcade2', 'duty', 'exh', 'read'}
+FIT.update({'mallc': [('grid', 'lbench', 8, 9, 0), ('grid', 'claw', 17, 9.6, 0), ('one', 'sculpt', .5, .5, 0), ('one', 'coffee', .28, .5, 0), ('one', 'hightable', .32, .42, 0), ('one', 'hightable', .32, .58, 0), ('one', 'reception', .72, .5, 0), ('grid', 'plant', 11, 7.4, 0), ('wall', 'vending', 'e', 2.6), ('wall', 'poster', 'ns', 4.6, .02)], 'galc': [('wall', 'picture', 'ns', 5, .02), ('grid', 'lbench', 9, 6, 0), ('grid', 'plant', 13, 6, 0)]})
+def row_(v0, v1, side, use): n = len(use); return [(i / n, v0, (i + 1) / n, v1, k, side, f'{lab}#{(1 if side == "s" else 11) + i}' if lab in ('展廳', '影廳', '服飾店', '餐廳') else lab) for i, (k, lab) in enumerate(use)]
+ZONES.update({
+ 'mall1': row_(0, .36, 's', [('wear', '服飾店'), ('konbini', '便利商店'), ('cafe', '咖啡店'), ('shoe', '鞋店'), ('drug', '藥妝店'), ('wear', '服飾店')]) + row_(.64, 1, 'n', [('drug', '藥妝店'), ('wear', '服飾店'), ('cafe', '咖啡店'), ('sportg', '運動用品店'), ('konbini', '便利商店')]) + [(0, .37, 1, .63, 'mallc', None, '')],
+ 'mall2': row_(0, .36, 's', [('wear', '服飾店'), ('wear', '服飾店'), ('books', '書店'), ('shoe', '鞋店'), ('sportg', '運動用品店')]) + row_(.64, 1, 'n', [('shoe', '鞋店'), ('wear', '服飾店'), ('books', '書店'), ('wear', '服飾店'), ('cafe', '咖啡店')]) + [(0, .37, 1, .63, 'mallc', None, '')],
+ 'mall3': row_(0, .34, 's', [('bistro', '餐廳')] * 5) + [(0, .36, 1, 1, 'foodct', None, '')], 'mall4': row_(0, .40, 's', [('cine', '影廳')] * 4) + [(0, .42, .55, 1, 'cinel', None, ''), (.57, .6, 1, 1, 'arcade2', 'w', '遊藝區')],
+ 'pier1': [(0, 0, .30, 1, 'checkin', None, ''), (.31, 0, .46, 1, 'immig', 'w', '證照查驗'), (.47, 0, .78, 1, 'waitl', 'w', '候船室'), (.79, 0, 1, 1, 'duty', 'w', '免稅商店')], 'pier2': [(0, 0, .34, 1, 'bag', None, '行李提領'), (.35, 0, .50, 1, 'immig', 'w', '證照查驗'), (.51, 0, 1, 1, 'waitl', None, '')],
+ 'pier3': [(0, 0, .2, .46, 'chief', 'e', '主管辦公室'), (0, .54, .2, 1, 'meet', 'e', '會議室'), (.21, 0, .6, 1, 'office', None, ''), (.62, 0, .8, 1, 'meet', 'w', '會議室'), (.81, 0, 1, 1, 'pantry', 'w', '茶水間')], 'pierw': [(0, 0, .5, 1, 'checkin', None, ''), (.51, 0, .7, 1, 'immig', 'w', '證照查驗'), (.71, 0, 1, 1, 'waitl', 'w', '候船室')],
+ 'gal1': [(0, 0, .56, 1, 'atrium', None, ''), (.58, 0, 1, .46, 'cafe', 'w', '咖啡店'), (.58, .54, 1, 1, 'books', 'w', '書店')], 'ym1': [(0, 0, .55, 1, 'front', None, ''), (.57, 0, 1, 1, 'books', 'w', '書店')], 'gal2': row_(0, .42, 's', [('exh', '展廳')] * 3) + row_(.58, 1, 'n', [('exh', '展廳')] * 3) + [(0, .43, 1, .57, 'galc', None, '')], 'gal3': [(0, 0, .58, 1, 'stacks', None, '書庫'), (.6, 0, 1, 1, 'read', 'w', '閱覽區')], 'gal4': [(0, 0, .68, 1, 'playh', 'e', '演藝廳'), (.7, 0, 1, .42, 'dress', 'w', '化妝室'), (.7, .58, 1, 1, 'rehe', 'w', '排練室')],
+ 'stn': [(0, 0, .66, 1, 'tickets', None, ''), (.68, 0, 1, .44, 'konbini', 'w', '便利商店'), (.68, .56, 1, 1, 'guard', 'w', '站務室')], 'meetf': [(0, 0, .6, 1, 'playh', 'e', '會議廳'), (.62, 0, 1, .44, 'meet', 'w', '會議室'), (.62, .56, 1, 1, 'lounge', 'w', '休息室')]})
+F_T, F_C, F_W = 'floor_terrazzo', 'floor_carpet', 'floor_wood'
+HALLS = {
+ '基港大樓': ('基隆港東岸旅客中心', 'steel_dark', 'win_dark', [('出境大廳', F_T, 'pier1'), ('入境與海關', F_T, 'pier2'), ('港務辦公室', F_C, 'pier3')], dict(roof='turf_a', per=5, ww=4.3, wy=(.4, 4.5), doors_every=30)),
+ '基隆市文化中心': ('基隆市文化中心（基隆美術館）', 'steel_white', 'win_dark', [('服務大廳', 'marble', 'gal1'), ('基隆美術館展廳', F_W, 'gal2'), ('圖書室', F_C, 'gal3'), ('演藝廳層', F_C, 'gal4')], dict(fh=6, roof='roof_gray', per=6, ww=3, typ=0, bw_='granite', doors_every=22)),
+ '陽明海洋文化藝術館': ('陽明海洋文化藝術館', 'cream', 'win_dark', [('服務大廳', 'marble', 'ym1'), ('展廳', F_W, 'exh'), ('展廳', F_W, 'exh')], dict(fh=5, roof='roof_gray', per=4.2, ww=1.7, wy=(.9, 3.9), bw_='stonebeige', doors_every=16)),
+ 'EAST COAST by BREEZE': ('東岸廣場 EAST COAST', 'white', 'win_blue', [('商店街', 'marble', 'mall1'), ('服飾與生活', F_T, 'mall2'), ('餐廳', F_W, 'mall3'), ('影城', F_C, 'mall4')], dict(fh=5, roof='roof_white', per=6, ww=4.6, wy=(.8, 3.8), doors_every=30)),
+ '西二西三碼頭倉庫': ('西岸旅客碼頭（西2、西3）', 'brick_pink', 'win_dark', [('旅客大廳', F_T, 'pierw'), ('候船室', F_T, 'waitl')], dict(roof='roof_gray', per=6, ww=3, doors_every=30)),
+ '基隆車站（南站）': ('基隆車站南站', 'steel_white', 'win_teal', [('售票大廳', F_T, 'stn'), ('月台聯絡層', F_T, 'waitl')], dict(roof='roof_white', per=4, ww=3.4, typ=2, doors_every=26)), '基隆車站（北站）': ('基隆車站北站', 'steel_white', 'win_teal', [('大廳', F_T, 'stn'), ('候車層', F_T, 'waitl')], dict(roof='roof_white', per=4, ww=3.4, typ=2, doors_every=26)),
+ '海港大樓': ('海港大樓', 'cream', 'win_dark', [('門廳', 'marble', 'front'), ('港務辦公室', F_C, 'office'), ('港務辦公室', F_C, 'office'), ('港務辦公室', F_C, 'office'), ('會議廳', F_W, 'meetf')], dict(roof='roof_gray', per=3.6, ww=2.2, wy=(1, 3), bw_='granite', doors_every=26)),
+ '基隆城際轉運站': ('基隆城際轉運站', 'wall_gray', 'win_teal', [('候車大廳', F_T, 'busw'), ('停車場', 'concrete', 'parkf'), ('停車場', 'concrete', 'parkf'), ('停車場', 'concrete', 'parkf')], dict(roof='roof_tin', per=5, ww=4, typ=1, doors_every=26))}
+LM['own'] = list(HALLS)
+def own_(h_):
+    def f(b):      # wings joined only by a narrow passage become halls of their own
+        p = b['p']; c = lambda q: themed({**b, 'p': q}, (0, 0, h_[0], h_[1], h_[2], h_[3], [], dict(h_[4]))); q = p.buffer(-3.2, join_style='mitre').buffer(3.2, join_style='mitre'); ps = sorted([r for r in polys(q) if r.area > 700], key=lambda r: -r.area)
+        if len(ps) < 2: return c(p)
+        for r in polys(p.difference(unary_union(ps).buffer(.3))):
+            if r.area > 25: building(r, len(h_[3]) * h_[4].get('fh', 5) + 1, h_[1], h_[2], roof=h_[4]['roof'], per=h_[4]['per'], ww=h_[4]['ww'], fh=h_[4].get('fh', 5))
+        return [c(r) for r in ps][0]
+    return f
+for k_, h_ in HALLS.items(): SPEC[k_] = own_(h_)
 def themed(b, c):
     """a hall with one use per floor; everything is set out in the frame of the block"""
     global furnish_out
-    x_, z_, name, wall, win, plan, use = c; fh = 4 if len(plan) > 3 or b['f'] < 4 else 5; n0, l0, r0, f0 = len(LM['doors']), len(LM['lifts']), len(LM['rooms']), len(LM['furn'])
-    r = hall(b, len(plan), fh, wall, win, name, [q[0] for q in plan], per=5, ww=3.8, typ=2 if win in ('win_teal', 'win_blue') else 1, doors_every=60, wy=(.8, 3.0))
+    x_, z_, name, wall, win, plan, use = c[:7]; kw = dict(per=5, ww=3.8, typ=2 if win in ('win_teal', 'win_blue') else 1, doors_every=60, wy=(.8, 3.0)); own = len(c) > 7; kw.update(c[7] if own else {}); fh = kw.pop('fh', 4 if len(plan) > 3 or b['f'] < 4 and not own else 5); n0, l0, r0, f0 = len(LM['doors']), len(LM['lifts']), len(LM['rooms']), len(LM['furn'])
+    r = hall(b, len(plan), fh, wall, win, name, [q[0] for q in plan], **kw)
     if r is None or r[0] is None: say('blocked', name); return r
     base, h = r; y0 = 8 + base; p = b['p']; mr = np.array(p.minimum_rotated_rectangle.exterior.coords)[:4]
     if np.hypot(*(mr[1] - mr[0])) < np.hypot(*(mr[2] - mr[1])): mr = np.roll(mr, -1, 0)
@@ -81,12 +122,19 @@ def themed(b, c):
                 if hi - lo > 3: zs += [(A0 + (A1 - A0) * i / n, lo, A0 + (A1 - A0) * (i + 1) / n, hi, kd, 's' if sd == 'n' else 'n', f'{lab}#{(k + 1) * 100 + (0 if sd == "n" else 20) + i + 1}') for i in range(n)]
             elif z[0] == 'mid': zs.append((A0, ca, A1, cb, z[1], None, ''))
             else: zs.append((A0 + (A1 - A0) * z[0], B0 + (B1 - B0) * z[1], A0 + (A1 - A0) * z[2], B0 + (B1 - B0) * z[3], *z[4:]))
-        open_ = []; walls = []
+        open_ = []; walls = []; wide_ = []
         for a0, b0, a1, b1, kd, sd, lab in zs:
             if not sd: continue
             door = {'n': ((a0 + a1) / 2, b0), 's': ((a0 + a1) / 2, b1), 'w': (a0, (b0 + b1) / 2), 'e': (a1, (b0 + b1) / 2)}[sd]
             t = o + u * door[0] + v * door[1]
+            if own:      # an outline with corners cut off: try along the same wall
+                for fr in (.5, .35, .65, .2, .8, .1, .9):
+                    dr = (a0 + (a1 - a0) * fr, door[1]) if sd in 'ns' else (door[0], b0 + (b1 - b0) * fr); t_ = o + u * dr[0] + v * dr[1]
+                    if inn[max(0, int(t_[1]) - z0 - 1):int(t_[1]) - z0 + 2, max(0, int(t_[0]) - x0 - 1):int(t_[0]) - x0 + 2].sum() >= 9: door, t = dr, t_; break
             if not (0 <= int(t[0]) < W) or V[int(t[1]), int(t[0]), yb] != ID['indoor']: door = None      # the outline cuts this corner off
+            elif own and kd in SHOPF:      # a shop front stands open to the corridor under a lettered beam
+                hw = min(5.5, .37 * ((a1 - a0) if sd in 'ns' else (b1 - b0))); wide_.append((*door, hw, sd)); f_ = {'n': -v, 's': v, 'w': -u, 'e': u}[sd]; q = t + f_ * .98; tx = lab.split('#')[0] or name; tw = min(2 * hw, .74 * len(tx))
+                LM['signs'].append(dict(t=tx, p=[round(float(q[0]), 2), round(yb + fh - 1.5, 2), round(float(q[1]), 2)], a=round(math.degrees(math.atan2(f_[0], f_[1])), 1), w=round(tw, 2), h=.7, c='#ffffff', b=['#24506e', '#7a2a22', '#2f6b4a', '#4a3a6e', '#8a5a1e'][len(wide_) % 5], v=0, sh=1, lit=.8))
             else: open_.append((*door, sd))
             for s_, (e0, e1, c, run) in {'n': (a0, a1, b0, 0), 's': (a0, a1, b1, 0), 'w': (b0, b1, a0, 1), 'e': (b0, b1, a1, 1)}.items():
                 if (c < A0 + .5 or c > A1 - .5) if run else (c < B0 + .5 or c > B1 - .5): continue
@@ -94,11 +142,13 @@ def themed(b, c):
         for e0, e1, c, run in walls:
             al, ac = (Vc, Uc) if run else (Uc, Vc); w = (np.abs(ac - c) < .56) & (al > e0 - 1.6) & (al < e1 + .5) & (al > .9)
             for d0, d1 in keep_out: w &= np.hypot(Uc - d0, Vc - d1) > 2.2
-            for d0, d1, _ in open_: w &= np.hypot(Uc - d0, Vc - d1) > 1.25
+            for d0, d1, sd in open_: w &= ~((np.abs((Uc if sd in 'ns' else Vc) - (d0 if sd in 'ns' else d1)) < 1.2) & (np.abs((Vc if sd in 'ns' else Uc) - (d1 if sd in 'ns' else d0)) < 2.4))      # through the wall next door as well
             w &= V[Zc, Xc, yb] == ID['indoor']
-            for y in range(yb, yb + fh - 1): V[Zc[w], Xc[w], y] = ID['wall_in']
+            gap = np.zeros(len(w), bool)
+            for d0, d1, hw, sd in wide_: gap |= (np.abs((Uc if sd in 'ns' else Vc) - (d0 if sd in 'ns' else d1)) < hw) & (np.abs((Vc if sd in 'ns' else Uc) - (d1 if sd in 'ns' else d0)) < 2.4)
+            for y in range(yb, yb + fh - 1): w_ = w & ~gap if y < yb + fh - 2 else w; V[Zc[w_], Xc[w_], y] = ID['wall_in']
         for a0, b0, a1, b1, kd, sd, lab in zs:
-            i0 = .5 if sd else 0; furnish(kd, a0 + (i0 if a0 > A0 + .5 else 0), b0 + (i0 if b0 > B0 + .5 else 0), a1 - (i0 if a1 < A1 - .5 else 0), b1 - (i0 if b1 < B1 - .5 else 0), yb, keep_out + [q[:2] for q in open_], fh)
+            i0 = .5 if sd else 0; furnish(kd, a0 + (i0 if a0 > A0 + .5 else 0), b0 + (i0 if b0 > B0 + .5 else 0), a1 - (i0 if a1 < A1 - .5 else 0), b1 - (i0 if b1 < B1 - .5 else 0), yb, keep_out + [q[:2] for q in open_ + wide_], fh)
             if lab: t = o + u * (a0 + a1) / 2 + v * (b0 + b1) / 2; LM['rooms'].append((name, lab.split('#')[0], int((lab + '#0').split('#')[1]), float(t[0]), float(t[1]), (a1 - a0) / 2, (b1 - b0) / 2, math.atan2(u[1], u[0]), yb, fh, k + 1))
         for d0, d1, sd in open_:
             t = o + u * d0 + v * d1; n_ = v if sd in 'ns' else u

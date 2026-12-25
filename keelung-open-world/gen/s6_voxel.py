@@ -34,6 +34,7 @@ for r in seg:
     if r['subtype'] == 'rail':
         ab = any(q['values'] and 'is_abandoned' in q['values'] for q in (r['rail_flags'] or [])) if r.get('rail_flags') else '臨港' in (r['name'] or ''); S[ras(r['g'].buffer(1.7)) & ~road] = ID['ballast']
 town_ = nd.uniform_filter(ras([b['p'] for b in B if b['k'] != 'port']).astype('f4'), 41) > .12; walk = (nd.distance_transform_edt(~ras([s['g'].buffer(s['w'] / 2 + .6) for s in K['S'] if not s['foot'] and s['w'] > 5.5]) & ~road) < 3.6) & town_ & ~veg & ~ras(E0['parking'])   # pavement along streets
+front = np.zeros((D, W), bool); front[2890:3080, 650:765] = 1; S[front & (S == ID['asphalt']) & ~road & (nd.distance_transform_edt(~road) < 13)] = ID['paver']      # the wide pavement before the cruise terminal
 S[walk] = ID['paver']; S[foot] = ID['paver']; S[road] = ID['asphalt']; S[water] = ID['mud']
 S[ras([q for q, r in K['foot'] if r['c'] in ('path',)]) & ~road & ~water] = ID['dirt']
 quay = (dw < 1.5) & ~water & ~north; S[quay & ~road] = ID['quay']; S[ras(K['BOARD']) & ~road & ~water] = ID['boardwalk']; g[quay & (g < 3)] = 0
@@ -109,6 +110,8 @@ named = {}
 def note(b, base, h): named.setdefault(b['n'], []).append((b['p'].centroid.x, b['p'].centroid.y, 8 + base, h, b['p']))
 exec(open('landmarks.py').read())
 TH = {id(B[i]): c for i, c in THEME.items()}
+for b in B:
+    if not b['n'] and b['p'].contains(Point(356, 2912)): b['n'] = '陽明海洋文化藝術館'; b['k'] = 'town'
 for b in sorted(B, key=lambda b: b['k'] == 'lot'):
     p, f, k = b['p'], b['f'], b['k']
     if id(b) in TH: themed(b, TH[id(b)]); continue

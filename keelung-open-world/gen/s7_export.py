@@ -3,6 +3,7 @@ from common import *
 import json, math, pickle, gzip, base64, collections, sys
 from PIL import Image
 from scipy import ndimage as nd
+from shapely.geometry import shape
 rng = np.random.default_rng(5); say = lambda *a: print(*a, flush=True)
 NAMES = json.load(open('names.json')); ID = {n: i for i, n in enumerate(NAMES)}; FURN = json.load(open('furn.json')); FI = {n: i for i, n in enumerate(FURN)}
 Z = np.load(f'{GEO}/s6v.npz'); g, S, EID, BID, WB, NOT = [Z[k].copy() for k in ('g', 'S', 'EID', 'BID', 'WB', 'NOTREE')]; V = np.load(f'{GEO}/s6V.npy'); R6 = pickle.load(open(f'{GEO}/s6.pkl', 'rb')); K = pickle.load(open(f'{GEO}/s4a.pkl', 'rb')); A = np.load(f'{GEO}/s4a.npz'); LM = R6['LM']
@@ -47,6 +48,7 @@ for a, b in (((372, 3040), (392, 2985)), ((690, 3088), (748, 3122)), ((560, 3160
     for t in np.linspace(0, 1, 7):
         x, z = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
         if near[int(z), int(x)] > 1: tree(x, z, 2.2, 5, 1.6, 4)
+for x, z in R6['LM'].get('trees', []): tree(x, z, 1.5, 4, 1.3, 4)
 say('trees', len(TR))
 # ---- ground arrays
 E = 8 + g; HG = (np.round(E) - 1).astype(int); HF = np.clip(np.round((E - np.round(E)) * 254), -127, 127).astype('i1'); HG[water] = 1; HF[water] = 0; HG = HG.astype('u1')
@@ -126,12 +128,20 @@ for c in CT:
     for i in range(4): ln_(P[i], P[(i + 1) % 4], 6, 0)
     ln_(((P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2), ((P[2][0] + P[3][0]) / 2, (P[2][1] + P[3][1]) / 2), 6, 0)
 wide = unary_union([s['g'].buffer(s['w'] / 2 + 5, cap_style='flat') for s in K['S'] if not s['foot'] and s['w'] > 5.5 and s['s'] != 'parking_aisle' and not any(s['lv'])]); nok = unary_union([xz, K['deckU'].buffer(.3), K['sea'].buffer(1.2)]); keepk = wide.difference(nok).intersection(win.buffer(-1)); shapely.prepare(keepk)
-for p in polys(K['roadU'].intersection(win)):      # the kerb runs along the surveyed edge
+def solo(a, b):
+    n = np.array([b[1] - a[1], a[0] - b[0]]); n = n / (np.hypot(*n) + 1e-9); c = [(np.array(a) + b) / 2 + n * k for k in (-1.3, 1.3)]; return not all(0 <= x < W and 0 <= z < D and road[int(z), int(x)] for x, z in c)
+for p in polys(K['roadU'].intersection(win)):      # the kerb runs along the surveyed edge, but not where a lane goes on behind it
     for ring in [p.exterior, *p.interiors]:
         for q in lines(LineString(ring.coords).simplify(.12).intersection(keepk)):
             if q.length < 1.5: continue
             c = np.array(q.coords)
-            for a, b in zip(c[:-1], c[1:]): CB.append((*a, *b))
+            for a, b in zip(c[:-1], c[1:]):
+                n_ = max(1, int(np.hypot(*(b - a)) // 3)); t = [a + (b - a) * i / n_ for i in range(n_ + 1)]; k_ = [solo(t[i], t[i + 1]) for i in range(n_)]; i = 0
+                while i < n_:
+                    j = i
+                    while j < n_ and k_[j]: j += 1
+                    if j > i: CB.append((*t[i], *t[j]))
+                    i = j + 1
 say('lines', len(LN), 'kerbs', len(CB))
 for x0, z0, x1, z1, w, c in LN:    # block style wears its paint in the cells
     if w < 9 or w > 60 or c > 1: continue
@@ -146,7 +156,10 @@ def sd(m, geo):
         a, b = max(0, z0 - 8), min(D, z0 + 872); from rasterio.features import rasterize
         q = rasterize([(p, 1) for p in polys(geo)], out_shape=((b - a) * 3, W * 3), transform=(1 / 3, 0, 0, 0, 1 / 3, a), dtype='uint8') > 0; d = (nd.distance_transform_edt(q) - nd.distance_transform_edt(~q)) / 3; o[z0:min(D, z0 + 864)] = d[1::3, 1::3][z0 - a:z0 - a + min(864, D - z0)]
     return o
-R_ = K['roadU']; hard = np.isin(S, [ID[n] for n in ('grass', 'drygrass', 'dirt', 'forest', 'rock', 'mud')]); iw = nd.distance_transform_edt(water, return_distances=False, return_indices=True); hard = hard[iw[0], iw[1]]   # the edge of the water takes the kind of ground next to it
+from rasterio import features as rf_
+ex_ = road & ~tun & ~deck & ~ras(K['roadU'].buffer(.3)); ex_ = nd.binary_opening(ex_, structure=np.ones((3, 3))); say('lanes beyond the survey', int(ex_.sum()))
+EX = unary_union([shape(q).buffer(.9).simplify(.7).buffer(-.9) for q, v in rf_.shapes(ex_.astype('u1'), mask=ex_) if v]); R_ = unary_union([K['roadU'], EX]); R_ = R_.union(EX.buffer(2).intersection(R_.buffer(1.3, quad_segs=2).buffer(-1.3, quad_segs=2)))
+hard = np.isin(S, [ID[n] for n in ('grass', 'drygrass', 'dirt', 'forest', 'rock', 'mud')]); iw = nd.distance_transform_edt(water, return_distances=False, return_indices=True); hard = hard[iw[0], iw[1]]   # the edge of the water takes the kind of ground next to it
 G_ = nd.distance_transform_edt(~hard) - nd.distance_transform_edt(hard); G_ -= np.sign(G_) * .5; sdf = np.stack([np.clip(np.round(128 + sd(road, R_) / 5.3125 * 255), 0, 255), np.clip(np.round(128 + nd.gaussian_filter(G_, .7) / 5.3125 * 255), 0, 255)], -1).astype('u1')
 # ---- corners pulled onto the exact outlines
 DX = np.zeros((D + 1, W + 1, 2), 'f4'); DB = np.full((D + 1, W + 1), 9., 'f4')
@@ -218,7 +231,7 @@ def pack(meta, raw, path):
 dl_, il_ = nd.distance_transform_edt(water, return_indices=True); ring = water & (dl_ < 2.3); S[ring] = S[il_[0][ring], il_[1][ring]]   # straightened quays reach a little over the water cells
 raw = hdr.tobytes() + hbytes + S.tobytes() + runs.T.tobytes(); os.makedirs(OUT, exist_ok=True)
 pack(dict(W=W, D=D, H=H, G=G, names=NAMES, lamps=LM['lamps'], signs=LM['signs'], marks=MARKS, lat0=LA1, lon0=LO0, mlat=round(MZ, 2), mlon=round(MX, 2), runs=len(runs), raw=len(raw)), raw, f'{OUT}/world.json')
-pack(dict(courts=CT, rt=rt, lifts=lifts, furn=FURN, roads=dict(n=RN, e=RE), sizes={k: len(v) for k, v in parts.items()}, port=dict(cranes=LM['cranes'], ships=LM['ships'], yards=LM['yards'], rtg=LM['rtg'], roofs=LM['roofs'], pts=LM['points'], base=LM['base'])), b''.join(pad(v) for v in parts.values()), f'{OUT}/extra.json')
+pack(dict(courts=CT, rt=rt, lifts=lifts, furn=FURN, roads=dict(n=RN, e=RE), sizes={k: len(v) for k, v in parts.items()}, port=dict(cranes=LM['cranes'], ships=LM['ships'], yards=LM['yards'], rtg=LM['rtg'], roofs=LM['roofs'], pts=LM['points'], base=LM['base'], mesh=LM.get('mesh', []))), b''.join(pad(v) for v in parts.values()), f'{OUT}/extra.json')
 say({k: round(len(v) / 1e6, 2) for k, v in parts.items()})
 # ---- picture from above
 if not PIC: sys.exit()
