@@ -159,7 +159,7 @@ def extra_structures():
     if ZID == 'z2':       # stacks of the gas-fired station; their height is an estimate
         for r in inf:
             if r['class'] == 'generator' and r['g'].area > 0: c = r['g'].minimum_rotated_rectangle.exterior.interpolate(.06, normalized=True); q = r['g'].centroid; x, z = q.x + (c.x - q.x) * .72, q.y + (c.y - q.y) * .72; m, sub, *_r = cellmask(cyl(x, z, 4)); EID[sub][m] = 0; building(cyl(x, z, 3.4, 16), 60, 'white', 'win_dark', roof='steel_dark', typ=0, parapet=0, base=0)
-        model('rainbow', 165, 292, None, 0, 1.0); model('shell', 292, 441, None, .4, 1.0, (6, 7)); model('pearl', 418, 567, None, 0, 1.0, (4, 7)); model('wheel', 3560, 1128, 56, -.35, 1.0)
+        model('rainbow', 165, 292, None, 0, 1.0); model('shell', 292, 441, None, .4, 1.0, (6, 7)); model('pearl', 418, 567, None, 0, 1.0, (4, 7)); model('wheel', 3669, 1107.5, 56, -.312, 1.0)
         z_ = 1640
         for i in range(7):
             z_ += 62; row = np.nonzero(~water[z_, :1600])[0]; x_ = int(row[row > 300][0]) + 70 if len(row[row > 300]) else 1290

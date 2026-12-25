@@ -192,7 +192,9 @@ const E = (() => {
     else if (n.s === 1 && d < Q.RO) { const o = node(0, n.a, n.b); if (select(o, out)) return true; }
     if (n.st === 0) queue.push(n); if (n.vao !== undefined) { out.push(n); return true; } return false;
   }
-  function request() { queue.sort((a, b) => ((b.hot || 0) - (a.hot || 0)) || ((a.d - (a.s === 4 && a.vao === undefined ? 700 : 0)) - (b.d - (b.s === 4 && b.vao === undefined ? 700 : 0))) || (b.s - a.s)); const max = workers.length * 14; for (const n of queue) { if (inflight >= max) break; if (n.st) continue; n.st = 1; inflight++; workers[(reqN++) % workers.length].postMessage({ s: n.s || 1, o: n.s === 0, X: n.X, Z: n.Z, k: key(n.s, n.a, n.b), v: n.ver, r: style, g: gen }); } }
+  function request() { queue.sort((a, b) => ((b.hot || 0) - (a.hot || 0)) || ((a.d - (a.s === 4 && a.vao === undefined ? 700 : 0)) - (b.d - (b.s === 4 && b.vao === undefined ? 700 : 0))) || (b.s - a.s)); qi = 0; quota = workers.length * 48; feed(workers.length * 14); }
+  // hand out work in order; also called when results come in, so the workers never sit idle until the next plan on a slow device
+  let qi = 0, quota = 0; function feed(max) { while (qi < queue.length && inflight < max && quota > 0) { const n = queue[qi++]; if (n.st) continue; quota--; n.st = 1; inflight++; workers[(reqN++) % workers.length].postMessage({ s: n.s || 1, o: n.s === 0, X: n.X, Z: n.Z, k: key(n.s, n.a, n.b), v: n.ver, r: style, g: gen }); } }
   // ground light comes in 128 m tiles, nearest first, slipped in between the building blocks
   let grQ = [], grBusy = 0, grDone = 0, grInit = false; function grAll() { grInit = true; grQ = []; for (let b = 0; b < D; b += 128) for (let a = 0; a < W; a += 128) grQ.push([a, b, Math.min(128, W - a), Math.min(128, D - b)]); }
   function groundNext() { while (grQ.length && grBusy < workers.length) { let i = 0, m = 1e9; grQ.forEach((q, k) => { const d = Math.hypot(q[0] + 64 - eye[0], q[1] + 64 - eye[2]); if (d < m) { m = d; i = k; } }); const q = grQ.splice(i, 1)[0]; grBusy++; workers[(reqN++) % workers.length].postMessage({ gr: q }); } }
@@ -201,7 +203,7 @@ const E = (() => {
   let gen = 0, broken = '';
   function onMsg(m) {
     if (m.hgt) { if (realReady) groundUpdate(m); return; }
-    inflight--; if (m.g !== gen) return; const n = nodes.get(m.k); if (!n) return; if (m.v !== n.ver) { n.st = 0; return; } n.hot = 0;
+    inflight--; if (inflight < workers.length * 5) feed(workers.length * 9); if (m.g !== gen) return; const n = nodes.get(m.k); if (!n) return; if (m.v !== n.ver) { n.st = 0; return; } n.hot = 0;
     if (n.buf) { gl.deleteBuffer(n.buf); gl.deleteVertexArray(n.vao); } n.no = m.no; n.ng = m.ng || 0; n.nc = m.nc; n.nw = m.nw; n.top = m.top; n.st = 2; n.vao = null; n.buf = null; built++;
     if (!m.data.length) return; n.vao = gl.createVertexArray(); gl.bindVertexArray(n.vao); n.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, n.buf); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STATIC_DRAW);
     if (style) { gl.enableVertexAttribArray(0); gl.vertexAttribIPointer(0, 4, gl.SHORT, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 16, 8); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.BYTE, 16, 12); } else { gl.enableVertexAttribArray(0); gl.vertexAttribIPointer(0, 4, gl.UNSIGNED_BYTE, 8, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 8, 4); }

@@ -28,5 +28,5 @@ const ZONE = (() => {
     try { const c = document.createElement('canvas'), v = E.cv; c.width = 560; c.height = Math.round(560 * v.height / v.width); GAME.redraw(); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); const j = c.toDataURL('image/jpeg', .62); ss(q => q.setItem(KEY + '-pic', j)); UI.leaving(T[to].n, j); } catch (e) { UI.leaving(T[to].n); }
     setTimeout(() => { try { history.replaceState(null, '', '#' + to); } catch { try { location.hash = to; } catch {} } try { location.reload(); } catch {} setTimeout(() => { going = 0; UI.stuck(); }, 4000); }, 60);
   }
-  return { T, id, Z, state, pic, style, inside, beyond, rim, go, get going() { return going; }, gl: (x, z) => [x + Z.x, z + Z.z], lo: (x, z) => [x - Z.x, z - Z.z], bytes: { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0, z6: 0, z7: 0 } };
+  return { T, id, Z, state, pic, style, inside, beyond, rim, go, get going() { return going; }, gl: (x, z) => [x + Z.x, z + Z.z], lo: (x, z) => [x - Z.x, z - Z.z], bytes: { z1: 9240227, z2: 5701339, z3: 9148939, z4: 3741133, z5: 4045556, z6: 706588, z7: 1546138 } };
 })();

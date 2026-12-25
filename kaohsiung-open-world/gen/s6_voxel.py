@@ -85,6 +85,7 @@ def building(p, h, wall, win, base=None, roof='roof_gray', typ=1, bw_=None, per=
             F = FAC[f0 + w_[j]]; c = np.full(h, wi, 'u1')
             if bh: c[:int(round(bh))] = bi
             V[zr[j] + z0, xr[j] + x0, y0:y0 + h] = c
+        if not parapet and h > 3 and not hollow: V[zr + z0, xr + x0, y0 + h - 1] = ri    # the roof runs to the eaves, or slanted walls show as teeth from above
     out.append((p, nb)); return base
 TW = [('town_white', .3), ('town_beige', .22), ('town_gray', .16), ('town_brown', .1), ('town_pink', .1), ('town_green', .07), ('brick_red', .05)]; TWn = [t[0] for t in TW]; TWp = np.array([t[1] for t in TW]); TWp /= TWp.sum()
 BIGW = [('cream', 'win_dark'), ('white', 'win_blue'), ('stonebeige', 'win_dark'), ('wall_gray', 'win_dark'), ('wall_tile', 'win_teal'), ('brick_pink', 'win_dark'), ('tan', 'win_dark')]

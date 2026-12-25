@@ -3,6 +3,8 @@ function decodeWorld(raw, meta, x2, m2) {
   const { W, D, H, names } = meta, N = W * D, CX = W >> 4, CZ = D >> 4, id = n => names.indexOf(n); let o = CX * CZ * 4;
   const hdr = new Uint32Array(raw.slice(0, o).buffer), lo = raw.subarray(o, o += N), hi = raw.subarray(o, o += N), S = raw.slice(o, o += N), HG = new Uint8Array(N), HF = new Int8Array(N), up = new Int32Array(W);
   for (let z = 0, k = 0; z < D; z++) { let a = 0; for (let x = 0; x < W; x++, k++) { const v = lo[k] | hi[k] << 8; a += v >> 1 ^ -(v & 1); const h = up[x] += a, g = h + 8 >> 4; HG[k] = g; HF[k] = Math.round((h - g * 16) * 15.875); } }
+  // road paint is drawn as fine strips on top, so the painted cells themselves are plain asphalt
+  const AW = id('asphalt_w'), AY = id('asphalt_y'), AS = id('asphalt'), plain = v => v === AW || v === AY ? AS : v; for (let k = 0; k < N; k++) S[k] = plain(S[k]);
   const X = {}, SZ = m2.sizes; let p = 0; const part = {}; for (const k in SZ) { part[k] = x2.subarray(p, p + SZ[k]); p += SZ[k] + (-SZ[k] & 3); }
   const own = b => b.slice(), u16 = b => new Uint16Array(own(b).buffer), M = (W + 1) * (D + 1), zip = (b, n, t) => { const r = new t(n * 2), q = new Uint8Array(r.buffer); for (let i = 0; i < n; i++) { q[i * 2] = b[i]; q[i * 2 + 1] = b[n + i]; } return r; };
   if (part.rib) X.rib = u16(part.rib); X.disp = new Int8Array(zip(part.disp, M, Uint8Array).buffer); X.eid = new Uint16Array(zip(part.eid, N, Uint8Array).buffer); X.sdf = zip(part.sdf, N, Uint8Array); for (const k of ['fac', 'line', 'curb']) X[k] = u16(part[k]); for (const k of ['tree', 'furn', 'quad', 'wall', 'door', 'room']) X[k] = own(part[k]); X.roof = { }; // no curved roofs here
@@ -14,7 +16,7 @@ function decodeWorld(raw, meta, x2, m2) {
     for (let b = Math.max(0, zi - q); b <= Math.min(D - 1, zi + q); b++) for (let a = Math.max(0, xi - q); a <= Math.min(W - 1, xi + q); a++) { const m = 1 - ((a + .5 - x) ** 2 + (b + .5 - z) ** 2) / (r + .3) ** 2, w = b * W + a; if (m <= 0 || cell[w]) continue; const s = Math.sqrt(m), t = Math.round(y + h + c * .9 + s * c * .75), u = Math.max(Math.round(y + h + c * .5 - s * c * .55), HG[w] + 1); add(a, b, u, t - u, l); }
     if (!cell[zi * W + xi]) add(xi, zi, y, h + 1, r < 3 ? TT : TK); }
   const off = new Uint32Array(CX * CZ + 1); for (let k = 0; k < CX * CZ; k++) off[k + 1] = off[k] + hdr[k] + cnt[k]; const runs = new Uint8Array(off[CX * CZ] * 4), at = off.slice(); for (let i = 0; i < K.length; i += 5) { const p = at[K[i]]++ * 4; runs[p] = K[i + 1]; runs[p + 1] = K[i + 2]; runs[p + 2] = K[i + 3]; runs[p + 3] = K[i + 4]; }
-  { let q = 0; for (let k = 0; k < CX * CZ; k++) for (let e = hdr[k], p = at[k] * 4; e--; q++) { runs[p++] = R[0][q]; runs[p++] = R[1][q]; runs[p++] = R[2][q]; runs[p++] = R[3][q]; } }
+  { let q = 0; for (let k = 0; k < CX * CZ; k++) for (let e = hdr[k], p = at[k] * 4; e--; q++) { runs[p++] = R[0][q]; runs[p++] = R[1][q]; runs[p++] = R[2][q]; runs[p++] = plain(R[3][q]); } }
   return [{ HG, HF, S, runs, off }, X];
 }
 // Shared by the page and its worker: world decoding + chunk meshing.
