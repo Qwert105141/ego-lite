@@ -20,7 +20,7 @@ def temple(p, b):
 # ---- halls that can be entered: thin shell, floors, lift, doors on the long sides
 def hall(b, floors, fh, wall, win, name, rooms, per=5., ww=3.6, typ=1, roof=None, bw_=None, furn=(), doors_every=26, wy=(.8, 3.2), base=None):
     p = b['p']; h = floors * fh + 2; base = building(p, h, wall, win, base=base, roof=roof or b['roof'], per=per, ww=ww, fh=fh, wy=wy, bw_=bw_, bh=fh if bw_ else 0, skip=.8, typ=typ)
-    m, sub, x0, z0 = cellmask(p); rim = m & ~nd.binary_erosion(m); inn = m & ~rim; zi, xi = np.nonzero(inn); y0 = 8 + base; X, Z = xi + x0, zi + z0
+    m, sub, x0, z0 = cellmask(p); rim = m & ~nd.binary_erosion(m, structure=np.ones((3, 3))); inn = m & ~rim; zi, xi = np.nonzero(inn); y0 = 8 + base; X, Z = xi + x0, zi + z0
     for k in range(floors):
         V[Z, X, y0 + k * fh:y0 + (k + 1) * fh] = ID['indoor']; V[Z, X, y0 + (k + 1) * fh - 1] = np.where((X % 6 == 0) & (Z % 6 < 2), ID['ceil_light'], ID['ceil_plain'] if 'ceil_plain' in ID else ID['wall_in'])
         if k: V[Z, X, y0 + k * fh - 1] = np.where((X % 6 == 0) & (Z % 6 < 2), ID['ceil_light'], ID['floor_terrazzo'])
@@ -58,7 +58,7 @@ def hall(b, floors, fh, wall, win, name, rooms, per=5., ww=3.6, typ=1, roof=None
             t = a + d * s; f = t + n * 2.4
             if not (2 < f[0] < W - 2 and 2 < f[1] < D - 2) or water[int(f[1]), int(f[0])] or abs(g[int(f[1]), int(f[0])] - base) > 1.1 or BID[int(f[1]), int(f[0])]: continue
             for q in np.arange(-1.3, 1.31, .3):
-                for w_ in np.arange(-1.6, .9, .4):
+                for w_ in np.arange(-2.3, .9, .4):
                     x, z = int((t + d * q + n * w_)[0]), int((t + d * q + n * w_)[1])
                     if m[z - z0, x - x0]: V[z, x, y0:y0 + 3] = ID['indoor']
             LM['doors'].append((t[0] - n[0] * .3, t[1] - n[1] * .3, y0, math.atan2(n[1], n[0]), 0, 3.0)); nd_ += 1
@@ -115,7 +115,13 @@ def extra_structures():
         building(cyl(x, z, 5.4, 16), 140, 'white', 'win_dark', roof='steel_dark', typ=0, parapet=0, base=0); m, sub, x0, z0 = cellmask(cyl(x, z, 5.4, 16)); zz, xx = np.nonzero(m & ~nd.binary_erosion(m))
         for y in range(98, 146, 16): V[zz + z0, xx + x0, y:y + 8] = ID['steel_red']
         EID[sub][m] = 0
-    keelung_tower(); pudu(); decks_and_tunnels(); quayside(); platform(); lights()
+    keelung_tower(); station_canopy(); pudu(); decks_and_tunnels(); quayside(); platform(); lights()
+def station_canopy():
+    p = Polygon([(207.6, 2997), (229.3, 3006.8), (226, 3016), (214.5, 3035.4), (195.7, 3054.6), (182.5, 3045.4), (188.4, 3023.6), (203.2, 3010)]); m, sub, x0, z0 = cellmask(p); m &= (BID[sub] == 0) & ~road[sub]; b = int(round(np.median(g[sub][m]))); z, x = np.nonzero(m); y = 8 + b
+    V[z + z0, x + x0, y + 6] = ID['roof_white']; sky = ((x + z) % 9 < 2) & ((x - z) % 12 < 6); V[z[sky] + z0, x[sky] + x0, y + 6] = ID['win_teal']; S[z + z0, x + x0] = ID['tilepave']; FINE.append((p, m, x0, z0)); NOTREE[sub] |= m
+    e = nd.binary_erosion(m, iterations=2)
+    for a, c in zip(*np.nonzero(e)):
+        if (a + z0) % 9 == 0 and (c + x0) % 9 == 0: V[a + z0, c + x0, y:y + 6] = ID['steel_white']
 def keelung_tower():
     x, z = 1045, 2902; b = max(0, int(round(np.median(g[z - 6:z + 7, x - 7:x + 8])))); g[z - 8:z + 9, x - 9:x + 10] = b; y0 = 8 + b; O = 'seat_org'; NOTREE[z - 14:z + 15, x - 16:x + 17] = 1; S[z - 8:z + 9, x - 9:x + 10] = ID['tilepave']; V[z - 9:z + 10, x - 10:x + 11] = 0; EID[z - 9:z + 10, x - 10:x + 11] = 0
     for a in (-7, 5):
@@ -134,9 +140,14 @@ def keelung_tower():
     # skybridge from the deck to the hill of the Zhupu altar
     e_ = (1062, 2962); plank((x + .5, z + 7), e_, ty, float(g[e_[1], e_[0]]) + 7, 3)
 def plank(a, b, ya, yb, w, mat='deck_wood', rail=True):
-    a, b = np.array(a, float), np.array(b, float); L = np.hypot(*(b - a)); d = (b - a) / L; n = np.array([-d[1], d[0]])
+    a, b = np.array(a, float), np.array(b, float); L = np.hypot(*(b - a)); d = (b - a) / L; n = np.array([-d[1], d[0]]); bow = 0.
+    for s in np.arange(6, L - 6, 1.):      # arch high enough to keep 5 m clear over any road below
+        t = a + d * s; x, z = int(t[0]), int(t[1])
+        if road[z, x]: bow = max(bow, (g[z, x] + 13.5 - ya - (yb - ya) * s / L) / math.sin(math.pi * s / L))
+    if bow > .3 * L / math.pi * 1.6: say('steep footbridge', a, round(bow, 1)); bow = .48 * L / math.pi
+    yy_ = lambda s: int(round(ya + (yb - ya) * s / L + bow * math.sin(math.pi * s / L)))
     for s in np.arange(0, L, .35):
-        y = int(round(ya + (yb - ya) * s / L))
+        y = yy_(s)
         for q in np.arange(-w / 2 - .7, w / 2 + .71, .4):
             t = a + d * s + n * q; x, z = int(t[0]), int(t[1])
             if not (0 < x < W and 0 < z < D) or g[z, x] + 7 >= y + .5: continue
@@ -145,7 +156,7 @@ def plank(a, b, ya, yb, w, mat='deck_wood', rail=True):
             if rail and side and V[z, x, y + 1] == 0: V[z, x, y + 1] = ID['rail']
             elif not side: V[z, x, y + 1:y + 4] = 0
     for s in np.arange(14, L - 8, 22):
-        t = a + d * s; x, z = int(t[0]), int(t[1]); y = int(round(ya + (yb - ya) * s / L)); y1 = 8 + int(round(g[z, x]))
+        t = a + d * s; x, z = int(t[0]), int(t[1]); y = yy_(s); y1 = 8 + int(round(g[z, x]))
         if y - y1 > 2 and not road[z, x] and not BID[z, x]: V[z:z + 2, x:x + 2, y1:y] = ID['concrete']
 def pudu():
     p = next(b['p'] for b in B if b['n'] == '主普壇'); base = int(round(np.median(g[cellmask(p)[1]]))); building(p, 5, 'granite', 'win_dark', base=base, roof='tilepave', per=4, ww=2, fh=4, wy=(.6, 3)); c = p.centroid
@@ -161,8 +172,10 @@ def pudu():
 def decks_and_tunnels():
     dk = deck & ~emb; y = 8 + 7
     z, x = np.nonzero(dk); V[z, x, y - 2:y - 1] = ID['concrete']; V[z, x, y - 1] = ID['asphalt']; V[z, x, y:y + 4] = 0; WB[emb] = 1
-    e_ = nd.binary_erosion(dk); rim = dk & ~e_ & ~nd.binary_dilation(emb, iterations=2); z, x = np.nonzero(rim); V[z, x, y] = ID['concrete']; EID[dk] = 0; NOTREE[nd.binary_dilation(dk, iterations=3)] = 1
-    out.append((K['deckU'], -1))
+    e_ = nd.binary_erosion(dk, structure=np.ones((3, 3))); mouth = nd.binary_dilation(tunM, iterations=2); in_ = nd.binary_erosion(dk | emb, structure=np.ones((3, 3))); rim = dk & ~in_ & ~mouth; z, x = np.nonzero(rim); V[z, x, y] = ID['concrete']
+    rim = emb & ~in_ & ~mouth; hi = nd.binary_closing(rim & (g - nd.minimum_filter(g, 3) > 1.3), np.ones((13, 13))) & rim; lb, _ = nd.label(hi, np.ones((3, 3))); rim = hi & (np.bincount(lb.ravel()) >= 7)[lb]; z, x = np.nonzero(rim); r_ = np.round(g[z, x]); g[z, x] = np.maximum(g[z, x], r_); V[z, x, 8 + r_.astype(int)] = ID['concrete']      # parapet of the ramps, no gap below it
+    FINE.append((K['embU'].buffer(-1.25, join_style='mitre'), in_ & emb, 0, 0)); EID[dk] = 0; NOTREE[nd.binary_dilation(dk, iterations=3)] = 1
+    out.append((K['deckU'], -1)); out.append((K['embU'], -2)); FINE.append((K['deckU'].buffer(-1.25, join_style='mitre'), nd.binary_erosion(deck, structure=np.ones((3, 3))), 0, 0))
     acc = 0
     for k in K['elset']:
         p = K['pieces'][k]; ln = p['ln']; s = 0
@@ -172,12 +185,13 @@ def decks_and_tunnels():
                 y1 = 2 if water[Z, X] else 8 + int(round(g[Z, X])); V[Z - 1:Z + 1, X - 1:X + 1, y1:13] = ID['concrete']
         acc += ln.length - s
     # tunnels: the hill closes over the road again
-    z, x = np.nonzero(troof & ~BID.astype(bool)); top = np.minimum(np.round(hill[z, x]).astype(int) + 7, H - 3)
-    for t in np.unique(top):
-        k = top == t
-        if t > 14: V[z[k], x[k], 14:t] = ID['stone']
-        V[z[k], x[k], max(14, t)] = ID['forest']
-    m = troof; V[m, 8:14] = 0; WB[nd.binary_dilation(tunM, iterations=2)] = 1; por = m & ~nd.binary_erosion(m) & nd.binary_dilation((road | tunM) & ~troof, iterations=1); z, x = np.nonzero(por); V[z, x, 13:16] = ID['concrete']
+    fl = np.round(g).astype(int); face = nd.binary_dilation((road | tunM) & ~troof & nd.binary_dilation(tunM, iterations=3), iterations=13) & ~A['tover']   # head wall over the portal
+    for z, x in zip(*np.nonzero(troof)):
+        f = fl[z, x] + 14; t = max(f, min(int(round(hill[z, x])) + 7, H - 3)); c = V[z, x]
+        if BID[z, x]: q = c[f:t + 1]; q[q == 0] = ID['stone']
+        else: c[f:t] = ID['concrete' if face[z, x] else 'stone']; c[t] = ID['asphalt' if A['tover'][z, x] else 'concrete' if face[z, x] else 'forest']
+        c[f - 6:f] = 0
+    m = troof; WB[nd.binary_dilation(tunM, iterations=2)] = 1; por = m & ~nd.binary_erosion(m) & nd.binary_dilation((road | tunM) & ~troof, iterations=1); z, x = np.nonzero(por); V[z[:, None], x[:, None], fl[z, x][:, None] + np.arange(13, 16)] = ID['concrete']
     # small bridges over the canal
     for q, s in K['RB']:
         mm, sub, x0, z0 = cellmask(q); mm &= water[sub] & ~dk[sub]; z, x = np.nonzero(mm)

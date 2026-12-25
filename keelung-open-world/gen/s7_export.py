@@ -65,6 +65,7 @@ def solid(g_, w, c):
     P = np.array(g_.simplify(.12).coords)
     for a, b in zip(P[:-1], P[1:]):
         if okp(*a) and okp(*b): ln_(a, b, w, c)
+RIN = K['roadU'].buffer(-.25)
 J = collections.Counter(); 
 for s in K['S']:
     if s['foot']: continue
@@ -77,18 +78,28 @@ for s in K['S']:
         if q.length < 5: continue
         hw = s['w'] / 2
         if any(s['lv']) and all(s['lv']): continue
-        if s['ow']: dash(q, 4, 6, 12, 0)
-        elif s['c'] in ('primary', 'secondary'):
-            for o in (-.18, .18):
-                for r in lines(q.parallel_offset(o) if o > 0 else q.offset_curve(o)): solid(r, 11, 1)
-            for o in (-hw / 2, hw / 2):
-                for r in lines(q.offset_curve(o)): dash(r, 4, 6, 11, 0)
-        elif s['w'] > 6.4: solid(q, 12, 1) if s['c'] == 'tertiary' else dash(q, 4, 4, 11, 1)
+        off_ = lambda o: [r for l in lines(q.offset_curve(o)) for r in lines(l.intersection(RIN))] if abs(o) > .01 else [q]
+        if s['ow']:
+            n_ = max(1, int(round((s['w'] - .6) / 3.4)))
+            for k in range(1, n_):
+                for r in off_(-hw + .3 + (s['w'] - .6) * k / n_): dash(r, 4, 6, 11, 0)
+        elif s['w'] > 6.4:
+            n_ = max(1, int(round((hw - .5) / 3.4)))
+            if s['c'] in ('primary', 'secondary') or n_ > 1:
+                for o in (-.18, .18):
+                    for r in off_(o): solid(r, 11, 1)
+                for k in range(1, n_):
+                    for sg in (-1, 1):
+                        for r in off_(sg * (hw - .3) * k / n_): dash(r, 4, 6, 11, 0)
+            elif s['c'] == 'tertiary': solid(q, 12, 1)
+            else: dash(q, 4, 4, 11, 1)
         if s['w'] > 7:
             for o in (-hw + .45, hw - .45):
-                for r in lines(q.offset_curve(o)): solid(r, 12, 0)
+                for r in off_(o):
+                    if r.length > 3: solid(r, 12, 0)
+EMB = K['embU'].buffer(1.2)
 for s in xw:
-    q = s['g'].intersection(K['roadU'].buffer(-.3))
+    q = s['g'].intersection(K['roadU'].buffer(-.3)).difference(EMB)
     for q in lines(q):
         t = .5
         while t < q.length - .3:
@@ -114,10 +125,11 @@ for c in CT:
     if c['t'] == 'tt': continue
     for i in range(4): ln_(P[i], P[(i + 1) % 4], 6, 0)
     ln_(((P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2), ((P[2][0] + P[3][0]) / 2, (P[2][1] + P[3][1]) / 2), 6, 0)
-wide = unary_union([s['g'].buffer(s['w'] / 2, quad_segs=3) for s in K['S'] if not s['foot'] and s['w'] > 6.4 and not any(s['lv'])]).buffer(1.2).buffer(-1.2); small = unary_union([s['g'].buffer(s['w'] / 2) for s in K['S'] if not s['foot'] and s['w'] <= 6.4 and not any(s['lv'])])
-for p in polys(wide.intersection(win)):
+wide = unary_union([s['g'].buffer(s['w'] / 2 + 5, cap_style='flat') for s in K['S'] if not s['foot'] and s['w'] > 5.5 and s['s'] != 'parking_aisle' and not any(s['lv'])]); nok = unary_union([xz, K['deckU'].buffer(.3), K['sea'].buffer(1.2)]); keepk = wide.difference(nok).intersection(win.buffer(-1)); shapely.prepare(keepk)
+for p in polys(K['roadU'].intersection(win)):      # the kerb runs along the surveyed edge
     for ring in [p.exterior, *p.interiors]:
-        for q in lines(LineString(ring.coords).simplify(.12).difference(small.buffer(.2)).difference(xz).difference(K['deckU']).difference(Polygon(win.exterior.buffer(1).exterior, []).difference(win.buffer(-1)))):
+        for q in lines(LineString(ring.coords).simplify(.12).intersection(keepk)):
+            if q.length < 1.5: continue
             c = np.array(q.coords)
             for a, b in zip(c[:-1], c[1:]): CB.append((*a, *b))
 say('lines', len(LN), 'kerbs', len(CB))
@@ -134,7 +146,8 @@ def sd(m, geo):
         a, b = max(0, z0 - 8), min(D, z0 + 872); from rasterio.features import rasterize
         q = rasterize([(p, 1) for p in polys(geo)], out_shape=((b - a) * 3, W * 3), transform=(1 / 3, 0, 0, 0, 1 / 3, a), dtype='uint8') > 0; d = (nd.distance_transform_edt(q) - nd.distance_transform_edt(~q)) / 3; o[z0:min(D, z0 + 864)] = d[1::3, 1::3][z0 - a:z0 - a + min(864, D - z0)]
     return o
-R_ = K['roadU']; hard = np.isin(S, [ID[n] for n in ('grass', 'drygrass', 'dirt', 'forest', 'rock', 'mud')]); G_ = nd.distance_transform_edt(~hard) - nd.distance_transform_edt(hard); G_ -= np.sign(G_) * .5; sdf = np.stack([np.clip(np.round(128 + sd(road, R_) / 5.3125 * 255), 0, 255), np.clip(np.round(128 + nd.gaussian_filter(G_, .7) / 5.3125 * 255), 0, 255)], -1).astype('u1')
+R_ = K['roadU']; hard = np.isin(S, [ID[n] for n in ('grass', 'drygrass', 'dirt', 'forest', 'rock', 'mud')]); iw = nd.distance_transform_edt(water, return_distances=False, return_indices=True); hard = hard[iw[0], iw[1]]   # the edge of the water takes the kind of ground next to it
+G_ = nd.distance_transform_edt(~hard) - nd.distance_transform_edt(hard); G_ -= np.sign(G_) * .5; sdf = np.stack([np.clip(np.round(128 + sd(road, R_) / 5.3125 * 255), 0, 255), np.clip(np.round(128 + nd.gaussian_filter(G_, .7) / 5.3125 * 255), 0, 255)], -1).astype('u1')
 # ---- corners pulled onto the exact outlines
 DX = np.zeros((D + 1, W + 1, 2), 'f4'); DB = np.full((D + 1, W + 1), 9., 'f4')
 def straighten(p, mask, sub, x0, z0, lim=.95):
@@ -157,8 +170,12 @@ def straighten(p, mask, sub, x0, z0, lim=.95):
         x, z = int(P[i, 0]), int(P[i, 1])
         if 0 < x < W and 0 < z < D and best[i] < DB[z, x]: DB[z, x] = best[i]; DX[z, x] = Q[i] - P[i]
 for p, n in R6['out']:
-    if n < 0: straighten(p, deck, None, 0, 0); continue
-    x0, z0, x1, z1 = p.bounds; x0, z0 = int(max(1, math.floor(x0) - 1)), int(max(1, math.floor(z0) - 1)); x1, z1 = int(min(W - 1, math.ceil(x1) + 1)), int(min(D - 1, math.ceil(z1) + 1)); straighten(p, BID[z0:z1, x0:x1] == n, None, x0, z0)
+    if n < 0: straighten(p, deck if n == -1 else emb, None, 0, 0); continue
+    x0, z0, x1, z1 = p.bounds; x0, z0 = int(max(1, math.floor(x0) - 1)), int(max(1, math.floor(z0) - 1)); x1, z1 = int(min(W - 1, math.ceil(x1) + 1)), int(min(D - 1, math.ceil(z1) + 1)); m_ = BID[z0:z1, x0:x1] == n; straighten(p, m_, None, x0, z0)
+    if n in R6['par']:   # inner edge of the parapet
+        q = p.buffer(-1.25, join_style='mitre')
+        if not q.is_empty: straighten(q, nd.binary_erosion(m_, structure=np.ones((3, 3))), None, x0, z0, 1.2)
+for p, m_, x0, z0 in R6['fine']: straighten(p, m_, None, x0, z0, .9)
 straighten(K['sea'], water, None, 0, 0)
 disp = np.clip(np.round(DX * 64), -127, 127).astype('i1'); say('straightened corners', int((np.abs(disp).sum(-1) > 0).sum()))
 # ---- runs
@@ -197,6 +214,7 @@ parts = dict(disp=disp.transpose(2, 0, 1).tobytes(), eid=(eq & 255).astype('u1')
 pad = lambda b: b + b'\0' * (-len(b) % 4)
 def pack(meta, raw, path):
     z = base64.b64encode(gzip.compress(raw, 9, mtime=0)).decode(); n = 1 << 20; json.dump([meta, *[z[i:i + n] for i in range(0, len(z), n)]], open(path, 'w'), ensure_ascii=False, separators=(',', ':')); say(path, round(len(z) / 1e6, 2), 'MB, raw', round(len(raw) / 1e6, 1))
+dl_, il_ = nd.distance_transform_edt(water, return_indices=True); ring = water & (dl_ < 2.3); S[ring] = S[il_[0][ring], il_[1][ring]]   # straightened quays reach a little over the water cells
 raw = hdr.tobytes() + hbytes + S.tobytes() + runs.T.tobytes(); os.makedirs(OUT, exist_ok=True)
 pack(dict(W=W, D=D, H=H, G=G, names=NAMES, lamps=LM['lamps'], signs=LM['signs'], marks=MARKS, lat0=LA1, lon0=LO0, mlat=round(MZ, 2), mlon=round(MX, 2), runs=len(runs), raw=len(raw)), raw, f'{OUT}/world.json')
 pack(dict(courts=CT, rt=rt, lifts=lifts, furn=FURN, roads=dict(n=RN, e=RE), sizes={k: len(v) for k, v in parts.items()}, port=dict(cranes=LM['cranes'], ships=LM['ships'], yards=LM['yards'], rtg=LM['rtg'], roofs=LM['roofs'], pts=LM['points'])), b''.join(pad(v) for v in parts.values()), f'{OUT}/extra.json')

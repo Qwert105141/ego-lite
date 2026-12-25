@@ -78,7 +78,7 @@ const GLS = (() => {
   // ================= realistic style =================
   const R_VS = `layout(location=0) in ivec4 a;layout(location=1) in vec4 b;layout(location=2) in ivec4 c;uniform mat4 vp;uniform vec3 org,cam;
   out vec3 wp,li,nr;flat out int fid,bid,fl;
-  void main(){vec3 p=org+vec3(a.xyz)/vec3(256.,160.,256.)-cam;fid=a.w;bid=int(b.x*255.+.5);li=b.yzw;nr=vec3(c.xyz)/127.;fl=c.w;wp=p;gl_Position=vp*vec4(p,1.);}`;
+  void main(){vec3 p=org+vec3(a.xyz)/vec3(256.,160.,256.)-cam;fid=a.w&65535;bid=int(b.x*255.+.5);li=b.yzw;nr=vec3(c.xyz)/127.;fl=c.w;wp=p;gl_Position=vp*vec4(p,1.);}`;
   const MATS = `uniform sampler2DArray tA,tN;uniform sampler2D lut;
   void smp(vec2 uv,int id,out vec3 alb,out vec3 tn,out float ro,out float me,out float ht){vec4 m=texelFetch(lut,ivec2(id,0),0),k=texelFetch(lut,ivec2(id,1),0);float l=floor(m.x*255.+.5),s=max(m.y*255./16.,.1);vec4 A=texture(tA,vec3(uv/s,l)),N=texture(tN,vec3(uv/s,l));vec3 c=A.rgb*A.rgb*1.25;alb=pow(k.rgb,vec3(2.2))*c*1.18;tn=vec3(N.xy*2.-1.,0.);ro=clamp(m.z*(.6+.8*N.z),.05,1.);me=m.w;ht=N.w;}`;
   const R_FS = `${head}in vec3 wp,li,nr;flat in int fid,bid,fl;uniform sampler2D fac;uniform float open,glp,cut;out vec4 o;${U}${H}${REAL}${MATS}

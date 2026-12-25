@@ -29,7 +29,7 @@ function makeWorld(raw, meta, x2, m2) {
   for (const n of names) { const i = ID[n]; if (n.startsWith('leaf_')) LEAF[i] = TREE[i] = 1; if (n.startsWith('win_') || n === 'town_win' || n === 'red_glass') GLASS[i] = 1; if (/trunk/.test(n)) TREE[i] = 1; }
   // straight walls, facades, curved roofs
   const X = x2, DISP = X.disp, EID = X.eid, ROOF = X.roof, FAC = X.fac, WB = X.wall, wallAt = k => WB ? WB[k >> 3] >> (7 - (k & 7)) & 1 : 0, fh = k => HG[k] + HF[k] / 254;
-  const WAT = ID.water, MUD = ID.mud, GHOST = ID.ghost, wetAt = k => S[k] === MUD && HG[k] === 1, was = new Map(); // was: ground as it stood before anybody touched it
+  const WAT = ID.water, MUD = ID.mud, GHOST = ID.ghost, wetAt = k => HG[k] === 1, was = new Map(); // was: ground as it stood before anybody touched it
   const DECK = new Set(); if (X.deck) { const e = new Uint16Array(X.deck.buffer); for (let i = 0; i < e.length; i += 2) DECK.add(e[i + 1] * W + e[i]); }
   const EXC = new Map(); if (X.exc) { const e = new Uint16Array(X.exc.buffer); for (let i = 0; i < e.length; i += 3) { const k = e[i + 1] * W + e[i]; (EXC.get(k) || EXC.set(k, new Uint8Array(H)).get(k))[e[i + 2]] = 1; } }
   const edits = new Map(), cache = new Map();
