@@ -167,10 +167,10 @@
     ground('ASTROS II', '巴西・多管火箭', '大口徑火箭車，爆炸範圍大。', 22, 5.5, 1300, { k: 'salvo', cd: 4.4, n: 6, dmg: 420, boom: 6, v: 110, el: 1.0 }, T(9.2, 2.6, 'cab', { tu: 'pod4', ax: 3 }), '#5f6a48', 9, X('巴西')),
     ground('Pegasus 飛馬', '新加坡・155 公厘輕型砲', '自帶輔助動力，不用拖也會自己走。', 7, 4, 600, HW(1.8, 680, 7.8, 112), { body: 'tow', len: 8.4, w: 3.4, gl: 5.4, gr: .085, apu: 1 }, '#56623f', 6, TW('新加坡')),
     ground('Nora B-52', '塞爾維亞・155 公厘卡車砲', '八輪卡車載長管砲。', 24, 6, 1300, HW(1.7, 720, 8.2, 122), T(9.8, 2.6, 'cab', { tu: 'howz', ax: 4, gl: 7.4 }), '#57623d', 8, X('塞爾維亞'))];
-  for (const id of [...ARM, ...CAR, ...ART]) { // pivots and sizes
+  const pivot = id => { // pivots and sizes
     const v = V[id], g = v.md; if (g.body) { const s = MDL.seat2(g); Object.assign(v, s); }
     else { const H = g.h || (g.tr === 'wheel' ? 1.55 : 1.42 * (g.len > 8 ? 1.12 : 1)), bx = g.box ? g.box[0] : 0, sm = g.tu === 'small' || g.tu === 'rws'; v.hb = [g.w / 2, g.len / 2]; v.tp = [0, H + bx, g.tu === 'rack' || g.tu === 'tubes' ? g.len * .14 : g.tu === 'tall' ? .7 : sm ? -g.len * .04 : .1]; v.gp = [0, g.tu === 'rack' ? .75 : g.tu === 'tubes' ? .85 : g.tu === 'tall' ? .85 : g.tu === 'rws' ? .36 : g.tu === 'gat' ? .55 : .36, g.tu === 'rack' || g.tu === 'tubes' ? 0 : g.tu === 'rws' ? -.2 : g.tu === 'gat' ? -.3 : sm ? -g.len * .09 : -(g.len * .16)]; v.mz = g.gl; }
-  }
+  }; [...ARM, ...CAR, ...ART].forEach(pivot);
 
   // ---------- infantry weapons: twenty more entries after the invented two thousand
   DATA.CAT.push('美軍裝備'); const CI = DATA.CAT.length - 1, FIN = ['#3a3d3e', '#1c1e20'], TAN = ['#8a7a58', '#3a3428'], WD = ['#5a4028', '#24262a'];
@@ -187,5 +187,5 @@
     arm('rocket', 'M72 LAW 火箭彈', '輕型單發火箭筒', { dmg: 300, boom: 4.6, spd: 150, rel: 2.2 }, { br: .045 }, ['#55603f', '#2c3326']), arm('rocket', 'AT4 火箭筒', '84 公厘反裝甲火箭筒', { dmg: 420, boom: 6, spd: 170, rel: 3 }, { br: .07 }, ['#55603f', '#2c3326']),
     arm('guided', 'FGM-148 標槍飛彈', '射後不理反裝甲飛彈', { dmg: 620, boom: 7, lock: 1, rel: 4 }, { br: .09 }, ['#5a6246', '#23282a']), arm('guided', 'FIM-92 刺針飛彈', '肩射防空飛彈', { dmg: 420, boom: 5, spd: 130, lock: 1, rel: 3.4 }, { br: .05 }, ['#5a6246', '#23282a'])];
   DATA.US = { air: F, arm: ARM, car: CAR, gun: GUNS }; DATA.ART = ART; DATA.TOWED = ART.filter(i => V[i].tow);
-  DATA.W0 = 2000;
+  DATA.W0 = 2000; DATA.mk = { ground, sh, ac, mg, trk, whl, T, HW, arm, pivot, TAN, WD, FIN };
 })();

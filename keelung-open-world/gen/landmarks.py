@@ -90,6 +90,7 @@ SPEC['大佛禪院'] = lambda b: (temple(b['p'], b), 14)
 SPEC['麗都蝶客花園'] = lambda b: None       # the name covers a whole block; its houses are filled in separately
 SPEC['基隆燈塔'] = SPEC['球子山燈塔'] = SPEC['光華塔'] = SPEC['主普壇'] = SPEC['基隆塔'] = lambda b: None
 SPEC['國門廣場玻璃屋'] = lambda b: (building(b['p'], 5, 'steel_white', 'win_teal', roof='roof_white', typ=2, per=2.4, ww=2.2, fh=4, wy=(.1, 3.6)), 5)
+exec(open('navybase.py').read()); exec(open('cityrooms.py').read())
 # ---- everything that is not a mapped building
 def lamp(x, z, h=5):
     x, z = int(x), int(z)
@@ -115,7 +116,7 @@ def extra_structures():
         building(cyl(x, z, 5.4, 16), 140, 'white', 'win_dark', roof='steel_dark', typ=0, parapet=0, base=0); m, sub, x0, z0 = cellmask(cyl(x, z, 5.4, 16)); zz, xx = np.nonzero(m & ~nd.binary_erosion(m))
         for y in range(98, 146, 16): V[zz + z0, xx + x0, y:y + 8] = ID['steel_red']
         EID[sub][m] = 0
-    keelung_tower(); station_canopy(); pudu(); decks_and_tunnels(); quayside(); platform(); lights()
+    keelung_tower(); station_canopy(); pudu(); decks_and_tunnels(); quayside(); platform(); navybase(); lights()
 def station_canopy():
     p = Polygon([(207.6, 2997), (229.3, 3006.8), (226, 3016), (214.5, 3035.4), (195.7, 3054.6), (182.5, 3045.4), (188.4, 3023.6), (203.2, 3010)]); m, sub, x0, z0 = cellmask(p); m &= (BID[sub] == 0) & ~road[sub]; b = int(round(np.median(g[sub][m]))); z, x = np.nonzero(m); y = 8 + b
     V[z + z0, x + x0, y + 6] = ID['roof_white']; sky = ((x + z) % 9 < 2) & ((x - z) % 12 < 6); V[z[sky] + z0, x[sky] + x0, y + 6] = ID['win_teal']; S[z + z0, x + x0] = ID['tilepave']; FINE.append((p, m, x0, z0)); NOTREE[sub] |= m

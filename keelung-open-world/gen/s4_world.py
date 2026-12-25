@@ -14,7 +14,9 @@ say = lambda *a: print(*a, flush=True)
 
 # ---------------------------------------------------------------- the fictional flight platform (open sea north of the coast)
 PLAT = box(560, 12, 1306, 150); PLINK = Polygon([(884, 150), (916, 150), (916, 236), (884, 236)])
-land_extra = [PLAT, PLINK]
+# land for the invented naval base beside it: an eastern yard behind the breakwater, a southern spit with two covered boat pens, and the launch area
+NEAST = Polygon([(1306, 12), (1540, 12), (1540, 44), (1500, 66), (1450, 95), (1400, 123), (1352, 150), (1306, 150)]); NPEN = box(916, 150, 1000, 212).difference(unary_union([box(928, 160, 1001, 174), box(928, 184, 1001, 198)])); NWEST = box(780, 150, 884, 212)
+land_extra = [PLAT, PLINK, NEAST, NPEN, NWEST]
 BW = [LineString([(1306, 228), (1423, 168), (1613, 59)]).buffer(9, cap_style='flat'), LineString([(1561, 409), (1638, 420)]).buffer(5), LineString([(2167, 133), (2047, 313)]).buffer(6), LineString([(680, 242), (669, 235), (661, 232), (652, 230), (644, 230), (634, 232)]).buffer(4), LineString([(758, 238), (748, 220), (734, 204), (716, 191), (703, 183)]).buffer(4)]
 sea = unary_union([r['g'].intersection(WIN) for r in load('water') if r['g'].area > 0 and r['class'] not in ('swimming_pool', 'basin') and '加蓋' not in (r['name'] or '')]).difference(unary_union(land_extra + BW))
 E0 = pickle.load(open(f'{GEO}/s0.pkl', 'rb')); WHARF = [p for p in polys(sea.difference(E0['water'].buffer(1)).buffer(-4).buffer(4.3)) if 150 < p.area < 2e4 and p.intersection(E0['road']).area < .3 * p.area]      # decks over the water that the survey sheet shows as land

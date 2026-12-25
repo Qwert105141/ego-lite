@@ -19,6 +19,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 h1,h2,h3,p{margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#mg{position:fixed;left:50%;bottom:calc(24px + var(--sb,0px));transform:translateX(-50%);width:min(420px,calc(100vw - 32px));background:#fffdf6;color:#231d18;border-radius:8px;padding:16px 18px 18px;display:grid;grid-template-columns:1fr auto;gap:10px 12px;z-index:30;box-shadow:0 8px 30px #0007}#mg[hidden]{display:none}#mg b{font-size:19px;grid-column:1/-1}#mg p{margin:0;grid-column:1/-1;font-size:15px;line-height:1.45}#mg .b{grid-column:1/-1;height:26px;background:#231d18;border-radius:4px;position:relative;overflow:hidden}#mg .b i{position:absolute;top:0;bottom:0;background:#e2a52b}#mg .b s{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff}#mg .r{display:none;grid-column:1/-1;grid-template-columns:repeat(3,1fr);gap:8px}#mg .r span{background:#231d18;color:#ffe6a8;font-size:34px;font-weight:700;text-align:center;border-radius:4px;padding:8px 0;min-height:62px}#mg.sl .b{display:none}#mg.sl .r{display:grid}
 </style>
 </head>
 <body>
@@ -131,6 +132,6 @@ dl.t{display:grid;grid-template-columns:minmax(0,1fr);margin:8px 0}dl.t div{padd
   <div class="b"><div class="seg" id="stySeg"><button data-s="0">方塊風</button><button data-s="1">現實風</button></div><button class="tile hot" id="go" disabled>載入中</button><button class="tile" id="go2" disabled>選角色、模式與武器</button><div id="load"><i></i></div><p id="tip"></p></div></section>
 <section id="sheet" hidden role="dialog" aria-modal="true"><div></div></section>
 <section id="dlg" hidden role="dialog" aria-modal="true"><div><h2></h2><p></p><div class="row"></div></div></section>
-<script src="core.js"></script><script src="real.js"></script><script src="textures.js"></script><script src="materials.js"></script><script src="shaders.js"></script><script src="models.js"></script><script src="props.js"></script><script src="data.js"></script><script src="arsenal.js"></script><script src="army.js"></script><script src="engine.js"></script><script src="sim.js"></script><script src="doors.js"></script><script src="game.js"></script><script src="sport.js"></script><script src="port.js"></script><script src="ui.js"></script><script src="main.js"></script>
+<script src="core.js"></script><script src="real.js"></script><script src="textures.js"></script><script src="materials.js"></script><script src="shaders.js"></script><script src="models.js"></script><script src="props.js"></script><script src="props2.js"></script><script src="data.js"></script><script src="arsenal.js"></script><script src="army.js"></script><script src="fleet.js"></script><script src="engine.js"></script><script src="sim.js"></script><script src="doors.js"></script><script src="game.js"></script><script src="sport.js"></script><script src="port.js"></script><script src="navy.js"></script><script src="ui.js"></script><script src="main.js"></script>
 </body>
 </html>

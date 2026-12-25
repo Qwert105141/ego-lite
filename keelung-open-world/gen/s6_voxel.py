@@ -108,8 +108,10 @@ def spec(*n):
 named = {}
 def note(b, base, h): named.setdefault(b['n'], []).append((b['p'].centroid.x, b['p'].centroid.y, 8 + base, h, b['p']))
 exec(open('landmarks.py').read())
+TH = {id(B[i]): c for i, c in THEME.items()}
 for b in sorted(B, key=lambda b: b['k'] == 'lot'):
     p, f, k = b['p'], b['f'], b['k']
+    if id(b) in TH: themed(b, TH[id(b)]); continue
     if b['n'] in SPEC: r = SPEC[b['n']](b); (r and note(b, *r)); continue
     if any(t.contains(p.centroid) for t in SKIP): continue
     if k in ('town', 'lot'):

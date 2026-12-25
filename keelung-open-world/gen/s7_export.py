@@ -207,6 +207,7 @@ room = b''.join(bytes([rti(b), rti(n)]) + int(num).to_bytes(2, 'little') + u16([
 door = b''.join(u16([x, z]) + bytes([y, ang(a), k, int(h * 10)]) for x, z, y, a, k, h in LM['doors'])
 furn = b''.join(bytes([FI[k], int(y)]) + u16([x, z]) + bytes([ang(a)]) for k, y, x, z, a in LM['furn'] if k in FI)
 tree_ = b''.join(u16([x, z]) + bytes([min(255, int(r * 30)), int(h), min(255, int(c * 20)), k]) for x, z, r, h, c, k in TR)
+LN += [q[:6] for q in LM['base'].get('paint', []) if q[6] == 8]; LM['base']['paint'] = [q for q in LM['base'].get('paint', []) if q[6] != 8]      # the base's own markings; those on the carrier keep their height
 la = np.array(LN); lo = np.zeros((len(la), 6), '<u2'); lo[:, :4] = np.clip(np.round(la[:, :4] * 16), 0, 65535); lo[:, 4:] = la[:, 4:]
 h16 = HG.astype('i4') * 16 + np.clip(np.round(HF / 254. * 16), -8, 7).astype('i4'); d2 = np.diff(np.diff(h16, axis=1, prepend=0), axis=0, prepend=0); zz_ = ((d2 << 1) ^ (d2 >> 31)).astype('u4').astype('<u2'); hbytes = (zz_ & 255).astype('u1').tobytes() + (zz_ >> 8).astype('u1').tobytes()
 sq = ((sdf // 5) * 5 + 2 * (sdf > 0)).astype('u1'); eq = EID.astype('<u2')
@@ -217,7 +218,7 @@ def pack(meta, raw, path):
 dl_, il_ = nd.distance_transform_edt(water, return_indices=True); ring = water & (dl_ < 2.3); S[ring] = S[il_[0][ring], il_[1][ring]]   # straightened quays reach a little over the water cells
 raw = hdr.tobytes() + hbytes + S.tobytes() + runs.T.tobytes(); os.makedirs(OUT, exist_ok=True)
 pack(dict(W=W, D=D, H=H, G=G, names=NAMES, lamps=LM['lamps'], signs=LM['signs'], marks=MARKS, lat0=LA1, lon0=LO0, mlat=round(MZ, 2), mlon=round(MX, 2), runs=len(runs), raw=len(raw)), raw, f'{OUT}/world.json')
-pack(dict(courts=CT, rt=rt, lifts=lifts, furn=FURN, roads=dict(n=RN, e=RE), sizes={k: len(v) for k, v in parts.items()}, port=dict(cranes=LM['cranes'], ships=LM['ships'], yards=LM['yards'], rtg=LM['rtg'], roofs=LM['roofs'], pts=LM['points'])), b''.join(pad(v) for v in parts.values()), f'{OUT}/extra.json')
+pack(dict(courts=CT, rt=rt, lifts=lifts, furn=FURN, roads=dict(n=RN, e=RE), sizes={k: len(v) for k, v in parts.items()}, port=dict(cranes=LM['cranes'], ships=LM['ships'], yards=LM['yards'], rtg=LM['rtg'], roofs=LM['roofs'], pts=LM['points'], base=LM['base'])), b''.join(pad(v) for v in parts.values()), f'{OUT}/extra.json')
 say({k: round(len(v) / 1e6, 2) for k, v in parts.items()})
 # ---- picture from above
 if not PIC: sys.exit()
