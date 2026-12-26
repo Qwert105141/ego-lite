@@ -59,16 +59,16 @@ function makeReal(w, meta, SUN) {
   return { ground, heights, hc, trace, sky, mesh(s, x_, z_, open) {
     X0 = x_; Z0 = z_; const n = 16 * s, Q = n + 2; for (const p of P) p.n = 0;
     // local solidity: 0 empty, else block id; 255 = below ground, 254 = closed room
-    const g = new Uint8Array(Q * Q * H), gi = (x, y, z) => (y * Q + z + 1) * Q + x + 1; let ymax = 1; const top = new Uint8Array(Q * Q), hang = [], par = new Uint8Array(Q * Q), CLT = ID.ceil_light; let ylow = 255;
+    const g = new Uint8Array(Q * Q * H), gi = (x, y, z) => (y * Q + z + 1) * Q + x + 1; let ymax = 1; const top = new Uint8Array(Q * Q), hang = [], par = new Uint8Array(Q * Q), lip = new Uint8Array(Q * Q), CLT = ID.ceil_light; let ylow = 255;
     // a parapet is one block wide in the data; here it becomes a thin low wall on the exact outline, so the rim takes the roof's level
-    const rimOf = (a, b, t) => { for (let r = 1; r < 3; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const x = a + i, z = b + j, k = z * W + x; if (x < 0 || z < 0 || x >= W || z >= D || EID[k] || T[k] !== t - 1) continue; const id = get(x, t - 1, z); if (SOLID[id]) return id; } return 0; };
+    const rimOf = (a, b, t) => { for (let r = 1; r < 3; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const x = a + i, z = b + j, k = z * W + x; if (x < 0 || z < 0 || x >= W || z >= D || EID[k] || T[k] !== t - 1 || HG[k] > t - 3) continue; const id = get(x, t - 1, z); if (SOLID[id]) return id; } return 0; };
     for (let z = -1; z <= n; z++) for (let x = -1; x <= n; x++) {
       const a = X0 + x, b = Z0 + z; if (a < 0 || b < 0 || a >= W || b >= D) { for (let y = 0; y <= 7; y++) g[gi(x, y, z)] = 255; top[(z + 1) * Q + x + 1] = 7; continue; }
       const c = w.chunk(a >> 4, b >> 4), i = (b & 15) << 4 | a & 15, h = HG[b * W + a]; let t = h; if (h < ylow) ylow = h;
       for (let y = 0; y <= h; y++) g[(y * Q + z + 1) * Q + x + 1] = 255;
       const lim = Math.min(H - 1, Math.max(T[b * W + a] + 1, h + 3));
       for (let y = h + 1; y <= lim; y++) { const id = c[y * 256 + i]; if (id === CLT && KIND[get(a, y + 1, b)] === 1 && get(a, y + 1, b) !== CLT && (get(a + 1, y, b) === IN || get(a - 1, y, b) === IN || get(a, y, b + 1) === IN || get(a, y, b - 1) === IN)) { if (open) { if (x >= 0 && z >= 0 && x < n && z < n) hang.push([a, y, b]); } else g[(y * Q + z + 1) * Q + x + 1] = 254; t = y; continue; } if (SOLID[id]) { g[(y * Q + z + 1) * Q + x + 1] = DADO[id] ? ID.wall_in : id; t = y; } else if (id === IN && !open) { g[(y * Q + z + 1) * Q + x + 1] = 254; t = y; } }
-      const ck = b * W + a; if (EID[ck] && t === T[ck] && t > h + 3 && g[(t * Q + z + 1) * Q + x + 1] < 254 && g[((t - 1) * Q + z + 1) * Q + x + 1] && !EXC.has(ck)) { const q = rimOf(a, b, t); if (q) { g[(t * Q + z + 1) * Q + x + 1] = 0; t--; par[(z + 1) * Q + x + 1] = q; } }
+      const ck = b * W + a; if (EID[ck] && t === T[ck] && t > h + 3 && g[(t * Q + z + 1) * Q + x + 1] < 254 && g[((t - 1) * Q + z + 1) * Q + x + 1] && !EXC.has(ck)) { const q = rimOf(a, b, t); if (!q) lip[(z + 1) * Q + x + 1] = rimOf(a, b, t + 1); /* a low roof without a parapet runs to the wall */ if (q) { g[(t * Q + z + 1) * Q + x + 1] = 0; t--; par[(z + 1) * Q + x + 1] = q; } }
       top[(z + 1) * Q + x + 1] = t; if (t > ymax) ymax = t;
     }
     const Pw = P[0], Pg = P[1], Pc = P[2], Pa = P[3], bucket = s > 1 ? new Map() : null;
@@ -104,7 +104,7 @@ function makeReal(w, meta, SUN) {
           const nx = -tz, nz = tx, fid = F0 ? f : 0; let yt = y1;
           const Ra = ROOF[cA[1] * W1 + cA[0]] / 128, Rb = ROOF[cA[3] * W1 + cA[2]] / 128; if (Ra && Rb && y1 > t && !inner && Math.abs(Ra - y1) < 4.5 && Math.abs(Rb - y1) < 4.5) { wall(x0, z0, x1, z1, ya, Math.max(ya, Ra), fid, id === 254 ? IN : id, nx, nz, inner, 0, Math.max(ya, Rb)); y = y1; continue; }
           if (curved < 999 && y1 > curved && !inner) yt = Math.max(y1 - .5, 0); const pr = !inner && y1 > t && par[(z + 1) * Q + x + 1]; if (pr) { yt = y1 + .5; if (s < 4) { const o = .17, ix = x0 - nx * o, iz = z0 - nz * o, jx = x1 - nx * o, jz = z1 - nz * o, m = SOLID[id] ? id : ID.concrete; wall(jx, jz, ix, iz, y1, yt, 0, m, -nx, -nz, 0, 0); const su = trace((x0 + x1) / 2, yt + .9, (z0 + z1) / 2, 0); for (const [p, q] of [[jx, jz], [ix, iz], [x0, z0], [x1, z1]]) v(Pw, p, yt, q, 0, m, su, 1, 0, 0, 1, 0, 0); } }
-          if (bucket && fid) { const k = fid * 65536 + ya * 256 + y1, u = (xx, zz) => (xx - FAC[p] / 16) * fdx[f - 1] + (zz - FAC[p + 1] / 16) * fdz[f - 1]; const u0 = u(x0, z0), u1 = u(x1, z1); let r = bucket.get(k); if (!r) bucket.set(k, r = { a: 1e9, b: -1e9, l: 0, q: [], fid, ya, y1, id, nx, nz }); r.a = Math.min(r.a, u0, u1); r.b = Math.max(r.b, u0, u1); r.l += Math.abs(u1 - u0); r.q.push([x0, z0, x1, z1]); r.t = Math.max(r.t || 0, yt); }
+          const off = (xx, zz) => Math.abs((xx - FAC[p] / 16) * fdz[f - 1] - (zz - FAC[p + 1] / 16) * fdx[f - 1]); if (bucket && fid && off(x0, z0) < .3 && off(x1, z1) < .3) { /* only pieces lying on the facade's own line are joined; a corner piece borrowed from the next wall stays where it is */ const k = fid * 65536 + ya * 256 + y1, u = (xx, zz) => (xx - FAC[p] / 16) * fdx[f - 1] + (zz - FAC[p + 1] / 16) * fdz[f - 1]; const u0 = u(x0, z0), u1 = u(x1, z1); let r = bucket.get(k); if (!r) bucket.set(k, r = { a: 1e9, b: -1e9, l: 0, q: [], fid, ya, y1, id, nx, nz }); r.a = Math.min(r.a, u0, u1); r.b = Math.max(r.b, u0, u1); r.l += Math.abs(u1 - u0); r.q.push([x0, z0, x1, z1]); r.t = Math.max(r.t || 0, yt); }
           else wall(x0, z0, x1, z1, ya, yt, fid, id === 254 ? IN : id, nx, nz, inner, 0);
           y = y1;
         }
@@ -142,7 +142,7 @@ function makeReal(w, meta, SUN) {
     for (let y = Math.max(1, ylow); y <= ymax; y++) for (let up = 1; up >= 0; up--) {
       let any = 0; mask.fill(0);
       for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
-        const t = top[(z + 1) * Q + x + 1]; if (y > t) continue; const i = gi(x, y, z); let id = g[i]; if (!id || id >= 254) continue; const pq = up && y === t && par[(z + 1) * Q + x + 1]; if (pq) id = pq; if (up && id === ID.ceil_light) id = g[i + 1] && g[i + 1] < 254 && g[i + 1] !== id ? g[i + 1] : g[i - 1] && g[i - 1] < 254 && g[i - 1] !== id ? g[i - 1] : g[i + Q] < 254 && g[i + Q] || ID.floor_terrazzo; const j = i + (up ? Q * Q : -Q * Q); if (y < H - 1 && g[j]) continue;
+        const t = top[(z + 1) * Q + x + 1]; if (y > t) continue; const i = gi(x, y, z); let id = g[i]; if (!id || id >= 254) continue; const pq = up && y === t && par[(z + 1) * Q + x + 1]; if (pq) id = pq; else if (up && y === t && lip[(z + 1) * Q + x + 1]) id = lip[(z + 1) * Q + x + 1]; if (up && id === ID.ceil_light) id = g[i + 1] && g[i + 1] < 254 && g[i + 1] !== id ? g[i + 1] : g[i - 1] && g[i - 1] < 254 && g[i - 1] !== id ? g[i - 1] : g[i + Q] < 254 && g[i + Q] || ID.floor_terrazzo; const j = i + (up ? Q * Q : -Q * Q); if (y < H - 1 && g[j]) continue;
         const a = X0 + x, b = Z0 + z; if (up && DECK.has(b * W + a) && y === HG[b * W + a] + 4) { for (const [p, q] of [[0, 0], [0, 1], [1, 1], [1, 0]]) v(Pg, a + p + cx(a + p, b + q), y + 1, b + q + cz(a + p, b + q), 0, 0, 1, 1, 0, 0, 1, 0, 0); continue; } if (!up && TOPS[id]) id = ID.concrete;
         const inn = open && get(a, up ? y + 1 : y - 1, b) === IN;
         if (up && y === t && ROOF[b * W1 + a] && ROOF[b * W1 + a + 1] && ROOF[(b + 1) * W1 + a] && ROOF[(b + 1) * W1 + a + 1] && Math.abs(ROOF[b * W1 + a] / 128 - y) < 3.4) { // curved roof
@@ -155,7 +155,7 @@ function makeReal(w, meta, SUN) {
           for (const [p, q] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const c = nn(a + p, b + q), yy = R(a + p, b + q) - (y === t ? .18 : .30); v(Pw, a + p + cx(a + p, b + q), yy, b + q + cz(a + p, b + q), 0, id, 0, .62, 0, ...c, 0); }
           continue;
         }
-        const flat = s === 4 && !pq || zero(a, b) && zero(a + 1, b) && zero(a, b + 1) && zero(a + 1, b + 1); let ao = 0;
+        const flat = zero(a, b) && zero(a + 1, b) && zero(a, b + 1) && zero(a + 1, b + 1); let ao = 0;
         if (inn) for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (g[j + p + q * Q]) ao = 1;
         mask[z * n + x] = flat && !ao ? id + (inn ? 256 : 0) : -(id + (inn ? 256 : 0)); any = 1;
       }

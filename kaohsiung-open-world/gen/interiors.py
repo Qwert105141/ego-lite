@@ -57,8 +57,15 @@ class Floor:
         if f.k: q = np.isin(V[z, x, f.y - 1], [ID[n_] for n_ in ('floor_terrazzo', *set(COVER.values()))]); V[z[q], x[q], f.y - 1] = ID[mat]
         else: S[z, x] = ID[mat]
     def room(f, label, s0, s1, t0, t1, num=0): c = f.at((s0 + s1) / 2, (t0 + t1) / 2); LM['rooms'].append((f.name, label, num, float(c[0]), float(c[1]), (s1 - s0) / 2, (t1 - t0) / 2, f.ang, f.y, f.fh, f.k + 1))
-    def sign(f, text, s, t, up, w, h=.9, y=3.25, i=0):
+    def sign(f, text, s, t, up, w, h=.9, y=3.25, i=0, seek=0):
         """up: 1 reads from the +t side, -1 from the -t side, 2 from +s, -2 from -s"""
+        sg = up if abs(up) == 1 else up / 2; ok = lambda a, b: all(f.in_.contains(Point(f.at(a + e, b + sg * .8) if abs(up) == 1 else f.at(a + sg * .8, b + e))) for e in (-w / 2, 0, w / 2))
+        for k in range(int(max(f.W, f.L) * 2) if seek else 0):        # a hall that is not a rectangle: the sign moves in until all of it hangs indoors
+            if ok(s, t): break
+            if abs(up) == 1: t += sg * .5
+            else: s += sg * .5
+        else:
+            if seek: print('sign left out', text, round(s), round(t)); return
         n = f.v * up if abs(up) == 1 else f.u * (up / 2); q = f.at(s, t) + n * .06; c = SGNC[(len(text) * 3 + i) % len(SGNC)]
         if f.fh >= 5: LM['signs'].append(dict(t=text, p=[round(float(q[0]), 2), round(f.y + min(y, f.fh - 2.1), 2), round(float(q[1]), 2)], a=round(math.degrees(math.atan2(n[0], n[1])), 1), w=round(w, 2), h=h, c=c[0], b=c[1], v=0, i=1))
     def store(f, kind, s0, s1, t0, t1, up, walls=1):
@@ -243,7 +250,7 @@ def plan_fish(fs):
                 if i % 9 == 8 or (big and j % 5 == 4): continue
                 f.put('tunaf' if big and (j // 5) % 2 and i % 3 else ('fishbox', 'fishbox', 'produce', 'fishbox')[(i + j) % 4], s, t, 0 if big else PI2)
         for s in np.arange(12, f.L - 10, 36.): f.put('forklift', s, 3.4); f.put('scale', s + 4, 3.2, PI2); f.put('scale', s + 14, f.W - 3.4, -PI2); f.put('pallet', s + 8, 3.2); f.put('fridgew', s + 20, 2.6, PI2)
-        for s in np.arange(14, f.L - 14, 24.): f.sign(('拍賣一區', '拍賣二區', '拍賣三區', '拍賣四區', '拍賣五區')[int(s / 24) % 5], s, 2.0, 1, 5.4, 1.1, 4)
+        for s in np.arange(14, f.L - 14, 24.): f.sign(('拍賣一區', '拍賣二區', '拍賣三區', '拍賣四區', '拍賣五區')[int(s / 24) % 5], s, 2.0, 1, 5.4, 1.1, 4, seek=1)
 def plan_costco(fs):
     for f in fs:
         if f.k:

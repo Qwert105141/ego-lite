@@ -86,7 +86,7 @@ const GLS = (() => {
     vec3 c;if(t==tz){c=vec3(.52,.49,.43);float dr=step(abs(q.x-w*.72),.45)*step(q.y,2.1);c=mix(c,vec3(.22,.14,.09),dr);float bd=step(abs(q.x-w*.32),w*.22)*step(abs(q.y-1.5),.5);c=mix(c,vec3(.10,.17,.14),bd*step(.5,sd));}
     else if(t==ty){c=V.y<0.?vec3(.30,.28,.25):vec3(.72);if(V.y>0.){float ls=step(abs(fract(q.z*.5)-.5),.09)*step(abs(q.x-w*.5),w*.3);c+=ls*(vec3(.8)+vec3(2.6,2.3,1.8)*night);}}
     else{c=vec3(.58,.55,.48);float sh=step(.25,fract(q.y*2.6))*step(q.z,3.5)*step(.6,fract(sd*7.));c*=1.-.35*sh;}
-    float ds=step(q.y,.75)*step(.35,fract(q.z*.7))*step(.3,fract(q.x*.8));c*=1.-.4*ds*step(q.y,h*.5);
+    float ds=step(q.y,.75)*step(.35,fract(q.z*.7))*step(.3,fract(q.x*.8))*step(.03,q.x)*step(q.x,w-.03);c*=1.-.4*ds*step(q.y,h*.5);
     float on=step(.55,fract(sd*13.7));vec3 L=(amb*.55+sunc*.10)*lum*(1.-night*.6)+vec3(1.35,1.12,.78)*on*night*.85+vec3(.20)*on*(1.-night);return c*L;}
   void main(){
     float ds=length(wp);vec3 vd=wp/ds,W=wp+cam,n=normalize(nr);bool ind=(fl&1)==1,inn=(fl&2)==2;if(W.y<2.06&&abs(n.y)<.5)discard;

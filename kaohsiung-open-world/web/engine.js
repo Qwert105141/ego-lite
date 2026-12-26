@@ -191,7 +191,7 @@ const E = (() => {
   function select(n, out) {
     n.used = frame; const d = n.d = dist(n); if (n.X >= W || n.Z >= D || n.s === 4 && d > Q.far) return true;
     if (n.s > 1 && d < (n.s === 4 ? Q.R1 : Q.R0)) { const h = n.s >> 1, t = []; let all = true; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (!select(node(h, n.a * 2 + i, n.b * 2 + j), t)) all = false; if (all) { out.push(...t); return true; } if (n.vao !== undefined) { if (!n.st) queue.push(n); out.push(n); return true; } }
-    else if (n.s === 1 && d < Q.RO) { const o = node(0, n.a, n.b); if (select(o, out)) return true; }
+    else if (n.s === 1 && d < Q.RO * roomy) { const o = node(0, n.a, n.b); if (select(o, out)) return true; }
     if (n.st === 0) queue.push(n); if (n.vao !== undefined) { out.push(n); return true; } return false;
   }
   function request() { queue.sort((a, b) => ((b.hot || 0) - (a.hot || 0)) || ((a.d - (a.s === 4 && a.vao === undefined ? 700 : 0)) - (b.d - (b.s === 4 && b.vao === undefined ? 700 : 0))) || (b.s - a.s)); qi = 0; quota = workers.length * 48; feed(workers.length * 14); }
@@ -211,7 +211,8 @@ const E = (() => {
     if (style) { gl.enableVertexAttribArray(0); gl.vertexAttribIPointer(0, 4, gl.SHORT, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 16, 8); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.BYTE, 16, 12); } else { gl.enableVertexAttribArray(0); gl.vertexAttribIPointer(0, 4, gl.UNSIGNED_BYTE, 8, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 8, 4); }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quadIdx); gl.bindVertexArray(null);
   }
-  function plan() { queue = []; draws = []; for (let b = 0; b < Math.ceil(D / 64); b++) for (let a = 0; a < W / 64; a++) select(node(4, a, b), draws); request(); if (style) groundNext(); if (nodes.size > (touch ? 1300 : 3000)) for (const [k, n] of nodes) if (frame - n.used > 500 && n.st === 2) { if (n.buf) { gl.deleteBuffer(n.buf); gl.deleteVertexArray(n.vao); } nodes.delete(k); } }
+  let roomy = 1; // seen from inside, a large hall is open to its far wall
+  function plan() { queue = []; draws = []; roomy = world.get(eye[0] | 0, eye[1] | 0, eye[2] | 0) === world.ID.indoor ? 2.1 : 1; for (let b = 0; b < Math.ceil(D / 64); b++) for (let a = 0; a < W / 64; a++) select(node(4, a, b), draws); request(); if (style) groundNext(); if (nodes.size > (touch ? 1300 : 3000)) for (const [k, n] of nodes) if (frame - n.used > 500 && n.st === 2) { if (n.buf) { gl.deleteBuffer(n.buf); gl.deleteVertexArray(n.vao); } nodes.delete(k); } }
   function setStyle(s) { if (s) try { initReal(fnames); } catch (e) { console.error(e); broken = String(e.message || e).slice(0, 160); s = 0; } style = s; initSigns(s); gen++; for (const n of nodes.values()) if (n.buf) { gl.deleteBuffer(n.buf); gl.deleteVertexArray(n.vao); } nodes.clear(); draws = []; queue = []; built = 0; env = { ...wantEnv() }; tAt[0] = 1e9; fAt[0] = 1e9; if (s && !grInit) grAll(); }
   function dirty(x0, z0, x1, z1) { for (const s of [0, 1, 2, 4]) { const L = 16 * (s || 1), m = s || 1; for (let b = Math.floor((z0 - m) / L); b <= Math.floor((z1 + m) / L); b++) for (let a = Math.floor((x0 - m) / L); a <= Math.floor((x1 + m) / L); a++) { const n = nodes.get(key(s, a, b)); if (n) { n.ver++; n.hot = 1; if (n.st === 2) n.st = 0; } } } }
   // change the world: blocks [x,y,z,id...] and ground [x,z,height,id...]

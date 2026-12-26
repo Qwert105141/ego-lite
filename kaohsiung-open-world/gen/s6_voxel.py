@@ -189,6 +189,26 @@ for b in B:
     elif k == 'church': h = 9; base = building(p, h, 'white', 'win_curtain', roof='roof_red', per=4, ww=1.4, fh=4, wy=(1, 3.4))
     else: h = 4; base = building(p, h, 'steel_white', 'win_dark', roof=b['roof'], typ=0, parapet=0)
     if base is not None and b['n']: note(b, base, h)
+def close_gaps():
+    """slits of a few cells between two houses that touch: closed up to the lower roof, or every one of them gets its own ring of parapet"""
+    M = BID > 0; lab, n = nd.label(~M); sz = np.bincount(lab.ravel()); small = (sz <= 9) & (np.arange(len(sz)) > 0); c = 0
+    for i, sl in enumerate(nd.find_objects(lab)):
+        if sl is None or not small[i + 1]: continue
+        z0, z1, x0, x1 = sl[0].start, sl[0].stop, sl[1].start, sl[1].stop
+        if z0 < 1 or x0 < 1 or z1 > D - 1 or x1 > W - 1: continue
+        cells = np.argwhere(lab[sl] == i + 1) + [z0, x0]; nbr = {(z + a, x + b) for z, x in cells for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0))} - {tuple(q) for q in cells}
+        if any(road[z, x] or water[z, x] or deck[z, x] for z, x in cells) or any(EID[q] == 0 and V[q[0], q[1], 9] == ID['indoor'] for q in nbr): continue
+        ids = {int(BID[q]) for q in nbr}
+        if len(ids) < 2: continue            # a light well inside one house stays open
+        tops = {}
+        for q in nbr: col = np.nonzero(V[q[0], q[1], 8:])[0]; tops.setdefault(int(BID[q]), []).append((8 + int(col[-1]) if len(col) else 8, q))
+        lo = min(tops, key=lambda k: max(t for t, _ in tops[k])); t, q = max(tops[lo], key=lambda e: e[0])
+        if t < 11: continue
+        r = [V[z, x, t - 1] for z, x in {(q[0] + a, q[1] + b) for a in range(-2, 3) for b in range(-2, 3)} if 0 <= z < D and 0 <= x < W and BID[z, x] == lo and EID[z, x] == 0 and V[z, x, t] == 0 and V[z, x, t - 1]]
+        if not r: continue
+        for z, x in cells: V[z, x, 8:] = 0; V[z, x, 8:t - 1] = ID['concrete']; V[z, x, t - 1] = r[0]; BID[z, x] = lo; NOTREE[z, x] = 1; c += 1
+    say('gaps closed', c)
+close_gaps()
 say('buildings', nb, 'facades', len(FAC))
 def clear_doors():
     """no partition and no furniture right behind a street door"""
