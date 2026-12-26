@@ -53,7 +53,7 @@
   // ---------- trucks, jeeps and towed guns. parts: 0 body, 1 mount, 2 gun (origin at its pivot)
   const WR = { hum: .47, jeep: .37, cab: .54, heavy: .64, arm: .55, open: .44, half: .44 }, CH = g => (WR[g.cab] || .5) * 1.7 + (g.hi || 0);
   MDL.seat2 = g => { const L = g.len / 2, hb = [g.w / 2, L]; if (g.body === 'tow') return { hb: [g.w * .4, L * .72], tp: [0, .78, 0], gp: [0, .62, -.1], mz: g.gl }; const ch = CH(g), c = g.cab, u = g.tu;
-    if (u === 'howz') return { hb, tp: [0, ch + .12, L * .60], gp: [0, 1.0, -.15], mz: g.gl }; if (/^pod|pat/.test(u)) return { hb, tp: [0, ch + .22, L * .46], gp: [0, u === 'pat' ? .85 : .7, .9], mz: u === 'pat' ? 3.2 : 2.6 };
+    if (u === 'howz') return { hb, tp: [0, ch + .12, L * .60], gp: [0, 1.0, -.15], mz: g.gl }; if (u === 'tel') return { hb, tp: [0, ch + .22, L * .86], gp: [0, 1.0, 0], mz: 9.6 }; if (/^pod|pat/.test(u)) return { hb, tp: [0, ch + .22, L * .46], gp: [0, u === 'pat' ? .85 : .7, .9], mz: u === 'pat' ? 3.2 : 2.6 };
     const roof = c === 'hum' ? 1.86 : c === 'jeep' ? 1.02 : c === 'open' ? 1.82 : c === 'arm' ? ch + 1.48 : c === 'half' ? 1.95 : ch + 1.98, z = c === 'cab' || c === 'heavy' ? -L + 1.25 : c === 'jeep' ? .55 : c === 'half' ? -.55 : c === 'arm' ? -.1 : .1;
     return { hb, tp: [0, roof, z], gp: [0, u === 'mg' ? c === 'jeep' ? .72 : .38 : u === 'aa8' ? .72 : u === 'tube1' ? .62 : .42, u === 'mg' ? -.1 : 0], mz: u === 'cannon' ? 2.5 : u === 'mg' ? 1.35 : 1.1 }; };
   MDL.body2 = (r, v) => {
@@ -91,6 +91,7 @@
     else if (u === 'tube1') { b.cyl(0, 0, -.1, .11, 1.9, 2, W_, c, { seg: 14 }); b.cyl(0, 0, -1.06, .085, .03, 2, k); b.box(.26, -.05, .2, .26, .3, .4, k, ME, { c: 1 }); }
     else if (u === 'cannon') { b.cyl(0, 0, -1.25, .035, 2.5, 2, k, ME, { seg: 12 }); b.cyl(0, 0, -2.45, .055, .2, 2, k, ME, { seg: 12 }); }
     else if (u === 'howz') barrel(g.gl, .105);
+    else if (u === 'tel') { b.cyl(0, 0, -4.4, .86, 10.2, 2, W_, c, { seg: 28 }); for (const q of [.2, -2.6, -5.6, -8.4]) b.cyl(0, 0, q, .93, .3, 2, '#6b7468', ME, { seg: 28 }); b.sph(0, 0, -9.5, .86, .86, .7, '#6b7468', P, { seg: 24 }); b.box(0, -1.0, -3.6, .5, .3, 6.4, k, ME, { c: 1, bev: .04 }); for (const x of [-.7, .7]) b.box(x, -.9, 0, .2, .5, 1, '#6b7468', ME, { c: 1 }); }
     else { const [nx, ny, rr, len] = { pod6: [3, 2, .13, 4.0], pod12: [4, 3, .105, 4.6], pod4: [3, 2, .20, 4.8], pat: [2, 2, .36, 5.4] }[u], sp = rr * 2.35; b.box(0, 0, -len * .30, nx * sp + .16, ny * sp + .16, len, W_, c, { c: 1, bev: .05 }); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const x = (i - (nx - 1) / 2) * sp, y = (j - (ny - 1) / 2) * sp; u === 'pat' ? b.box(x, y, -len * .8 - .01, rr * 1.9, rr * 1.9, .03, '#d9dcd6', P, { c: 1, bev: 0 }) : b.cyl(x, y, -len * .8 - .01, rr * .86, .03, 2, '#b0433a', P, { seg: 14 }); b.cyl(x, y, len * .2 + .01, rr * .7, .03, 2, k, 0, { seg: 12 }); } }
     b.part(0); return { ...b.done(), len: g.len, wid: g.w, hei };
   };
@@ -167,10 +168,10 @@
     ground('ASTROS II', '巴西・多管火箭', '大口徑火箭車，爆炸範圍大。', 22, 5.5, 1300, { k: 'salvo', cd: 4.4, n: 6, dmg: 420, boom: 6, v: 110, el: 1.0 }, T(9.2, 2.6, 'cab', { tu: 'pod4', ax: 3 }), '#5f6a48', 9, X('巴西')),
     ground('Pegasus 飛馬', '新加坡・155 公厘輕型砲', '自帶輔助動力，不用拖也會自己走。', 7, 4, 600, HW(1.8, 680, 7.8, 112), { body: 'tow', len: 8.4, w: 3.4, gl: 5.4, gr: .085, apu: 1 }, '#56623f', 6, TW('新加坡')),
     ground('Nora B-52', '塞爾維亞・155 公厘卡車砲', '八輪卡車載長管砲。', 24, 6, 1300, HW(1.7, 720, 8.2, 122), T(9.8, 2.6, 'cab', { tu: 'howz', ax: 4, gl: 7.4 }), '#57623d', 8, X('塞爾維亞'))];
-  for (const id of [...ARM, ...CAR, ...ART]) { // pivots and sizes
+  const fit = L => { for (const id of L) { // pivots and sizes
     const v = V[id], g = v.md; if (g.body) { const s = MDL.seat2(g); Object.assign(v, s); }
     else { const H = g.h || (g.tr === 'wheel' ? 1.55 : 1.42 * (g.len > 8 ? 1.12 : 1)), bx = g.box ? g.box[0] : 0, sm = g.tu === 'small' || g.tu === 'rws'; v.hb = [g.w / 2, g.len / 2]; v.tp = [0, H + bx, g.tu === 'rack' || g.tu === 'tubes' ? g.len * .14 : g.tu === 'tall' ? .7 : sm ? -g.len * .04 : .1]; v.gp = [0, g.tu === 'rack' ? .75 : g.tu === 'tubes' ? .85 : g.tu === 'tall' ? .85 : g.tu === 'rws' ? .36 : g.tu === 'gat' ? .55 : .36, g.tu === 'rack' || g.tu === 'tubes' ? 0 : g.tu === 'rws' ? -.2 : g.tu === 'gat' ? -.3 : sm ? -g.len * .09 : -(g.len * .16)]; v.mz = g.gl; }
-  }
+  } }; fit([...ARM, ...CAR, ...ART]);
 
   // ---------- infantry weapons: twenty more entries after the invented two thousand
   DATA.CAT.push('美軍裝備'); const CI = DATA.CAT.length - 1, FIN = ['#3a3d3e', '#1c1e20'], TAN = ['#8a7a58', '#3a3428'], WD = ['#5a4028', '#24262a'];
@@ -187,5 +188,5 @@
     arm('rocket', 'M72 LAW 火箭彈', '輕型單發火箭筒', { dmg: 300, boom: 4.6, spd: 150, rel: 2.2 }, { br: .045 }, ['#55603f', '#2c3326']), arm('rocket', 'AT4 火箭筒', '84 公厘反裝甲火箭筒', { dmg: 420, boom: 6, spd: 170, rel: 3 }, { br: .07 }, ['#55603f', '#2c3326']),
     arm('guided', 'FGM-148 標槍飛彈', '射後不理反裝甲飛彈', { dmg: 620, boom: 7, lock: 1, rel: 4 }, { br: .09 }, ['#5a6246', '#23282a']), arm('guided', 'FIM-92 刺針飛彈', '肩射防空飛彈', { dmg: 420, boom: 5, spd: 130, lock: 1, rel: 3.4 }, { br: .05 }, ['#5a6246', '#23282a'])];
   DATA.US = { air: F, arm: ARM, car: CAR, gun: GUNS }; DATA.ART = ART; DATA.TOWED = ART.filter(i => V[i].tow);
-  DATA.W0 = 2000;
+  DATA.W0 = 2000; DATA.mk = { air, ground, sh, ac, mg, trk, whl, T, HW, arm, fit, G1, G2, G3, GY, DG, NV, ST, OD, OG, SA, NG, GR, FIN, TAN, WD };
 })();

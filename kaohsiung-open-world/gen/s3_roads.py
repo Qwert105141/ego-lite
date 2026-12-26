@@ -1,6 +1,6 @@
 """Road network: polygons, levels, graph, markings. Everything in window metres."""
 from common import *
-import heapq
+import heapq, math
 WD = {'trunk': 8.5, 'motorway': 8, 'primary': 10, 'secondary': 9.5, 'tertiary': 9.5, 'residential': 6.6, 'cycleway': 2.4, 'living_street': 6, 'unclassified': 7, 'service': 4.6, 'unknown': 4, 'track': 3.6, 'footway': 2, 'pedestrian': 4, 'path': 1.6, 'steps': 2}
 SUB = {'alley': 3.4, 'driveway': 3.6, 'parking_aisle': 5.4, 'sidewalk': 2, 'crosswalk': 3, 'link': 6}
 FOOT = {'cycleway', 'footway', 'path', 'steps', 'pedestrian'}
@@ -16,8 +16,21 @@ def level(r, t):
         b = q['between'] or [0, 1]
         if b[0] - 1e-6 <= t <= b[1] + 1e-6: return q['value'] or 0
     return 0
+def seg_(i, name, c, w, pts, lv, ids=None):
+    g = LineString(pts); L = g.length; acc = 0.; P = []
+    for k, p in enumerate(pts):
+        if k: acc += math.dist(pts[k - 1], p)
+        P.append((acc / L, ids[k] if ids else None, (float(p[0]), float(p[1]))))
+    return dict(r=dict(id=f'n{i}', **{'class': c}), id=f'n{i}', name=name, c=c, s=None, w=w, ow=0, pts=P, lv=list(lv), foot=c in FOOT, g=g, rb=False)
+def base_roads():
+    """the streets of the invented naval base in z8"""
+    from navy_plan import NODES as N, STREETS
+    o = []
+    for i, (name, c, w, ids, lv) in enumerate(STREETS): o.append(seg_(i, name, c, w, [N[k] for k in ids], lv or [0] * (len(ids) - 1), [f'k{k}' for k in ids]))
+    return o
 def network():
     segs = []
+    if ZID == 'z8': return base_roads()
     for r in load('segment'):
         if r['subtype'] != 'road' or r['g'].geom_type != 'LineString': continue
         if any(q['values'] and 'is_abandoned' in q['values'] for q in (r['road_flags'] or [])): continue
@@ -33,5 +46,9 @@ def network():
         rb = False
         lv = [0 if rb else level(r, (a[0] + b[0]) / 2) for a, b in zip(pts[:-1], pts[1:])]
         segs.append(dict(r=r, id=r['id'], name=r['name'], c=c, s=s, w=w, ow=ow, pts=pts, lv=lv, foot=c in FOOT, g=g, rb=rb))
+    if ZID == 'z6':       # the invented sea bridge from the naval base lands on the nearest real junction
+        from navy_plan import BRIDGE
+        a, b = BRIDGE; k, e = min(((p[1], p[2]) for q in segs if not q['foot'] for p in q['pts'] if p[1]), key=lambda t: math.dist(t[1], b)); d = (e[0] - a[0], e[1] - a[1]); m = [(a[0] + d[0] * t, a[1] + d[1] * t) for t in (0, .25, .5, .75)]
+        segs.append(seg_('bridge', '鐵錨大橋', 'primary', 14, m + [e], [2] * 4, ['bw', None, None, None, k]))
     return segs
 def crop(g): return g.intersection(box(-20, -20, W + 20, D + 20))

@@ -8,7 +8,8 @@ const ZONE = (() => {
     z4: { n: '二港口・第五與第六貨櫃中心・造船廠', s: '二港口、五櫃六櫃', x: 5184, z: 8960, W: 4064, D: 2336, at: '高雄港塔台' },
     z5: { n: '洲際貨櫃中心・第七貨櫃中心', s: '洲際、第七貨櫃中心', x: 4544, z: 11296, W: 3840, D: 2240, at: '第七貨櫃中心' },
     z6: { n: '洲際二期北端・外海防波堤', s: '洲際外堤', x: 3616, z: 9344, W: 1568, D: 1952, at: '洲際二期散裝倉' },
-    z7: { n: '西子灣・第一港口防波堤', s: '西子灣、一港口外堤', x: 448, z: 496, W: 1344, D: 2400, at: '西子灣海水浴場' } };
+    z7: { n: '西子灣・第一港口防波堤', s: '西子灣、一港口外堤', x: 448, z: 496, W: 1344, D: 2400, at: '西子灣海水浴場' },
+    z8: { n: '鐵錨島海軍基地（虛構）', s: '鐵錨島海軍基地', x: 1568, z: 9344, W: 2048, D: 1952, at: '基地司令部' } };
   for (const k in T) T[k].id = k;
   const KEY = 'kh-cross', ss = f => { try { return f(sessionStorage); } catch { return null; } }, ls = f => { try { return f(localStorage); } catch { return null; } };
   const read = () => { for (const f of [() => ss(s => s.getItem(KEY)), () => ls(s => s.getItem(KEY)), () => window.name]) { try { const d = JSON.parse(f() || 'null'); if (d && d.kh && T[d.to]) return d; } catch {} } return null; };
@@ -28,5 +29,5 @@ const ZONE = (() => {
     try { const c = document.createElement('canvas'), v = E.cv; c.width = 560; c.height = Math.round(560 * v.height / v.width); GAME.redraw(); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); const j = c.toDataURL('image/jpeg', .62); ss(q => q.setItem(KEY + '-pic', j)); UI.leaving(T[to].n, j); } catch (e) { UI.leaving(T[to].n); }
     setTimeout(() => { try { history.replaceState(null, '', '#' + to); } catch { try { location.hash = to; } catch {} } try { location.reload(); } catch {} setTimeout(() => { going = 0; UI.stuck(); }, 4000); }, 60);
   }
-  return { T, id, Z, state, pic, style, inside, beyond, rim, go, get going() { return going; }, gl: (x, z) => [x + Z.x, z + Z.z], lo: (x, z) => [x - Z.x, z - Z.z], bytes: { z1: 9240227, z2: 5701339, z3: 9148939, z4: 3741133, z5: 4045556, z6: 706588, z7: 1546138 } };
+  return { T, id, Z, state, pic, style, inside, beyond, rim, go, get going() { return going; }, gl: (x, z) => [x + Z.x, z + Z.z], lo: (x, z) => [x - Z.x, z - Z.z], bytes: { z1: 9240227, z2: 5701339, z3: 9148939, z4: 3741133, z5: 4045556, z6: 706588, z7: 1546138, z8: 880000 } };
 })();

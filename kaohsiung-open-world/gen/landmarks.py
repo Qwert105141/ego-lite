@@ -170,7 +170,7 @@ def extra_structures():
         if z_ == ZID: model(k, x, z, None, 0, 1.0, (2, 9))
     if ZID == 'z7': model('light', 1094, 2240, None, 0, 1.0, (4, 12)); model('signal', 1240, 2031, None, 0, 1.0, (3, 9))
     if ZID == 'z4': model('towerlt', 1905, 875, None, 0, 1.0)
-    tunnels(); viaducts(); bridges(); quayside(); platform(); lights()
+    tunnels(); viaducts(); bridges(); quayside(); platform(); ZID == 'z8' and navy(); lights()
 def tunnels():
     """the cross-harbour tunnel: floor at the depth of s4, concrete box, water or ground above"""
     tb = tun; z, x = np.nonzero(tb); E_ = np.round(8 + g[z, x]).astype(int); V[z, x, :9] = 0; HG_ = E_ - 1; ce = np.where(over[z, x], 4, np.minimum(HG_ + 5, 7))
@@ -182,6 +182,7 @@ def tunnels():
     for zz, xx in zip(*np.nonzero(inn > 4.5)):
         if xx % 14 == 0 and zz % 14 == 0: LM['lamps'].append([int(xx), int(round(8 + g[zz, xx])) + 2, int(zz)]); n0 += 1
     say('tunnel cells', int(tb.sum()), 'lamps', n0)
+if ZID == 'z8': exec(open('navy.py').read())
 RIB = []
 def viaducts():
     """elevated roads: smooth ribbons drawn by the page; the voxels under them are invisible stops"""
@@ -286,6 +287,8 @@ def quayside():
         elif kind == 'cg': ghostbox(s - d * L * .02, d, L * .4, Bm - 3, dk, dk + 7)
         elif kind == 'work': ghostbox(s - d * L * .1, d, 18, 8, dk, dk + 7)
         elif kind == 'barge': pass
+        elif kind in ('ss', 'ssb'): ghostbox(s + d * L * .12, d, L * .14, 3, dk, dk + 5)
+        elif kind in ('ddg', 'ffg', 'ffl', 'cga', 'lpd', 'aoe', 'cor', 'mine', 'pgg'): f_, w_ = dict(ddg=(.44, .74), ffg=(.5, .72), ffl=(.46, .74), cga=(.42, .72), lpd=(.5, .8), aoe=(.2, .8), cor=(.4, .5), mine=(.4, .7), pgg=(.36, .6))[kind]; o_ = -.28 if kind == 'aoe' else .06 if kind == 'lpd' else .03; ghostbox(s + d * L * o_, d, L * f_, Bm * w_, dk, dk + (3 if kind == 'pgg' else 5 if kind in ('cor', 'mine') else 10))
         else: ghostbox(s + d * 2, d, 9, 6, dk, dk + 6)
         LM['ships'].append(dict(n=name, k=kind, x=round(float(s[0]), 2), z=round(float(s[1]), 2), a=round(math.atan2(d[0], -d[1]), 4), L=L, B=Bm, d=dk, c=col, bays=bays))
     for a, b, n_, hd, L in HB.FLEET:
@@ -353,6 +356,7 @@ def platform():
     building(box(960 + ox, 104 + oz, 972 + ox, 116 + oz), 26, 'white', 'win_teal', roof='roof_white', typ=2, per=3, ww=2.8, fh=4, wy=(.5, 3.6), base=0)
     for x in range(560 + ox, 1306 + ox):
         for z in (12 + oz, 149 + oz): V[z, x, 8] = ID['rail']
+    if ZID == 'z8': V[149 + oz, 560 + ox:1306 + ox, 8] = 0        # the base lies right behind the platform
     for z in range(12 + oz, 150 + oz): V[z, 560 + ox, 8] = V[z, 1305 + ox, 8] = ID['rail']
 def hangar(x, z):
     building(box(x, z, x + 44, z + 34), 13, 'hangar', 'win_dark', roof='roof_metal', typ=0, parapet=0, base=0); V[z + 1:z + 33, x + 1:x + 43, 8:19] = ID['indoor']; V[z:z + 1, x + 4:x + 40, 8:17] = ID['indoor']; S[z:z + 34, x:x + 44] = ID['floor_terrazzo']
