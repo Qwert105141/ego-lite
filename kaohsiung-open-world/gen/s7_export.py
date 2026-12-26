@@ -162,6 +162,9 @@ def straighten(p, mask, sub, x0, z0, lim=.95):
         if 0 < x < W and 0 < z < D and best[i] < DB[z, x]: DB[z, x] = best[i]; DX[z, x] = Q[i] - P[i]
 for p, n in R6['out']:
     x0, z0, x1, z1 = p.bounds; x0, z0 = int(max(1, math.floor(x0) - 1)), int(max(1, math.floor(z0) - 1)); x1, z1 = int(min(W - 1, math.ceil(x1) + 1)), int(min(D - 1, math.ceil(z1) + 1)); straighten(p, BID[z0:z1, x0:x1] == n, None, x0, z0)
+for p, z, x in [*SHEDS, *WALLR.values()]:      # roof sheds and partition walls run straight too
+    if not len(z): continue
+    x0, z0 = max(1, int(x.min()) - 1), max(1, int(z.min()) - 1); q = np.zeros((int(z.max()) - z0 + 2, int(x.max()) - x0 + 2), bool); q[z - z0, x - x0] = True; straighten(p, q, None, x0, z0)
 straighten(K['sea'], water, None, 0, 0)
 disp = np.clip(np.round(DX * 64), -127, 127).astype('i1'); say('straightened corners', int((np.abs(disp).sum(-1) > 0).sum()))
 # ---- runs

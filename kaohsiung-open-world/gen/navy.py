@@ -66,10 +66,10 @@ def fit_out(p, y0, fh, k, spec, bi, liftat=None):
                 if s_ or spec.get('lobby'): LM['rooms'].append((bi, '梯廳', 0, *(c0 + v * sg * dp / 2).tolist(), (a1 - a0) / 2, dp / 2, ang, y, fh, k + 1))
                 continue
             nm, kind = names[i % len(names)]; i += 1; LM['rooms'].append((bi, nm, (k + 1) * 100 + i, *(c0 + v * sg * dp / 2).tolist(), (a1 - a0) / 2, dp / 2, ang, y, fh, k + 1)); w0 = v * sg
-            for d_ in (-.5, .5):
-                t = c0 + u * d_ + w0 * .5; V[int(math.floor(t[1])), int(math.floor(t[0])), y:y + 2] = ID['indoor']
-            t = c0 + w0 * .5; LM['doors'].append((round(t[0]), t[1], y, math.atan2(-w0[1], -w0[0]), 1, 2.) if abs(u[0]) > .5 else (t[0], round(t[1]), y, math.atan2(-w0[1], -w0[0]), 1, 2.))
-            LM['furn'].append(('plate', y, *(c0 + u * 1.5 - w0 * .02).tolist(), math.atan2(-w0[1], -w0[0])))
+            # the opening goes through the cells the wall really fills, and the leaf hangs in the middle of them
+            hx = abs(u[0]) > .5; op = wall & (side == s_) & (np.abs((X + .5 - round(c0[0])) if hx else (Z + .5 - round(c0[1]))) < 1); V[Z[op], X[op], y:y + 2] = ID['indoor']; wq = float(np.abs(q[op]).mean()) - hc if op.any() else .5
+            t = c0 + w0 * wq; LM['doors'].append((round(t[0]), t[1], y, math.atan2(-w0[1], -w0[0]), 1, 2.) if abs(u[0]) > .5 else (t[0], round(t[1]), y, math.atan2(-w0[1], -w0[0]), 1, 2.))
+            LM['furn'].append(('plate', y, *(c0 + u * 1.5 + w0 * (wq - .52)).tolist(), math.atan2(-w0[1], -w0[0])))
             hw = (a1 - a0) / 2 - .1; r0 = c0 + w0 * 1.0; dr = dp - .1; to = math.atan2(-w0[1], -w0[0])
             if kind in FLOORS: q2 = (ks == e) & (side == s_) & ~wall & (A_ > a0) & (A_ < a1); finish(Z[q2], X[q2], FLOORS[kind])
             for kd, wl, al, off in RM[kind]:

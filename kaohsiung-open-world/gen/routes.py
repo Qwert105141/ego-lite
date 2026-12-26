@@ -73,9 +73,9 @@ gl = lambda z, x, y: (x + ZONES[z][1], y + ZONES[z][2]); R = {}
 def put(n, p, L, B, closed, **k): b = check(n, p, L, B, closed); q = even(np.r_[p, p[:1]] if closed else p, k.pop('step', 20)); q = q[:-1] if closed else q; R[n] = dict(p=[round(float(v), 1) for v in q.ravel()], c=int(closed), **k); return b
 W1 = (300, 1980)
 def j_grand():
-    a = path([(150, 2300), W1, gl('z7', 600, 1780), gl('z1', 700, 1040), gl('z1', 1500, 1330), gl('z2', 1420, 700), gl('z3', 1750, 1450), gl('z4', 2100, 700), gl('z4', 1000, 850), gl('z6', 900, 700), (3000, 9900)], 38, 150); b = path([(3000, 9900), (1700, 7600), (900, 5200), (150, 2300)], 100, 500)
+    a = path([(150, 2300), W1, gl('z7', 600, 1780), gl('z1', 700, 1040), gl('z1', 1500, 1330), gl('z2', 1420, 700), gl('z3', 1750, 1450), gl('z4', 2100, 700), gl('z4', 1000, 850), gl('z6', 900, 700), (3000, 9050)], 38, 150); b = path([(3000, 9050), (1700, 7600), (900, 5200), (150, 2300)], 100, 500)
     return put('grand', smooth(np.r_[a, b[1:]], 60, True), 118, 19, True)
-def j_big(): return put('big', there_and_back(smooth(path([(2300, 9700), gl('z6', 900, 700), gl('z4', 900, 850), gl('z4', 2050, 760), gl('z3', 2650, 2560)], 60, 200), 90), 38, 60), 230, 34, True)
+def j_big(): return put('big', there_and_back(smooth(path([(2300, 9050), gl('z6', 900, 700), gl('z4', 900, 850), gl('z4', 2050, 760), gl('z3', 2650, 2560)], 60, 200), 90), 38, 60), 230, 34, True)
 def j_fish(): return put('fish', there_and_back(smooth(path([gl('z3', 2250, 1400), gl('z3', 2050, 1700), gl('z4', 1900, 760), gl('z4', 900, 850), gl('z6', 700, 700), (2900, 9000)], 12, 90), 40), 8, 30), 34, 8, True)
 def j_fish1(): return put('fish1', there_and_back(smooth(path([gl('z2', 1750, 1500), gl('z2', 1850, 1200), gl('z1', 2100, 1500), gl('z1', 700, 1040), gl('z7', 500, 1790), (100, 2150)], 14, 90), 40), 9, 30), 26, 7, True)
 def j_tour(): return put('tour', smooth(path([gl('z1', 2960, 1030), gl('z1', 2840, 960), gl('z1', 2900, 1330), gl('z1', 1400, 1010), gl('z1', 760, 1060), gl('z1', 1100, 1300), gl('z2', 1050, 330), gl('z2', 1500, 1000), gl('z1', 2350, 1560), gl('z1', 3300, 2020), gl('z1', 2960, 1420), gl('z1', 2960, 1030)], 16, 70), 26, True), 44, 11, True)

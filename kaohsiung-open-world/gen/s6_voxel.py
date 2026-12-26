@@ -89,6 +89,7 @@ def building(p, h, wall, win, base=None, roof='roof_gray', typ=1, bw_=None, per=
     out.append((p, nb)); return base
 TW = [('town_white', .3), ('town_beige', .22), ('town_gray', .16), ('town_brown', .1), ('town_pink', .1), ('town_green', .07), ('brick_red', .05)]; TWn = [t[0] for t in TW]; TWp = np.array([t[1] for t in TW]); TWp /= TWp.sum()
 BIGW = [('cream', 'win_dark'), ('white', 'win_blue'), ('stonebeige', 'win_dark'), ('wall_gray', 'win_dark'), ('wall_tile', 'win_teal'), ('brick_pink', 'win_dark'), ('tan', 'win_dark')]
+SHEDS = []
 def shed_on(p, base, h, col):
     q = p.buffer(-1.6)
     if q.is_empty or q.area < 9: return
@@ -96,7 +97,7 @@ def shed_on(p, base, h, col):
     if np.hypot(*(c[1] - c[0])) < np.hypot(*(c[2] - c[1])): c = np.roll(c, -1, 0)
     t = rng.uniform(.4, .8); r = Polygon([c[0], c[0] + (c[1] - c[0]) * t, c[3] + (c[2] - c[3]) * t, c[3]]).intersection(q); 
     if r.is_empty: return
-    m, sub, x0, z0 = cellmask(r); z, x = np.nonzero(m); y = 8 + base + h - 1; V[z + z0, x + x0, y:y + 2] = ID['town_gray']; V[z + z0, x + x0, y + 2] = ID[col]
+    m, sub, x0, z0 = cellmask(r); z, x = np.nonzero(m); y = 8 + base + h - 1; V[z + z0, x + x0, y:y + 2] = ID['town_gray']; V[z + z0, x + x0, y + 2] = ID[col]; SHEDS.append((r, z + z0, x + x0))
 def tank_on(p, base, h):
     c = p.representative_point(); x, z = int(c.x + rng.integers(-2, 3)), int(c.y + rng.integers(-2, 3))
     if BID[z, x] == nb: V[z, x, 8 + base + h - 2:8 + base + h + 1] = ID['chrome']
@@ -110,6 +111,7 @@ named = {}
 def note(b, base, h): named.setdefault(b['n'], []).append((b['p'].centroid.x, b['p'].centroid.y, 8 + base, h, b['p']))
 exec(open('landmarks.py').read())
 exec(open('lanes.py').read())
+exec(open('shops.py').read())
 def axis(p):
     """long axis of an outline: start, unit vector, length, mean width"""
     c = np.array(p.minimum_rotated_rectangle.exterior.coords)[:4]
@@ -138,6 +140,7 @@ for b in B:
     if ZID == 'z4' and (b['n'] == '天空步道' or p.contains(Point(1758, 1040))): r = skywalk(p, np.array([1832., 950.] if b['n'] else [1733., 1060.])); b['n'] and note(b, *r); continue
     if ZID == 'z5' and ax_[3] < 7 and box(2375, 445, 2445, 520).contains(p.centroid): say('dropped, not on the photo', p.centroid); continue
     if ax_[3] < 6.5 and ax_[2] > 25 and b['n'] and ('站' in b['n'] or b['n'] == '哈瑪星'): r = canopy(p); note(b, *r); continue
+    if 'shop' in b: shop(b); continue
     if b['n'] in SPEC: r = SPEC[b['n']](b); (r and r[0] is not None and note(b, *r)); continue
     if any(t.contains(p.centroid) for t in SKIP): continue
     if k in ('town', 'lot'):
@@ -163,5 +166,22 @@ for b in B:
     else: h = 4; base = building(p, h, 'steel_white', 'win_dark', roof=b['roof'], typ=0, parapet=0)
     if base is not None and b['n']: note(b, base, h)
 say('buildings', nb, 'facades', len(FAC))
+def clear_doors():
+    """no partition and no furniture right behind a street door"""
+    n = 0; pts = []
+    for x, z, y, a, k, *_ in LM['doors']:
+        if k: continue
+        nx, nz = math.cos(a), math.sin(a); pts.append((x - nx * 1.6, z - nz * 1.6, y, nx, nz))
+        for w_ in np.arange(.9, 2.9, .35):
+            for q in np.arange(-1.1, 1.11, .35):
+                i, j = int(x - nx * w_ - nz * q), int(z - nz * w_ + nx * q); t = V[j, i, y:y + 3] == ID['wall_in']
+                if t.any(): V[j, i, y:y + 3][t] = ID['indoor']; n += 1
+    keep = []
+    for f in LM['furn']:
+        b = next((1 for x, z, y, nx, nz in pts if abs(f[1] - y) < 2 and abs((f[2] - x) * nz - (f[3] - z) * nx) < 1.35 and abs((f[2] - x) * nx + (f[3] - z) * nz) < 1.7), 0)
+        if not b or f[0] in ('lift', 'gate'): keep.append(f)
+    say('door ways cleared', n, 'pieces moved out', len(LM['furn']) - len(keep)); LM['furn'][:] = keep
 extra_structures()
+clear_doors()
+street(); markets()
 say('voxels done')

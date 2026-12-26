@@ -28,7 +28,8 @@ def model(k, x, z, y=None, a=0., s=1., gh=None):
     y = 8 + int(round(g[int(z), int(x)])) if y is None else y; LM['models'].append([k, round(float(x), 2), round(float(y), 2), round(float(z), 2), round(float(a), 4), s])
     if gh: m, sub, x0, z0 = cellmask(cyl(x, z, gh[0])); zz, xx = np.nonzero(m); t = V[zz + z0, xx + x0, y:y + gh[1]]; t[t == 0] = ID['ghost']; V[zz + z0, xx + x0, y:y + gh[1]] = t; NOTREE[sub] |= m
 # ---- halls that can be entered: thin shell, floors, lift, doors on the long sides
-def hall(b, floors, fh, wall, win, name, rooms, per=5., ww=3.6, typ=1, roof=None, bw_=None, furn=(), doors_every=26, wy=(.8, 3.2), base=None):
+exec(open('interiors.py').read())
+def hall(b, floors, fh, wall, win, name, rooms, per=5., ww=3.6, typ=1, roof=None, bw_=None, furn=(), doors_every=26, wy=(.8, 3.2), base=None, plan=None):
     p = b['p']; h = floors * fh + 2; base = building(p, h, wall, win, base=base, roof=roof or b['roof'], per=per, ww=ww, fh=fh, wy=wy, bw_=bw_, bh=fh if bw_ else 0, skip=.8, typ=typ)
     m, sub, x0, z0 = cellmask(p); rim = m & ~nd.binary_erosion(m); inn = m & ~rim; zi, xi = np.nonzero(inn); y0 = 8 + base; X, Z = xi + x0, zi + z0
     for k in range(floors):
@@ -53,7 +54,8 @@ def hall(b, floors, fh, wall, win, name, rooms, per=5., ww=3.6, typ=1, roof=None
         LM['lifts'].append([bi, round(float(t[0]), 2), round(float(t[1]), 2), round(ang, 3), y0, fh, floors])
         for k in range(floors): LM['furn'].append(('lift', y0 + k * fh, t[0] - u[0] * .9, t[1] - u[1] * .9, ang))
     for k in range(floors): LM['rooms'].append((bi, rooms[min(k, len(rooms) - 1)], 0, float(c.x), float(c.y), L / 2, Wd / 2, ang, y0 + k * fh, fh, k + 1))
-    for k in range(floors):
+    if plan: dress(plan, name, p, y0, fh, floors, (o, u, v, float(L), float(Wd)), None if floors < 2 else (float((t - o) @ u), float((t - o) @ v)))
+    for k in range(0 if plan else floors):
         for kind, s0, s1, st, off, da in furn:
             for a in np.arange(s0 * L, s1 * L, st):
                 t = o + u * a + v * Wd * off
@@ -87,18 +89,18 @@ def H_(floors, fh, wall, win, name, rooms, roofk=None, rise=.16, **k):
         return r
     return f
 if ZID == 'z1':
-    SPEC['高雄港旅運中心'] = H_(4, 6, 'steel_white', 'win_teal', '高雄港旅運中心', ['迎賓大廳', '通關大廳', '候船與展演', '辦公層'], roof='roof_metal', typ=2, per=5, ww=4.6, wy=(.4, 5.2), furn=SEATS + (('counter', .3, .6, 4, .5, 0), ('gate', .65, .75, 3, .5, 0), ('screenL', .2, .8, 30, .5, 0)))
-    SPEC['高雄展覽館'] = H_(1, 14, 'steel_white', 'win_teal', '高雄展覽館', ['展場'], roof='roof_white', typ=2, per=5, ww=4.6, wy=(.4, 9), furn=(('stand', .08, .92, 11, .2, 0), ('stand', .08, .92, 11, .4, 0), ('stand', .08, .92, 11, .6, 0), ('stand', .08, .92, 11, .8, 0), ('plant', .1, .9, 27, .5, 0)))
-    SPEC['蓬萊旅運中心'] = H_(1, 7, 'steel_white', 'win_teal', '蓬萊國際旅運中心', ['旅客大廳'], per=6, ww=4.4, roof='roof_white', wy=(.8, 4.4), furn=SEATS + (('counter', .3, .5, 4, .5, 0), ('gate', .55, .62, 3, .5, 0)))
-    SPEC['棧貳庫'] = H_(2, 5, 'cream', 'win_dark', '棧貳庫 KW2', ['市集與餐飲', '展演空間'], 'g', roof='roof_tin', per=6, ww=3, furn=SHOP)
-    SPEC['棧叁庫'] = H_(1, 7, 'cream', 'win_dark', '棧叁庫 KW3', ['展演倉庫'], per=6, ww=3, roof='roof_gray', furn=ART)
-    for n_, t_ in (('棧伍庫 KW5', '棧伍庫 KW5'), ('棧陸庫 KW6', '棧陸庫 KW6'), ('棧柒庫 KW7', '棧柒庫 KW7'), ('棧拾庫 KW10', '棧拾庫 KW10')): SPEC[n_] = H_(1, 7, 'cream', 'win_dark', t_, ['碼頭倉庫'], 'g', roof='roof_tin', per=6, ww=2.6, furn=WARE)
-    for n_ in ('大港倉4', '大港倉6', '大港倉7', '大港倉8', '大港倉9', '大港倉10'): SPEC[n_] = H_(1, 6, 'cream', 'win_dark', n_, ['市集'], 'g', rise=.12, roof='roof_white', per=5, ww=3, furn=SHOP)
-    for n_ in ('Live Warehouse', 'Sunny Hills Lab', '誠品書局駁二店', '月光劇場', 'in89駁二電影院'): SPEC[n_] = H_(1, 7, 'brick_red', 'win_dark', '駁二 ' + n_, ['展演倉庫'], 'g', roof='roof_tin', per=5, ww=2, wy=(1.6, 4), furn=ART)
-    SPEC['哈瑪星台灣鐵道館'] = H_(1, 7, 'brick_red', 'win_dark', '哈瑪星台灣鐵道館', ['鐵道模型展場'], 'g', roof='roof_tin', per=5, ww=2, wy=(1.6, 4), furn=(('lane', .1, .9, 5, .5, 0), ('lane', .1, .9, 5, .3, 0), ('bench', .2, .8, 9, .7, 0)))
-    SPEC['旗津輪渡站'] = H_(2, 4, 'steel_white', 'win_teal', '旗津輪渡站', ['候船大廳', '二樓平台'], per=4, ww=3.4, roof='roof_white', furn=(('gate', .4, .6, 3, .5, 0), ('seat', .1, .9, 5, .3, 0), ('vending', .2, .9, 15, .8, 0)))
-    SPEC['澎湖輪旅客中心'] = H_(2, 5, 'steel_white', 'win_teal', '澎湖輪旅客中心', ['候船大廳', '辦公室'], per=5, ww=4, roof='roof_white', furn=SEATS + (('counter', .3, .5, 4, .5, 0),))
-    SPEC['高雄港港史館'] = H_(2, 5, 'tan', 'win_dark', '高雄港港史館', ['展示室', '收藏室'], per=3.2, ww=1.6, roof='roof_gray', wy=(1, 3.6), furn=ART)
+    SPEC['高雄港旅運中心'] = H_(4, 6, 'steel_white', 'win_teal', '高雄港旅運中心', ['迎賓大廳', '通關大廳', '候船與展演', '辦公層'], roof='roof_metal', typ=2, per=5, ww=4.6, wy=(.4, 5.2), plan='port', furn=SEATS + (('counter', .3, .6, 4, .5, 0), ('gate', .65, .75, 3, .5, 0), ('screenL', .2, .8, 30, .5, 0)))
+    SPEC['高雄展覽館'] = H_(1, 14, 'steel_white', 'win_teal', '高雄展覽館', ['展場'], roof='roof_white', typ=2, per=5, ww=4.6, wy=(.4, 9), plan='expo', furn=(('stand', .08, .92, 11, .2, 0), ('stand', .08, .92, 11, .4, 0), ('stand', .08, .92, 11, .6, 0), ('stand', .08, .92, 11, .8, 0), ('plant', .1, .9, 27, .5, 0)))
+    SPEC['蓬萊旅運中心'] = H_(1, 7, 'steel_white', 'win_teal', '蓬萊國際旅運中心', ['旅客大廳'], per=6, ww=4.4, roof='roof_white', wy=(.8, 4.4), plan='port', furn=SEATS + (('counter', .3, .5, 4, .5, 0), ('gate', .55, .62, 3, .5, 0)))
+    SPEC['棧貳庫'] = H_(2, 5, 'cream', 'win_dark', '棧貳庫 KW2', ['市集與餐飲', '展演空間'], 'g', roof='roof_tin', per=6, ww=3, plan='market', furn=SHOP)
+    SPEC['棧叁庫'] = H_(1, 7, 'cream', 'win_dark', '棧叁庫 KW3', ['展演倉庫'], per=6, ww=3, roof='roof_gray', plan='gallery', furn=ART)
+    for n_, t_ in (('棧伍庫 KW5', '棧伍庫 KW5'), ('棧陸庫 KW6', '棧陸庫 KW6'), ('棧柒庫 KW7', '棧柒庫 KW7'), ('棧拾庫 KW10', '棧拾庫 KW10')): SPEC[n_] = H_(1, 7, 'cream', 'win_dark', t_, ['碼頭倉庫'], 'g', roof='roof_tin', per=6, ww=2.6, plan='ware', furn=WARE)
+    for n_ in ('大港倉4', '大港倉6', '大港倉7', '大港倉8', '大港倉9', '大港倉10'): SPEC[n_] = H_(1, 6, 'cream', 'win_dark', n_, ['市集'], 'g', rise=.12, roof='roof_white', per=5, ww=3, plan='market', furn=SHOP)
+    for n_, pl_ in (('Live Warehouse', 'live'), ('Sunny Hills Lab', 'gallery'), ('誠品書局駁二店', 'book'), ('月光劇場', 'theatre'), ('in89駁二電影院', 'theatre')): SPEC[n_] = H_(1, 7, 'brick_red', 'win_dark', '駁二 ' + n_, ['展演倉庫'], 'g', roof='roof_tin', per=5, ww=2, wy=(1.6, 4), plan=pl_, furn=ART)
+    SPEC['哈瑪星台灣鐵道館'] = H_(1, 7, 'brick_red', 'win_dark', '哈瑪星台灣鐵道館', ['鐵道模型展場'], 'g', roof='roof_tin', per=5, ww=2, wy=(1.6, 4), plan='rail', furn=(('lane', .1, .9, 5, .5, 0), ('lane', .1, .9, 5, .3, 0), ('bench', .2, .8, 9, .7, 0)))
+    SPEC['旗津輪渡站'] = H_(2, 4, 'steel_white', 'win_teal', '旗津輪渡站', ['候船大廳', '二樓平台'], per=4, ww=3.4, roof='roof_white', plan='ferry', furn=(('gate', .4, .6, 3, .5, 0), ('seat', .1, .9, 5, .3, 0), ('vending', .2, .9, 15, .8, 0)))
+    SPEC['澎湖輪旅客中心'] = H_(2, 5, 'steel_white', 'win_teal', '澎湖輪旅客中心', ['候船大廳', '辦公室'], per=5, ww=4, roof='roof_white', plan='port', furn=SEATS + (('counter', .3, .5, 4, .5, 0),))
+    SPEC['高雄港港史館'] = H_(2, 5, 'tan', 'win_dark', '高雄港港史館', ['展示室', '收藏室'], per=3.2, ww=1.6, roof='roof_gray', wy=(1, 3.6), plan='gallery', furn=ART)
     SPEC['高雄流行音樂中心-礁群'] = lambda b: (building(b['p'], 8, 'white', 'win_teal', roof='roof_white', per=5, ww=4.4, fh=7, wy=(.4, 5.6), typ=2, parapet=0), 8)
     SPEC['旗後砲台'] = lambda b: (building(Polygon(b['p'].exterior, [b['p'].buffer(-5).exterior]) if b['p'].buffer(-5).geom_type == 'Polygon' else b['p'], 5, 'brick_red', 'win_dark', roof='brickpave', typ=0), 5)
     SPEC['打狗英國領事館官邸'] = lambda b: (building(b['p'], 9, 'brick_red', 'win_dark', roof='roof_red', per=3.2, ww=2.3, fh=4, wy=(.4, 3.2), bw_='granite', bh=1), 9)
@@ -121,17 +123,17 @@ if ZID == 'z1':
         ghostbox(c, u, 36, 36, 8 + base + 104, 198); model('sky85', c[0], c[1], 8 + base + 104, math.atan2(u[0], -u[1])); LM['points']['sky85'] = [float(c[0]), float(c[1]), 8 + base, math.atan2(u[0], -u[1])]; return base, 36
 if ZID == 'z7':
     SPEC['打狗英國領事館官邸'] = lambda b: (building(b['p'], 9, 'brick_red', 'win_dark', roof='roof_red', per=3.2, ww=2.3, fh=4, wy=(.4, 3.2), bw_='granite', bh=1), 9)
-    SPEC['逸仙館'] = H_(2, 7, 'brick_red', 'win_dark', '中山大學逸仙館', ['大廳', '觀眾席'], per=4, ww=2, roof='roof_red', furn=SEATS)
-    SPEC['中山大學體育館'] = H_(1, 13, 'brick_red', 'win_dark', '中山大學體育館', ['球場'], per=4, ww=2, roof='roof_white')
+    SPEC['逸仙館'] = H_(2, 7, 'brick_red', 'win_dark', '中山大學逸仙館', ['大廳', '觀眾席'], per=4, ww=2, roof='roof_red', plan='hall', furn=SEATS)
+    SPEC['中山大學體育館'] = H_(1, 13, 'brick_red', 'win_dark', '中山大學體育館', ['球場'], per=4, ww=2, roof='roof_white', plan='court')
 if ZID == 'z2':
-    SPEC['夢時代購物中心'] = H_(9, 5, 'white', 'win_blue', '夢時代購物中心', ['水世界', '花卉區', '自然區', '宇宙區', '主題餐廳', '家居生活', '影城', '餐廳街', '時代會館'], per=6, ww=4.6, wy=(.8, 3.8), roof='roof_gray', furn=SHOP)
-    SPEC['MLD 台鋁'] = H_(2, 6, 'wall_gray', 'win_dark', 'MLD 台鋁', ['書店與市集', '影城與宴會廳'], 'g', rise=.1, per=6, ww=4, roof='roof_tin', furn=SHOP)
-    SPEC['好市多'] = H_(3, 5, 'wall_gray', 'win_dark', '好市多高雄店', ['賣場', '停車場'], per=8, ww=3, roof='asphalt', furn=SHOP)
-    SPEC['旗津魚市場'] = H_(1, 7, 'steel_white', 'win_dark', '旗津魚市場', ['拍賣場'], 'g', roof='roof_blue', per=6, ww=4, furn=(('produce', .1, .9, 5, .3, 0), ('produce', .1, .9, 5, .7, 0)))
+    SPEC['夢時代購物中心'] = H_(9, 5, 'white', 'win_blue', '夢時代購物中心', ['水世界', '花卉區', '自然區', '宇宙區', '主題餐廳', '家居生活', '影城', '餐廳街', '時代會館'], per=6, ww=4.6, wy=(.8, 3.8), roof='roof_gray', plan='mall', furn=SHOP)
+    SPEC['MLD 台鋁'] = H_(2, 6, 'wall_gray', 'win_dark', 'MLD 台鋁', ['書店與市集', '影城與宴會廳'], 'g', rise=.1, per=6, ww=4, roof='roof_tin', plan='mall', furn=SHOP)
+    SPEC['好市多'] = H_(3, 5, 'wall_gray', 'win_dark', '好市多高雄店', ['賣場', '停車場'], per=8, ww=3, roof='asphalt', plan='costco', furn=SHOP)
+    SPEC['旗津魚市場'] = H_(1, 7, 'steel_white', 'win_dark', '旗津魚市場', ['拍賣場'], 'g', roof='roof_blue', per=6, ww=4, plan='fish', furn=(('produce', .1, .9, 5, .3, 0), ('produce', .1, .9, 5, .7, 0)))
 if ZID == 'z3':
-    SPEC['前鎮漁市場'] = H_(2, 7, 'steel_white', 'win_teal', '前鎮魚市場', ['拍賣大廳', '辦公與參觀廊道'], per=6, ww=4.4, roof='roof_white', furn=(('produce', .05, .95, 5, .3, 0), ('produce', .05, .95, 5, .7, 0)))
-    SPEC['前鎮觀光漁市'] = H_(1, 7, 'steel_white', 'win_dark', '前鎮觀光漁市', ['攤位'], 'g', roof='roof_blue', per=6, ww=4, furn=(('produce', .05, .95, 5, .5, 0),))
-    SPEC['中洲輪渡站'] = H_(1, 5, 'steel_white', 'win_teal', '中洲輪渡站', ['候船室'], per=4, ww=3.2, roof='roof_white', furn=(('seat', .1, .9, 4, .5, 0),))
+    SPEC['前鎮漁市場'] = H_(2, 7, 'steel_white', 'win_teal', '前鎮魚市場', ['拍賣大廳', '辦公與參觀廊道'], per=6, ww=4.4, roof='roof_white', plan='fish', furn=(('produce', .05, .95, 5, .3, 0), ('produce', .05, .95, 5, .7, 0)))
+    SPEC['前鎮觀光漁市'] = H_(1, 7, 'steel_white', 'win_dark', '前鎮觀光漁市', ['攤位'], 'g', roof='roof_blue', per=6, ww=4, plan='fish', furn=(('produce', .05, .95, 5, .5, 0),))
+    SPEC['中洲輪渡站'] = H_(1, 5, 'steel_white', 'win_teal', '中洲輪渡站', ['候船室'], per=4, ww=3.2, roof='roof_white', plan='ferry', furn=(('seat', .1, .9, 4, .5, 0),))
 if ZID == 'z4':
     SPEC['高雄港 VTC 塔台'] = lambda b: (model('vtc', b['p'].centroid.x, b['p'].centroid.y, 8, 0, 1.0, (6, 60)), None)[1] or (building(b['p'], 6, 'stonebeige', 'win_dark', roof='roof_gray', per=4, ww=2.4, base=0), 6)
     SPEC['船舶交通服務中心'] = lambda b: (building(b['p'], 12, 'stonebeige', 'win_dark', roof='roof_gray', per=4, ww=2.4, base=0), 12)
