@@ -1,5 +1,5 @@
 // every sign must hang on something: indoor signs in a room, outdoor signs next to a wall: node sgn.js zone...
 const { open } = require('./t.js'); (async () => { for (const z of process.argv.slice(2)) { const { b, p, err } = await open(z, { vp: { width: 200, height: 140 } });
   console.log(z, await p.evaluate(() => { const w = APP.world, I = w.ID, IN = I.indoor, bad = []; let n = 0; for (const s of APP.meta.signs) { n++; const [x, y, zz] = s.p, r = s.a * Math.PI / 180, nx = Math.sin(r), nz = Math.cos(r); const at = d => { const a = Math.floor(x + nx * d), c = Math.floor(zz + nz * d); return a < 0 || c < 0 || a >= w.W || c >= w.D ? 0 : w.get(a, Math.floor(y), c); };
-      if (s.i) { if (at(.8) !== IN && at(1.6) !== IN) bad.push(['in', s.t, x, y, zz]); } else { let ok = 0; for (const d of [-.3, -.8, -1.3, -1.8]) if (at(d)) ok = 1; if (!ok) bad.push(['out', s.t, x, y, zz]); } }
+      if (s.i) { if (at(.8) !== IN && at(1.6) !== IN) bad.push(['in', s.t, x, y, zz]); } else { let ok = 0; for (const d of [-.3, -.8, -1.3, -1.8, -2.4]) if (at(d)) ok = 1; if (!ok) bad.push(['out', s.t, x, y, zz]); } }
     const k = {}; for (const q of bad) k[q[0]] = (k[q[0]] || 0) + 1; return JSON.stringify([n, k, bad.slice(0, 14)]); }), err.length ? err : ''); await b.close(); } })();

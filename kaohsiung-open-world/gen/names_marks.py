@@ -1,6 +1,6 @@
 # executed inside s7_export.py: lettering on buildings and the places the map knows
 pts = LM['points']; MARKS = []; gy = lambda x, z: 8 + int(round(max(0, g[int(z), int(x)])))
-def sign(p, t, y, big=1, c='#ffffff', b=''):
+def sign(p, t, y, big=1, c='#ffffff', b='', out=.3):
     """on the longest wall that looks at a street"""
     best = None
     for q in polys(p):
@@ -16,14 +16,15 @@ def sign(p, t, y, big=1, c='#ffffff', b=''):
             if 0 < x < W and 0 < z < D and BID[int(z), int(x)]: sc -= 80
             if best is None or sc > best[0]: best = (sc, m, n, l)
     if not best: return
-    _, m, n, l = best; h = min(2.4, .9 * big, l * .8 / max(2, len(t)) * 1.15); LM['signs'].append(dict(t=t, p=[round(float(m[0] + n[0] * .3), 2), round(y, 2), round(float(m[1] + n[1] * .3), 2)], a=round(math.degrees(math.atan2(n[0], n[1])), 1), w=round(min(l * .9, h * len(t) * 1.1), 2), h=round(h, 2), c=c, b=b, v=0))
+    _, m, n, l = best; h = min(2.4, .9 * big, l * .8 / max(2, len(t)) * 1.15); LM['signs'].append(dict(t=t, p=[round(float(m[0] + n[0] * out), 2), round(y, 2), round(float(m[1] + n[1] * out), 2)], a=round(math.degrees(math.atan2(n[0], n[1])), 1), w=round(min(l * .9, h * len(t) * 1.1), 2), h=round(h, 2), c=c, b=b, v=0, **({'o': 1} if out > 1 else {})))
 SKIPN = {'停車收費機', '公共廁所', '雜貨店', '早市', '高雄海關職員宿舍', '海軍'}; ALIAS = {'前鎮漁市場': '前鎮魚市場', '高雄流行音樂中心-礁群': '高雄流行音樂中心', '高雄流行音樂中心-高低塔': '高雄流行音樂中心', '打狗英國領事館文化園區(山下辦公室)': '打狗英國領事館', '高雄港 VTC 塔台': '高雄港塔台'}
 _tmp = {b['n'] for b in B if b['k'] == 'temple' and b['n']}
 for n, L in named.items():
     if not n or n in SKIPN or '國軍' in n or '海軍' in n: continue
     t = ALIAS.get(n, n)
     if len(t) > 16: continue
-    if n in _tmp and L[0][3] == 7: sign(L[0][4], t, L[0][2] + 4.2, 1.1, '#ffd98a', '#7a2a22'); continue      # a temple's board hangs under the eaves
+    if n == '鼓波洋樓': sign(L[0][4], t, L[0][2] + 3.93, .62, '#ffffff', '#3f7391', 1.17); continue
+    if n in _tmp and L[0][3] == 7: sign(L[0][4], t, L[0][2] + 4.05, 1.0, '#ffd98a', '#7a2a22', 1.52 if LM.get('porch', {}).get(n, 2) < 2 else .32); continue      # a temple's board hangs under the eaves
     for x, z, y, h, p in L[:1]: sign(p, t, y + min(h - 1.6, 9 if h > 12 else h - 1.4), 1.6 if h > 12 else 1, '#ffd98a' if n[-1] in '廟宮寺壇' else '#ffffff', '#7a2a22' if n[-1] in '廟宮寺壇' else ('#24506e' if h < 30 else ''))
 S_, T_, P_K, F_, SP, B8 = '景點', '交通', '港口', '機場', '運動', '基地'
 M_ = dict(

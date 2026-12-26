@@ -1,0 +1,65 @@
+// carved temple fronts, tiled ridges with dragons, and 鼓波洋樓: shaped after photographs of 高雄代天宮 and 鼓波洋樓 (Wikimedia Commons)
+// a front stands at the middle of its wall on the ground, faces -z, x to the right
+const FRONT = (() => {
+  const S = Math.sin, C = Math.cos, PT = 1, GL = 2, GLOW = 3, ME = 4, B0 = { bev: 0 };
+  const RED = '#a5231c', DKR = '#7a1a16', GOLD = '#d8ab3c', STONE = '#cfcabd', DKST = '#8d8f88', JADE = '#4d7566', GRN = '#2f7d55', BLUE = '#1f5f7a', TILE = '#d9854a', TILE2 = '#c56f36';
+  const beam = (b, a, c, t, col, m = PT) => { const dx = c[0] - a[0], dy = c[1] - a[1], dz = c[2] - a[2], l = Math.hypot(dx, dy, dz) || 1, h = Math.hypot(dx, dz); b.box((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2, t, t, l, col, m, { c: 1, bev: 0, r: [-Math.atan2(dy, h), Math.atan2(dx, dz), 0] }); };
+  // a ceramic dragon crawling along z from z0 to z1 (its head is at z1)
+  function dragon(b, x, y, z0, z1, k = 1) {
+    const n = b.real ? 16 : 7, d = Math.sign(z1 - z0), at = t => [x + S(t * 9) * .10 * k, y + (.34 + S(t * 11 + .6) * .26 + t * .42) * k, z0 + (z1 - z0) * t]; let q = at(0);
+    for (let i = 1; i <= n; i++) { const p = at(i / n), r = (.10 + .13 * S(Math.min(1, i / n * 1.15) * 2.6)) * k; beam(b, q, p, r * 1.7, i % 2 ? GRN : '#2f8f7a'); b.box(p[0], p[1] + r * .7, p[2], .05 * k, .16 * k, .13 * k, i % 3 ? GOLD : '#c23b2e', PT, { bev: 0, tz: .3 }); if (i % 5 === 3) for (const s of [-1, 1]) beam(b, p, [p[0] + s * .22 * k, p[1] - .34 * k, p[2] + d * .12 * k], .07 * k, GRN); q = p; }
+    b.sph(q[0], q[1] + .06 * k, q[2] + d * .16 * k, .17 * k, .17 * k, .27 * k, '#2f8f7a', PT, { seg: 8 }); b.box(q[0], q[1] - .06 * k, q[2] + d * .40 * k, .16 * k, .09 * k, .24 * k, '#c23b2e', PT, B0);
+    for (const s of [-1, 1]) { beam(b, [q[0] + s * .07 * k, q[1] + .2 * k, q[2] + d * .08 * k], [q[0] + s * .20 * k, q[1] + .52 * k, q[2] - d * .14 * k], .05 * k, GOLD); beam(b, [q[0] + s * .08 * k, q[1], q[2] + d * .4 * k], [q[0] + s * .30 * k, q[1] + .14 * k, q[2] + d * .62 * k], .03 * k, GOLD); }
+  }
+  // ridge: coloured band, swallow-tail ends, small figures, two dragons and the pearl between them
+  function ridge(b, y, L, big) {
+    b.box(0, y, 0, .34, .62, L, BLUE, PT, B0); b.box(0, y + .62, 0, .46, .12, L + .1, TILE2, PT, B0); b.box(0, y - .1, 0, .5, .14, L + .1, TILE2, PT, B0);
+    for (let z = -L / 2 + .5, i = 0; z < L / 2 - .3; z += .72, i++) for (const s of [-1, 1]) b.sph(s * .19, y + .31, z, .06, .17, .20, ['#d8ab3c', '#c23b2e', '#e8e3d2', '#2f8f7a'][i % 4], PT, { seg: 6 });
+    for (const s of [-1, 1]) { let q = [0, y + .5, s * (L / 2 - .1)]; for (const [u, v] of [[.7, .10], [1.3, .38], [1.75, .86], [1.95, 1.4]]) { const p = [0, y + .5 + v, s * (L / 2 - .1 + u)]; beam(b, q, p, .26 - u * .07, u > 1.5 ? GOLD : '#c23b2e'); q = p; } }
+    const e = Math.min(L / 2 - .4, big ? 4.6 : 3); if (e > 1.4) for (const s of [-1, 1]) dragon(b, 0, y + .66, s * e, s * .95, big ? 1.15 : .85);
+    b.cyl(0, y + .95, 0, .26, .5, 1, GOLD, PT, { r2: .14, seg: 8 }); b.sph(0, y + 1.5, 0, .30, .32, .30, '#d0281e', PT, { seg: 10 }); for (let i = 0; i < 5; i++) { const a = -1.1 + i * .55; b.box(0, y + 1.5 + C(a) * .42, S(a) * .42, .06, .34 - Math.abs(a) * .1, .13, GOLD, PT, { c: 1, bev: 0, r: [a, 0, 0] }); }
+  }
+  // the whole roof, L along z and W across; its ridge runs along z
+  function roof(b, L, W) {
+    const h = Math.min(W * .30 + 1, 6.6), f = (z, k, y = 0, W2 = W + .8, y0 = 0) => ({ z, y0: y0 + y, y1: y0 + y + h * k + .25, w: W2, wt: Math.max(.5, W2 * (1 - k)), k: 9 }), e = L / 2 - W * .32;
+    b.loft([[-L / 2 - .5, .02, .35], [-L / 2 + W * .16, .42, 0], [-e, 1, 0], [e, 1, 0], [L / 2 - W * .16, .42, 0], [L / 2 + .5, .02, .35]].map(q => f(...q)), TILE, 0, { seg: 24, sub: 4 });
+    // green drip tiles along the eaves
+    const za = L / 2 - W * .16, zb = L / 2 + .5, x = W / 2 + .4; for (const s of [-1, 1]) { b.box(s * x, .02, 0, .16, .24, za * 2, GRN, PT, B0); for (const q of [-1, 1]) beam(b, [s * x, .14, q * za], [s * x, .50, q * zb], .22, GRN); b.box(0, .38, s * zb, W + .9, .24, .16, GRN, PT, B0); }
+    for (const s of [-1, 1]) for (const q of [-1, 1]) { const A = [q * x, .55, s * zb], B = [0, h + .2, s * e]; beam(b, A, B, .42, TILE2); const p = t => A.map((v, i) => v + (B[i] - v) * t); beam(b, A, [q * (x + .5), 1.15, s * (zb + .5)], .26, GOLD); for (const t of [.14, .3]) { const c = p(t); b.box(c[0], c[1] + .2, c[2], .3, .34, .3, '#c9a27a', PT, B0); b.sph(c[0], c[1] + .72, c[2], .15, .24, .15, t < .2 ? '#c23b2e' : '#2f8f7a', PT, { seg: 7 }); b.sph(c[0], c[1] + 1.02, c[2], .10, .11, .10, '#ecc9a4', PT, { seg: 7 }); } }
+    if (b.real && L < 40) for (let z = -e + .3; z < e; z += .9) for (const q of [-1, 1]) beam(b, [q * x, .32, z], [q * .4, h + .22, z], .14, TILE2, 0);
+    const R = 2 * e; if (R > 9) { const l = Math.min(R * .5, 13), w = W * .5, y = h * .55, H2 = h * .45 + 1.1; // the middle hall rises above the wings
+      b.loft([-l / 2 - .3, -l / 2, l / 2, l / 2 + .3].map(z => ({ z, y0: y, y1: y + H2, w, wt: .5, k: 9 })), TILE, 0, { seg: 24, sub: 1 }); for (const s of [-1, 1]) { b.box(s * w / 2, y - .1, 0, .16, .24, l + .6, GRN, PT, B0); beam(b, [w / 2, y + .1, s * (l / 2 + .35)], [0, y + H2 + .1, s * (l / 2 + .35)], .3, '#c23b2e'); beam(b, [-w / 2, y + .1, s * (l / 2 + .35)], [0, y + H2 + .1, s * (l / 2 + .35)], .3, '#c23b2e'); }
+      for (const s of [-1, 1]) { const m = (e + l / 2) / 2, k = e - l / 2; if (k > 1) { b.box(0, h + .05, s * m, .34, .5, k, BLUE, PT, B0); b.box(0, h + .55, s * m, .46, .12, k, TILE2, PT, B0); } b.box(0, h + .1, s * e, .5, 1.2, .5, GOLD, PT, B0); } ridge(b, y + H2 + .05, l + .4, 1); }
+    else ridge(b, h + .1, Math.max(1.6, R), R > 5);
+  }
+  const lantern = (b, x, y, z, k = 1) => { beam(b, [x, y + .4 * k, z], [x, 4.75, z - .04], .025, DKR); b.sph(x, y, z, .36 * k, .33 * k, .36 * k, '#d0281e', PT, { seg: 12 }); b.cyl(x, y + .33 * k, z, .16 * k, .09, 1, GOLD, PT, { seg: 8 }); b.cyl(x, y - .33 * k, z, .16 * k, .09, 1, GOLD, PT, { seg: 8 }); b.box(x, y - .78 * k, z, .09, .38 * k, .09, GOLD, PT, B0); };
+  const door = (b, x, w, h) => { b.box(x, .12, -.26, w + .5, h + .3, .12, DKST, PT, B0); for (const s of [-1, 1]) { const c = x + s * w / 4; b.box(c, .14, -.36, w / 2 - .04, h, .1, RED, PT, B0); b.box(c, h * .26, -.43, w / 2 - .3, h * .56, .04, s > 0 ? '#2f6f8f' : '#3d7a5c', PT, B0); b.sph(c, h * .72, -.45, .13, .16, .05, '#ecc9a4', PT, { seg: 8 }); b.box(c, h * .36, -.46, w / 2 - .52, h * .27, .03, GOLD, PT, B0); b.sph(x + s * .13, h * .46, -.46, .07, .07, .06, GOLD, ME, { seg: 7 }); for (let i = 0; i < 3; i++) for (const y of [.35, h - .14]) b.box(c + (i - 1) * (w * .14), y, -.42, .07, .07, .05, GOLD, ME, B0); } };
+  const octagon = (b, x, y, r) => { b.cyl(x, y, -.22, r + .12, .1, 2, '#e3dfd3', PT, { seg: 8 }); b.cyl(x, y, -.26, r, .1, 2, '#56706e', PT, { seg: 8 }); for (let i = 0; i < 5; i++) b.sph(x + C(i * 1.257) * r * .5, y + S(i * 1.257) * r * .5, -.32, r * .24, r * .24, .05, '#7d9490', PT, { seg: 7 }); };
+  const lion = (b, x, z, s) => { b.box(x, 0, z, .74, .7, .96, JADE, PT, { bev: .05 }); b.box(x, .7, z, .84, .1, 1.06, '#5f8a79', PT, B0); const y = .8, g = '#9a9d94'; b.box(x, y, z + .16, .42, .34, .52, g, PT, { bev: .1 }); b.sph(x, y + .42, z + .02, .23, .36, .24, g, PT, { seg: 10 }); b.sph(x, y + .82, z - .14, .27, .26, .26, g, PT, { seg: 10 }); b.box(x, y + .66, z - .42, .26, .18, .16, g, PT, { bev: .05 }); for (let i = 0; i < 7; i++) { const a = -1.5 + i * .5; b.sph(x + S(a) * .27, y + .80 + C(a) * .24, z + .02, .10, .10, .10, '#868a81', PT, { seg: 6 }); } for (const q of [-1, 1]) b.box(x + q * .14, y, z - .22, .13, .42, .15, g, PT, B0); b.sph(x + s * .16, y + .12, z - .34, .13, .13, .13, '#b9a05a', PT, { seg: 8 }); };
+  // a pillar with a dragon winding up it
+  const pillar = (b, x, z) => { b.cyl(x, .22, z, .38, .2, 1, DKST, PT, { seg: 8 }); b.cyl(x, 2.5, z, .21, 4.5, 1, '#9a9c95', PT, { seg: 12 }); const n = b.real ? 34 : 12; let q = null; for (let i = 0; i <= n; i++) { const t = i / n, a = t * 15.5, p = [x + C(a) * .25, .5 + t * 3.7, z + S(a) * .25]; if (q) beam(b, q, p, .17 - Math.abs(t - .6) * .1, i % 2 ? '#7d8580' : '#6f7873'); q = p; } b.sph(q[0], q[1] + .06, q[2] - .06, .17, .15, .2, '#7d8580', PT, { seg: 8 }); b.cyl(x, 4.6, z, .32, .22, 1, DKST, PT, { seg: 8 }); };
+  function temple(b, w, v) { // v: 0 porch with stone lions, 1 porch, 2 flat against the wall where the street is close
+    const e = w / 2, d = v < 2 ? 1.55 : .55; b.box(0, 0, -d / 2, w + .5, .13, d, '#b5b1a5', PT, B0); b.box(0, .1, -.1, w, 3.6, .24, STONE, PT, B0); b.box(0, .1, -.14, w + .02, .62, .26, '#a5a092', PT, B0); b.box(0, 3.62, -.14, w + .06, .16, .3, DKR, PT, B0); b.box(0, 4.72, -.12, w + .06, .5, .28, BLUE, PT, B0); for (let x = -e + .45; x < e; x += .9) b.box(x, 4.85, -.27, .5, .22, .05, GOLD, PT, B0);
+    door(b, 0, 2.2, 2.9); if (w > 8) for (const s of [-1, 1]) { door(b, s * 3.05, 1.5, 2.5); octagon(b, s * 4.55, 2, .42); } else for (const s of [-1, 1]) octagon(b, s * 2.35, 2, .5);
+    for (const s of [-1, 1]) { b.box(s * 1.68, .75, -.24, .26, 2.35, .06, DKR, PT, B0); for (let i = 0; i < 6; i++) b.box(s * 1.68, .92 + i * .36, -.28, .13, .2, .03, GOLD, PT, B0); }
+    const lx = w > 8 ? [-4.3, -2.7, -.95, .95, 2.7, 4.3] : [-2.5, -.9, .9, 2.5]; for (const x of lx) lantern(b, x, 3.15, v < 2 ? -1.42 : -.72, v < 2 ? 1 : .8);
+    if (v === 2) { b.box(0, 5.2, -.35, w + .5, .14, .8, GRN, PT, B0); return; }
+    if (w > 8) for (const s of [-1, 1]) pillar(b, s * 1.95, -1.05); for (const s of [-1, 1]) { b.box(s * (e - .25), .12, -1.05, .44, 4.6, .44, STONE, PT, { bev: .04 }); b.box(s * (e - .25), .12, -1.05, .56, .5, .56, '#a5a092', PT, B0); b.box(s * (e - .25), 1.2, -1.28, .26, 1.9, .04, '#8b968d', PT, B0); }
+    b.box(0, 4.7, -1.05, w + .4, .30, .26, BLUE, PT, B0); b.box(0, 4.52, -1.05, w + .2, .18, .2, RED, PT, B0); for (let x = -e + .3, i = 0; x < e; x += .62, i++) { b.box(x, 4.78, -1.2, .3, .15, .04, GOLD, PT, B0); b.box(x, 5.0, -1.12, .26, .16, .5, i % 2 ? GOLD : GRN, PT, B0); }
+    b.box(0, 5.42, -.93, w + .9, .13, 1.98, TILE, 0, { c: 1, bev: 0, r: [-.2, 0, 0] }); for (let x = -e - .3; x <= e + .31; x += b.real ? .42 : 1.2) beam(b, [x, 5.68, -.02], [x, 5.28, -1.92], .13, TILE2, 0); b.box(0, 5.06, -1.94, w + 1, .22, .12, GRN, PT, B0); for (const s of [-1, 1]) beam(b, [s * (e + .45), 5.3, -1.9], [s * (e + .85), 5.85, -2.25], .16, GOLD);
+    if (v === 0) for (const s of [-1, 1]) lion(b, s * 2.9, -2.45, s);
+  }
+  // 鼓波洋樓: two floors, grey stone round shuttered windows, a stepped parapet with bougainvillea, a blue fascia over the door
+  function villa(b, w) {
+    const g = '#8d8a7c', c = '#ddd8c6', e = w / 2, n = w > 12 ? 4 : 2, st = w / n; b.box(0, 0, -.06, w, 9.1, .14, c, PT, B0);
+    for (let i = 0; i < n; i++) { const x = -e + st * (i + .5); b.box(x, 5.0, -.22, 1.9, .22, .28, g, PT, B0); b.box(x, 7.5, -.24, 2.25, .24, .36, g, PT, B0); for (const s of [-1, 1]) b.box(x + s * .86, 5.1, -.2, .24, 2.4, .22, g, PT, B0); b.box(x, 5.2, -.15, 1.5, 2.3, .06, '#6f7568', PT, B0); for (let k = 0; k < 11; k++) b.box(x, 5.28 + k * .2, -.2, 1.42, .05, .05, '#8b9182', PT, B0); b.box(x, 5.2, -.22, .07, 2.3, .06, '#5a6055', PT, B0); }
+    b.box(0, 8.6, -.2, w + .3, .3, .46, g, PT, B0); b.box(0, 8.9, -.12, w + .2, .85, .34, g, PT, B0); b.box(0, 9.7, -.12, w * .30, .5, .36, g, PT, B0); for (const s of [-1, 1]) { b.box(s * e, 8.9, -.12, .5, 1.3, .5, g, PT, B0); b.box(s * w * .15, 9.7, -.12, .36, .75, .44, g, PT, B0); } for (let k = 0; k < 3; k++) b.box(0, 9.05 + k * .24, -.31, w * .6 - k * 1.2, .07, .05, '#a5a192', PT, B0);
+    for (const s of [-1, 1]) for (let i = 0; i < 16; i++) { const x = s * (w * .18 + i / 16 * w * .29), q = i * 7 % 5; b.sph(x, 9.95 + q * .05, .05 - q * .05, .34, .26, .3, q % 2 ? '#3f6b35' : q ? '#c2265e' : '#d8427a', 0, { seg: 6 }); }
+    b.box(0, 3.62, -.7, 5.4, .62, .9, '#3f7391', PT, B0); b.box(0, 3.5, -.7, 5.6, .13, 1, '#d5d0c0', PT, B0); for (const s of [-1, 1]) { b.cyl(s * 2.45, 1.8, -.95, .2, 3.5, 1, c, PT, { seg: 12 }); b.box(s * 2.45, 0, -.95, .55, .4, .55, g, PT, B0); }
+    b.box(0, 0, -.8, 3.2, .14, 1.2, '#b5b1a5', PT, B0); b.box(0, .14, -.2, 2.1, 3.1, .12, '#c9c4b2', PT, B0); for (const s of [-1, 1]) { b.box(s * .46, .18, -.28, .86, 2.7, .08, '#a9aea6', PT, B0); b.box(s * .46, 1.1, -.33, .5, 1.5, .04, '#33474e', GL, B0); }
+    for (let i = 0; i < n; i++) { const x = -e + st * (i + .5); if (Math.abs(x) < 3) continue; b.box(x, .9, -.17, 2.2, 2.2, .08, '#2f3f45', GL, B0); b.box(x, .8, -.2, 2.4, .12, .16, g, PT, B0); b.box(x, 3.1, -.2, 2.4, .14, .16, g, PT, B0); b.box(x, .9, -.22, .08, 2.2, .06, g, PT, B0); }
+    for (const s of [-1, 1]) { b.cyl(s * 2.9, .28, -1.75, .34, .56, 1, '#a5563a', PT, { r2: .42, seg: 12 }); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .1 + (i % 3) * .16; b.sph(s * 2.9 + C(a) * r, .95 + (i % 4) * .22, -1.75 + S(a) * r, .26, .22, .26, i % 3 ? '#c2265e' : '#3f6b35', 0, { seg: 6 }); } }
+  }
+  const M = { guboL: b => villa(b, 14.4), guboS: b => villa(b, 9.6) }; for (const v of [0, 1, 2]) { M['tfrontL' + v] = b => temple(b, 10.6, v); M['tfrontS' + v] = b => temple(b, 6.6, v); }
+  return { M, roof };
+})();

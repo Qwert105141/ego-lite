@@ -1,0 +1,10 @@
+# reference photographs of landmarks named in the Wikipedia articles, one at a time with a pause; only looked at, never copied into the game
+import hashlib,urllib.parse,subprocess,time,sys,json,os
+L={'gangshi':'高雄港港史館.jpg','wude':'高雄武德殿.jpg','dagouyi':'舊打狗驛.jpg','daitian':'高雄代天宮.jpg','sanhe':'高雄舊三和銀行.jpg','kw2':'高雄歷史新基地 棧貳庫 KW2.jpg','trade':'鼓山區貿易商大樓20200604.jpg','gubo':'鼓山區鼓波洋樓20200326.jpg','yamagataya':'鼓山區山形屋20200515.jpg','mazu':'Chi Jin Mazu Temple170508.jpg','church':'Kaohsiung Taiwan Cihou-Presbyterian-Church-01.jpg','qjadmin':'高雄市旗津區行政中心 20130514.jpg','qjferry':'旗津輪渡站建築外觀.jpg','light':'旗後燈塔.JPG','fort':'旗后礮臺（入口）.jpg','fort2':'旗後礮臺（入口）.jpg','gaozi':'高字塔 (紅毛港).JPG','bridge':'Dagang Bridge 20200709.jpg','pier2':'The Pier-2 Art Center 2020070901.jpg','expo':'Kaohsiung Taiwan Kaohsiung-Exhibition-Center-02.jpg','lib':'Kaohsiung Main Library 201507.jpg','cruise':'Chung Yu No.16, Seven Seas Explorer and Kaohsiung Port Cruise Terminal 20230306.jpg','customs':'位於高雄港埠的高雄海關.jpg','baoen':'蔣公報恩觀正面照.jpg','shell':'Cijin Shell Museum.JPG','peace':'高雄市戰爭與和平紀念公園主題館與「飛鄉」紀念碑.jpg','gsferry':'Gushan Ferry Pier 20131222 01.jpg','northgate':'雄鎮北門。.jpg','tunnel':'Kaohsiung Harbor Cross-Harbor Tunnel.jpg','banana':'Banana Pier in Port of Kaohsiung.JPG','hmg':'紅毛港文化園區.JPG','penglai':'The Pier-2 Penglai Area 2015.JPG','police':'高雄港務警察總隊.jpg','container':'Kaohsiung-container-port.jpg','fishport':'高雄前鎮漁港.jpg','live':'LiveWarehouse Kaohsiung.jpg'}
+UA='kaohsiung-harbour-model/1.0 (hobby 3D map; low volume)'
+for k,n in L.items():
+    if os.path.exists(k+'.jpg') and os.path.getsize(k+'.jpg')>9000: continue
+    n=n.replace(' ','_'); h=hashlib.md5(n.encode()).hexdigest(); q=urllib.parse.quote(n); u=f'https://upload.wikimedia.org/wikipedia/commons/thumb/{h[0]}/{h[:2]}/{q}/960px-{q}'
+    c=subprocess.run(['curl','-s','-m','20','-A',UA,'-o',k+'.jpg','-w','%{http_code} %{size_download} %header{retry-after}',u],capture_output=True,text=True).stdout; print(k,c,flush=True)
+    if c.startswith('429'): print('asked to slow down'); time.sleep(int((c.split()+['20'])[2] if len(c.split())>2 else 20)+2)
+    time.sleep(2)

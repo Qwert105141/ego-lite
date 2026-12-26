@@ -29,5 +29,5 @@ const ZONE = (() => {
     try { const c = document.createElement('canvas'), v = E.cv; c.width = 560; c.height = Math.round(560 * v.height / v.width); GAME.redraw(); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); const j = c.toDataURL('image/jpeg', .62); ss(q => q.setItem(KEY + '-pic', j)); UI.leaving(T[to].n, j); } catch (e) { UI.leaving(T[to].n); }
     setTimeout(() => { try { history.replaceState(null, '', '#' + to); } catch { try { location.hash = to; } catch {} } try { location.reload(); } catch {} setTimeout(() => { going = 0; UI.stuck(); }, 4000); }, 60);
   }
-  return { T, id, Z, state, pic, style, inside, beyond, rim, go, get going() { return going; }, gl: (x, z) => [x + Z.x, z + Z.z], lo: (x, z) => [x - Z.x, z - Z.z], bytes: { z1: 9548370, z2: 6055069, z3: 9327867, z4: 3761908, z5: 4063115, z6: 727336, z7: 1568956, z8: 886999 } };
+  return { T, id, Z, state, pic, style, inside, beyond, rim, go, get going() { return going; }, gl: (x, z) => [x + Z.x, z + Z.z], lo: (x, z) => [x - Z.x, z - Z.z], bytes: { z1: 9554396, z2: 6055551, z3: 9328980, z4: 3761936, z5: 4063103, z6: 727324, z7: 1568988, z8: 886987 } };
 })();

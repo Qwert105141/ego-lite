@@ -135,6 +135,8 @@ def real_places():
         elif k == '教會' and b['f'] <= 3 and 80 < b['a'] < 900 and b['k'] in ('town', 'lot'): b['k'] = 'church'; b['f'] = 2
     say('real places on houses', dict(c), 'of', len(L))
 real_places()
+if ZID == 'z1':      # 鼓波洋樓, a two-storey villa of the 1930s: the house at the place Overture gives
+    q_ = min(B, key=lambda b: b['p'].distance(Point(799.1, 631.2))); q_.update(n='鼓波洋樓', k='gubo', f=2)
 exec(open('shops.py').read())
 def axis(p):
     """long axis of an outline: start, unit vector, length, mean width"""
@@ -186,6 +188,7 @@ for b in B:
     elif k == 'mil': h = 10 if b['a'] > 260 else 5; base = building(p, h, 'wall_gray', 'win_dark', roof='roof_gray', typ=0, parapet=0)
     elif k == 'school': h = 3.6 * f; h = int(round(h)) + 1; base = building(p, h, 'cream', 'win_dark', roof=b['roof'], per=3.6, ww=2.8, fh=3.6 if 0 else 4 if f < 3 else 3, wy=(.9, 2.6), skip=.8)
     elif k == 'temple': h = 7; base = temple(p, b)
+    elif k == 'gubo': h = 9; base = building(p, h, 'cream', 'win_curtain', roof='roof_gray', per=3.6, ww=1.8, fh=4, wy=(.9, 3.1))
     elif k == 'church': h = 9; base = building(p, h, 'white', 'win_curtain', roof='roof_red', per=4, ww=1.4, fh=4, wy=(1, 3.4))
     else: h = 4; base = building(p, h, 'steel_white', 'win_dark', roof=b['roof'], typ=0, parapet=0)
     if base is not None and b['n']: note(b, base, h)
@@ -209,6 +212,7 @@ def close_gaps():
         for z, x in cells: V[z, x, 8:] = 0; V[z, x, 8:t - 1] = ID['concrete']; V[z, x, t - 1] = r[0]; BID[z, x] = lo; NOTREE[z, x] = 1; c += 1
     say('gaps closed', c)
 close_gaps()
+exec(open('fronts.py').read())
 say('buildings', nb, 'facades', len(FAC))
 def clear_doors():
     """no partition and no furniture right behind a street door"""
