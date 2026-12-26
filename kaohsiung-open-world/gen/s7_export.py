@@ -209,6 +209,22 @@ for r_ in RE:
 say('lanes closed by what stands on them', len(_bad), 'of', len(RE), 'main ones', [q for q in _bad if q[0] < 2][:40])
 say('graph', len(RN), len(RE))
 u16 = lambda a: np.asarray(np.clip(np.round(np.asarray(a, float) * 16), 0, 65535), '<u2').tobytes()
+def rooms_behind():
+    """which windows look into real rooms: 1 all floors, 4 the ground floor only, 0 none (those get a painted room instead of a hole)"""
+    n = 0
+    for f in R6['FAC']:
+        a, b, y0, h, fh = np.array(f[:2], float), np.array(f[2:4], float), int(round(f[4])), f[5], max(2.5, f[12]); d = b - a; L = np.hypot(*d)
+        if L < .5: f[17] = 0; continue
+        q = np.array([-d[1], d[0]]) / L; hit = [0, 0]
+        for k, y in enumerate((y0 + 1, int(y0 + fh + 1))):
+            if k and (h < fh + 3 or y >= V.shape[2]): hit[1] = hit[0]; continue
+            for t in (.5, .25, .75, .1, .9):
+                for w_ in (1.5, 2.3, -1.5, -2.3):
+                    p_ = a + d * t + q * w_; i, j = int(p_[1]), int(p_[0])
+                    if 0 <= i < V.shape[0] and 0 <= j < V.shape[1] and V[i, j, y] == ID['indoor']: hit[k] = 1
+        f[17] = 1 if hit[1] else 4 if hit[0] else 0; n += f[17] > 0
+    say('facades with rooms behind', n, 'of', len(R6['FAC']))
+rooms_behind()
 F = np.array(R6['FAC'], float); fo = np.zeros((len(F), 18), '<u2'); fo[:, :4] = np.round(F[:, :4] * 16); fo[:, 4:10] = F[:, 4:10]; fo[:, 10:17] = np.round(F[:, 10:17] * 32); fo[:, 17] = F[:, 17]
 rt = []; rti = lambda n: rt.index(n) if n in rt else (rt.append(n), len(rt) - 1)[1]; tau = 2 * math.pi; ang = lambda a: int(round((a % tau) / tau * 256)) % 256
 lifts = [[rti(l[0]), *[round(float(v), 3) for v in l[1:4]], *map(int, l[4:])] for l in LM['lifts']]

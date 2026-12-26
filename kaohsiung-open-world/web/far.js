@@ -51,9 +51,9 @@ const FAR = (() => {
   }
   // cranes, ships and landmarks that stand in the other zones
   function other() {
-    const L = [], mat = (x, y, z, a, s) => { const m = new Float32Array(16); SIM.M(m, 0, x, y, z, a, 0, 0, s); return m; };
+    const L = [], mat = (x, y, z, a, s) => { const m = new Float32Array(16); SIM.M(m, 0, x, y, z, a, 0, 0, s); return m; }, wheel = (x, y, z, a, s) => { const m = new Float32Array(32); SIM.M(m, 0, x, y, z, a, 0, 0, s); SIM.L(m, 1, 0, 0, 27, 0); return m; };
     for (const [z, gx, gz, a, col, up, sc] of h.tall.cranes) { if (z === ZONE.id) continue; const [x, zz] = ZONE.lo(gx, gz); L.push({ x, z: zz, r: 70, mat: mat(x, 8, zz, a, sc), m: () => E.model('z-fc' + col + up, () => BASE.farCrane(col, up)) }); }
-    for (const [z, k, gx, y, gz, a, sc] of h.tall.models) { if (z === ZONE.id || !['sky85', 'vtc', 'wheel', 'gaozi', 'sphere'].includes(k)) continue; const [x, zz] = ZONE.lo(gx, gz); L.push({ x, z: zz, r: k === 'sky85' ? 260 : 60, mat: mat(x, y, zz, a, sc || 1), m: () => BASE.model(k) }); }
+    for (const [z, k, gx, y, gz, a, sc] of h.tall.models) { if (z === ZONE.id || !['sky85', 'vtc', 'wheel', 'gaozi', 'sphere'].includes(k)) continue; const [x, zz] = ZONE.lo(gx, gz); L.push({ x, z: zz, r: k === 'sky85' ? 260 : 60, mat: k === 'wheel' ? wheel(x, y, zz, a, sc || 1) : mat(x, y, zz, a, sc || 1), m: () => BASE.model(k) }); }
     for (const [z, k, gx, gz, a, l, b, d, c] of h.tall.ships) { if (z === ZONE.id) continue; const [x, zz] = ZONE.lo(gx, gz); L.push({ x, z: zz, r: l * .6, mat: mat(x, 5.7, zz, a, 1), m: () => E.model('z-fs' + [k, l, b, c].join(), () => BASE.farShip(k, l, b, d, c)) }); } return L;
   }
   return { init, scene, I: I16, get head() { return h; }, get chunks() { return ch.length; } };

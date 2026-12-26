@@ -82,7 +82,7 @@ def shop(b):
     kind, name, (_, m, d, l, n, k_), dep = b['shop']; wall, band, win, fl, fh, *_r = SK[kind]; p = b['p']; one = kind in ('garage', 'club'); fs = 1 if one else max(1, int(round(3 * b['f'] / 4))); h = fh * fs + 2
     # the front floor sits level with the pavement, so nobody trips over the threshold
     f = m + n * 1.6; base = int(round(max(0, g[int(f[1]), int(f[0])])))
-    base = building(p, h, wall, win, base=base, roof='roof_gray', per=4 if kind not in ('house', 'flat') else 3.2, ww=3.3 if kind not in ('house', 'flat') else 1.6, fh=fh, wy=(.5, fh - .9), bw_=band, bh=fh, skip=.6)
+    base = building(p, h, wall, win, base=base, roof='roof_gray', per=4 if kind not in ('house', 'flat') else 3.2, ww=3.3 if kind not in ('house', 'flat') else 1.6, fh=fh, wy=(.5, fh - .9), bw_=band, bh=fh, skip=.6, kind=1 if fs == 1 else 4)
     if base is None: return None
     y0 = 8 + base; mm, sub, x0, z0 = cellmask(p); inn = nd.binary_erosion(mm); zi, xi = np.nonzero(inn); X, Z = xi + x0, zi + z0
     V[Z, X, y0:y0 + fh] = ID['indoor']; V[Z, X, y0 + fh - 1] = np.where((X % 5 == 0) & (Z % 5 < 2), ID['ceil_light'], ID['wall_in']); S[Z, X] = ID[fl]
@@ -126,7 +126,7 @@ def shop(b):
         cs, ct = 0, dep - 3; ks_, kt = 0, dep - 1.9; run(['foodbar'], -1.6 if hi > 3 else 0, 1.7, 3.2, ct, 'o'); run(['kitchen', 'fridge', 'kitchen'], lo + 1.3, hi - 1, 1.8, dep - .8, 'o', .9); put('tv', lo + .8, 2.6, 'r'); put('drinks', hi - .9, 2.4, 'l'); ct -= 1.5
         for t in np.arange(4.6, dep - 4.6, 2.5): run(['table'], lo + 1.9, hi - 1.6, 2.7, t, 'o', 2.2)
     elif kind == 'house':
-        cs, ct = 0, 3.2; ks_, kt = 0, -1; put('sofa', lo + 1.1, 4.4, 'r'); put('rug', lo + 2.8, 4.4, 'r'); put('tvwall', hi - .3, 4.4, 'l'); put('plant', hi - .9, 2.2, 'l'); put('dbed', lo + 1.8, dep - 1.6, 'o'); put('wardrobe', lo + 4.2, dep - .9, 'o'); put('kitchen', hi - 1.6, dep - .8, 'o'); put('fridge', hi - 3.4, dep - .8, 'o'); put('table', hi - 2.4, dep - 3.6, 'o'); put('bookwall', lo + .6, 7, 'r'); put('safe', lo + 6, dep - .9, 'o'); put('lamp', lo + .9, 2.4, 'r'); put('riflerack', hi - .8, 6.8, 'l')
+        cs, ct = 0, 3.2; ks_, kt = 0, -1; put('sofa', lo + 1.1, 4.4, 'r'); put('rug', lo + 2.8, 4.4, 'r'); put('tvwall', hi - .3, 4.4, 'l'); put('plant', hi - .9, 2.2, 'l'); put('dbed', lo + 1.8, dep - 1.6, 'o'); put('wardrobe', lo + 4.2, dep - .9, 'o'); put('kitchen', hi - 1.6, dep - .8, 'o'); put('fridge', hi - 3.4, dep - .8, 'o'); put('table', hi - 2.4, dep - 3.6, 'o'); put('bookwall', lo + .6, 7, 'r'); put('safe', lo + 6, dep - .9, 'o'); put('flamp', lo + .9, 2.4, 'r'); put('riflerack', hi - .8, 6.8, 'l')
     elif kind == 'pawn':
         cs, ct = 0, dep - 3.6; ks_, kt = 0, dep - 1.9; run(['counter'], -1.9, 2, 1.9, ct, 'o'); run(['safe', 'shelf'], lo + 1.2, hi - 1, 1.7, dep - .8, 'o'); side(['trophy', 'shelf', 'piano', 'clock'], 2.2, dep - 4.4, 1.8, 1); side(['shelf', 'tv', 'trophy'], 2.2, dep - 4.4, 1.8, 0); ct -= 1.4
     elif kind in ('flat', 'cafe', 'salon', 'clinic', 'net', 'gym', 'office', 'works', 'shrine', 'school'):

@@ -96,11 +96,11 @@ const GLS = (() => {
     bool glass=false;vec3 gc=vec3(0.);float sk=li.y,tq=li.y;float stain=0.,hq=-1.;bool shut=false;
     if(fid>0){
       int fi=fid-1;ivec2 b=ivec2((fi&63)*6,fi>>6);vec4 f0=texelFetch(fac,b,0),f1=texelFetch(fac,b+ivec2(1,0),0),f2=texelFetch(fac,b+ivec2(2,0),0),f3=texelFetch(fac,b+ivec2(3,0),0),f4=texelFetch(fac,b+ivec2(4,0),0);
-      vec2 dr=f0.zw;float u=dot(W.xz-f0.xy,dr),y=W.y-f1.y,L=f1.x,h=f1.z;int ty=int(f1.w+.5);float per=f3.x,ww=f3.y,fh=f3.z,wy0=f3.w,wy1=f4.x,bh=f4.y,sk_=f4.z,sd=f4.w;bool town=f2.w>1.5,rm=f2.w>.5&&f2.w<1.5||f2.w>2.5;
+      vec2 dr=f0.zw;float u=dot(W.xz-f0.xy,dr),y=W.y-f1.y,L=f1.x,h=f1.z;int ty=int(f1.w+.5);float per=f3.x,ww=f3.y,fh=f3.z,wy0=f3.w,wy1=f4.x,bh=f4.y,sk_=f4.z,sd=f4.w;bool town=f2.w>1.5&&f2.w<3.5||f2.w>4.5,rm=f2.w>.5&&f2.w<1.5||f2.w>2.5;
       uv=vec2(u,W.y);T=vec3(dr.x,0.,dr.y);id=int((y<bh?f2.z:f2.x)+.5);
-      vec3 V=vec3(dot(vd,T),vd.y,-dot(vd,n));V.z=max(V.z,.02);
+      vec3 V=vec3(dot(vd,T),vd.y,-dot(vd,n));V.z=max(V.z,.02);V.xy+=vec2(lessThan(abs(V.xy),vec2(1e-3)))*2e-3;
       if(ty>0&&ty!=6){
-        float nw=max(floor((L-2.*sk_)/per+.001),1.),of=(L-nw*per)*.5,q=u-of,k=clamp(floor(q/per),0.,nw-1.),lu=q-(k+.5)*per,fl_=floor(y/fh),lyy=y-fl_*fh;hq=lyy;
+        float nw=max(floor((L-2.*sk_)/per+.001),1.),of=(L-nw*per)*.5,q=u-of,k=clamp(floor(q/per),0.,nw-1.),lu=q-(k+.5)*per,fl_=floor(y/fh),lyy=y-fl_*fh;hq=lyy;if(f2.w>3.5&&fl_>.5)rm=false; /* a shop fills the ground floor only */
         float hw=min(ww,per-.12)*.5,cy=(wy0+wy1)*.5,hh=(wy1-wy0)*.5;float dep=ty==3?1.5:ty==2||ty==5?.05:.17;
         if(town&&fl_<.5){hw=per*.44;cy=1.32;hh=1.30;dep=.25;shut=h2(vec2(k,sd*91.))<.5;}
         vec2 p=vec2(lu,lyy-cy),hs=vec2(hw,hh);bool in_=abs(p.x)<hw&&abs(p.y)<hh&&u>of&&u<L-of&&fl_*fh+cy+hh<h-.35&&(!inn||lyy<fh-1.);

@@ -1,6 +1,6 @@
 """Turns ground, roads, buildings and harbour objects into voxel runs plus the exact data of the realistic view."""
 from common import *
-import json, math, pickle, collections, sys
+import json, math, pickle, collections, sys, re
 from PIL import Image
 from scipy import ndimage as nd
 import harbour as HB
@@ -111,6 +111,30 @@ named = {}
 def note(b, base, h): named.setdefault(b['n'], []).append((b['p'].centroid.x, b['p'].centroid.y, 8 + base, h, b['p']))
 exec(open('landmarks.py').read())
 exec(open('lanes.py').read())
+def real_places():
+    """names of real temples, churches, schools, libraries, markets and offices (Overture places) on the house at that spot"""
+    from shapely import STRtree
+    try: L = json.load(open('places.json')).get(ZID, [])
+    except FileNotFoundError: return
+    if not L or not B: return
+    BAD = re.compile('幼兒園|動物|影城|茶|酒|眼鏡|百貨|旗山|凹仔|雪霸|行動站|舊址'); KIND = {'廟宇', '教會', '學校', '圖書館', '博物館', '市場', '醫療', '公務'}; core = lambda n: re.sub('^(高雄市立|高雄市|高雄港|高雄|高市|旗津區|旗津|旗后|旗後|哈瑪星|鹽埕|鼓山|前鎮|新?草衙|小港|市立|台灣基督長老教會|財團法人)+', '', n)
+    T_ = STRtree([b['p'] for b in B]); have = [(core(b['n']), b['p'].centroid.x, b['p'].centroid.y) for b in B if b['n']]; c = collections.Counter()
+    for n, k, x, z in L:
+        q = core(n) or n
+        if k not in KIND or len(n) > 16 or BAD.search(n) or any(q == u or len(q) > 2 and len(u) > 2 and (q in u or u in q) for u, i, j in have if math.hypot(i - x, j - z) < 320): continue
+        P_ = Point(x, z); best = None
+        for i in T_.query(P_.buffer(14)):
+            b = B[i]; d = b['p'].distance(P_); f, a = b['f'], b['a']
+            if b['n'] or 'shop' in b or d > 14 or b['k'] in ('mil', 'shed') or a < 45: continue
+            if k == '學校' and a < 160 or k in ('醫療', '圖書館', '市場') and a < 90: continue
+            s_ = d + (abs(f - 2) * 1.5 if k in ('廟宇', '教會') else 0) - (4 if k == '學校' and b['k'] == 'school' else 0) + (6 if k == '廟宇' and a > 900 else 0)
+            if best is None or s_ < best[0]: best = (s_, b)
+        if not best: continue
+        b = best[1]; b['n'] = n; have.append((q, x, z)); c[k] += 1
+        if k == '廟宇' and b['f'] <= 3 and b['a'] < 900 and b['k'] in ('town', 'lot'): b['k'] = 'temple'; b['f'] = 2; c['temple roofs'] += 1
+        elif k == '教會' and b['f'] <= 3 and 80 < b['a'] < 900 and b['k'] in ('town', 'lot'): b['k'] = 'church'; b['f'] = 2
+    say('real places on houses', dict(c), 'of', len(L))
+real_places()
 exec(open('shops.py').read())
 def axis(p):
     """long axis of an outline: start, unit vector, length, mean width"""

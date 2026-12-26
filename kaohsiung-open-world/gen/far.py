@@ -43,7 +43,7 @@ for z, (nm, x0, z0, W, D) in ZONES.items():
             if land.mean() < .35: gr[i, j] = 0; bf[i, j] = 0; continue
             v = t_[land]; lo = np.percentile(v, 12); hi = v > lo + 3; gr[i, j] = max(7, lo) + 1; bf[i, j] = hi.mean() * land.mean(); bh[i, j] = v[hi].mean() - lo if hi.any() else 0; C[i, j] = C[i, j] * .35 + q[land].mean(0) * .65
     L = json.load(open(f'{G_}/{z}/lm.json')); hq = lambda x, y: float(max(7, np.percentile(T[max(0, int(y) - 3):int(y) + 4, max(0, int(x) - 3):int(x) + 4], 20))) + 1
-    tall['cranes'] += [[z, round(q[0] + x0, 1), round(q[1] + z0, 1), *q[2:]] for q in L['cranes']]; tall['models'] += [[z, q[0], round(q[1] + x0, 1), q[2], round(q[3] + z0, 1), *q[4:]] for q in L['models'] if q[0] not in ('cap', 'light', 'light2', 'signal', 'jib', 'lred', 'lgreen')]
+    tall['cranes'] += [[z, round(q[0] + x0, 1), round(q[1] + z0, 1), *q[2:]] for q in L['cranes']]; tall['models'] += [[z, q[0], round(q[1] + x0, 1), q[2], round(q[3] + z0, 1), *q[4:]] for q in L['models'] if q[0] in ('sky85', 'vtc', 'wheel', 'gaozi', 'sphere')]
     tall['ships'] += [[z, s['k'], round(s['x'] + x0, 1), round(s['z'] + z0, 1), s['a'], s['L'], s['B'], s['d'], s['c']] for s in e['port']['ships'] if s['L'] > 90 and s['k'] in ('cont', 'bulk', 'tank', 'roro')]; marks += [[z, k['n'], round(k['x'] + x0), round(k['z'] + z0), k['c']] for k in m['marks']]
     big.paste(im.resize((W // S_, D // S_), Image.BOX), ((x0 - MX) // S_, (z0 - MZ) // S_))
 ele = gr > 0; u_ = ~known & ele; g3 = gr > 30; print('mean colour outside', C[u_ & ~g3].mean(0), 'hills', C[u_ & g3].mean(0), 'known', C[known & ele].mean(0))

@@ -13,7 +13,10 @@ def temple(p, b):
         e = np.array(R_.exterior.coords)[:4]; u = e[1] - e[0]; v = e[2] - e[1]; u, v = (u, v) if np.hypot(*u) >= np.hypot(*v) else (v, u); LM['roofs'].append([round(float(R_.centroid.x), 2), round(float(R_.centroid.y), 2), round(math.atan2(u[0], -u[1]), 4), round(float(np.hypot(*u)), 1), round(float(np.hypot(*v)), 1), 8 + base + 5, 't', 0])
     for i in range(6):
         if q.is_empty: break
-        for r in polys(q): m, sub, x0, z0 = cellmask(r); m &= ~water[sub]; z, x = np.nonzero(m); V[z + z0, x + x0, 8 + base + 5 + i] = ID['ghost' if ok and i else 'roof_orange']
+        for r in polys(q):
+            m, sub, x0, z0 = cellmask(r); m &= ~water[sub] & ((BID[sub] == nb) | (BID[sub] == 0)); own = m & (BID[sub] == nb); y_ = 8 + base + 5 + i
+            z, x = np.nonzero(own); V[z + z0, x + x0, y_] = ID['ghost' if ok and i else 'roof_orange']
+            z, x = np.nonzero(m & ~own); V[z + z0, x + x0, y_] = ID['ghost' if ok else 'roof_orange']      # past the wall the drawn roof is enough
         q = q.buffer(-1.9)
     return base
 def roofbox(p):
