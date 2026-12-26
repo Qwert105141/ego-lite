@@ -211,7 +211,10 @@ const E = (() => {
   function setStyle(s) { if (s) try { initReal(fnames); } catch (e) { console.error(e); broken = String(e.message || e).slice(0, 160); s = 0; } style = s; initSigns(s); gen++; for (const n of nodes.values()) if (n.buf) { gl.deleteBuffer(n.buf); gl.deleteVertexArray(n.vao); } nodes.clear(); draws = []; queue = []; built = 0; env = { ...wantEnv() }; tAt[0] = 1e9; fAt[0] = 1e9; if (s && !grInit) grAll(); }
   function dirty(x0, z0, x1, z1) { for (const s of [0, 1, 2, 4]) { const L = 16 * (s || 1), m = s || 1; for (let b = Math.floor((z0 - m) / L); b <= Math.floor((z1 + m) / L); b++) for (let a = Math.floor((x0 - m) / L); a <= Math.floor((x1 + m) / L); a++) { const n = nodes.get(key(s, a, b)); if (n) { n.ver++; n.hot = 1; if (n.st === 2) n.st = 0; } } } }
   // change the world: blocks [x,y,z,id...] and ground [x,z,height,id...]
+  // the ground outside the mapped square is not made of blocks, so changes there are dropped
+  const inMap = (L, k) => { const { W, D } = world, o = []; for (let i = 0; i < L.length; i += 4) if (L[i] >= 0 && L[i] < W && L[i + k] >= 0 && L[i + k] < D) o.push(L[i], L[i + 1], L[i + 2], L[i + 3]); return o.length === L.length ? L : o; };
   function edit(list, ground) {
+    list = inMap(list, 2); ground = inMap(ground, 1);
     let x0 = 1e9, z0 = 1e9, x1 = -1, z1 = -1; for (let i = 0; i < list.length; i += 4) { x0 = Math.min(x0, list[i]); x1 = Math.max(x1, list[i]); z0 = Math.min(z0, list[i + 2]); z1 = Math.max(z1, list[i + 2]); } for (let i = 0; i < ground.length; i += 4) { x0 = Math.min(x0, ground[i]); x1 = Math.max(x1, ground[i]); z0 = Math.min(z0, ground[i + 1]); z1 = Math.max(z1, ground[i + 1]); } if (x1 < 0) return;
     world.apply(list, ground); for (const w of workers) w.postMessage({ ap: [list, ground] }); dirty(x0, z0, x1, z1);
     for (let b = (z0 - 8) >> 5; b <= (z1 + 8) >> 5; b++) for (let a = (x0 - 8) >> 5; a <= (x1 + 8) >> 5; a++) for (const i of treeGrid.get(b * 128 + a) || []) { const t = trees[i]; if (t.on && t.x >= x0 && t.x <= x1 + 1 && t.z >= z0 && t.z <= z1 + 1) { const y = world.hg0((t.z | 0) * W + (t.x | 0)); if (world.HG[(t.z | 0) * W + (t.x | 0)] < y || !world.TREE[world.get(t.x | 0, y + 1, t.z | 0)] && !world.TREE[world.get(t.x | 0, y + t.h + 1, t.z | 0)]) t.on = 0; } }
@@ -224,7 +227,7 @@ const E = (() => {
   let VP = new Float32Array(16), planes = [], cam = null, shM = new Float32Array(16), sc_ = null, lastS = 0;
   const nm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   function camera(v, w, h) { // view-projection relative to the eye
-    const a = w / h, fo = a < 1 ? v.fov * 1.17 : v.fov, f = 1 / Math.tan(fo * Math.PI / 360), n = v.near || .15, fr = 4200, { F, R, U } = v, px = f / a, py = f, A = (fr + n) / (n - fr), B = 2 * fr * n / (n - fr);
+    const a = w / h, fo = a < 1 ? v.fov * 1.17 : v.fov, f = 1 / Math.tan(fo * Math.PI / 360), n = v.near || .15, fr = 9000, { F, R, U } = v, px = f / a, py = f, A = (fr + n) / (n - fr), B = 2 * fr * n / (n - fr);
     VP.set([R[0] * px, U[0] * py, -F[0] * A, F[0], R[1] * px, U[1] * py, -F[1] * A, F[1], R[2] * px, U[2] * py, -F[2] * A, F[2], 0, 0, B, 0]); planes = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([i, j]) => [VP[3] + i * VP[0] + j * VP[1], VP[7] + i * VP[4] + j * VP[5], VP[11] + i * VP[8] + j * VP[9]]); return { F, R, U, tx: 1 / px, ty: 1 / py };
   }
   const seen = (x0, y0, z0, x1, y1, z1) => { for (const p of planes) if ((p[0] > 0 ? x1 : x0) * p[0] + (p[1] > 0 ? y1 : y0) * p[1] + (p[2] > 0 ? z1 : z0) * p[2] < -.6) return false; return true; };

@@ -124,7 +124,7 @@ def yard():
     for cx in (1412, 1440, 1468):      # helipads
         zz, xx = np.mgrid[20:48, cx - 14:cx + 14]; r = np.hypot(xx + .5 - cx, zz + .5 - 34); S[20:48, cx - 14:cx + 14] = np.where((r < 12.4) & (r > 11.2), ID['line_white'], np.where(r < 11.2, ID['asphalt'], S[20:48, cx - 14:cx + 14])); S[29:40, cx - 4:cx - 2] = S[29:40, cx + 2:cx + 4] = ID['line_white']; S[33:36, cx - 4:cx + 4] = ID['line_white']; spot_('air', cx, 8, 34, '直升機坪：選一架飛機', 9)
     V[12:151, 1303:1308, 8] = np.where(V[12:151, 1303:1308, 8] == ID['rail'], 0, V[12:151, 1303:1308, 8])
-    fence([(1307, 13), (1307, 149)], gaps=[(1300, 55, 1310, 65)]); fence([(1310, 13), (1539, 13)]); fence([(1539, 14), (1539, 42)])
+    fence([(1307, 13), (1307, 149)], gaps=[(1300, 55, 1310, 65)]); fence([(1539, 14), (1539, 42)])
     for x, z in ((1311, 50), (1311, 66), (1531, 34)): watch(x, z)
     building(box(1300, 66, 1305, 71), 4, 'white', 'win_teal', base=0, roof='roof_blue', typ=2, per=2.4, ww=2.2, fh=3, wy=(.8, 2.6), parapet=0); V_(1302, 1303, 53, 55, 8, 10, 'steel_red')
     V_(1349, 1350, 19, 20, 8, 27, 'steel_white'); V_(1350, 1355, 19, 20, 23, 26, 'steel_blue'); V_(1346, 1353, 16, 23, 8, 9, 'granite'); spot_('info', 1349.5, 8, 26, '基地導覽', 3)
@@ -178,6 +178,7 @@ def magazines():
     for i, x in enumerate((1444, 1458)):      # earth-covered magazines
         building(box(x, 66, x + 11, 80 - i * 4), 6, 'concrete', 'win_dark', base=0, roof='grass', typ=0, parapet=0); rooms_('彈藥掩體', x, 66, x + 11, 80 - i * 4, 8, 5, [([(f'{i + 1} 號掩體', 0, 0, 9, 12 - i * 4, 'concrete', 'missiles' if i else 'crates')], [])]); gate_(x + 3, x + 8, 65, 68, 8, 4)
         for q in (x - 1, x + 11): V_(q, q + 1, 66, 79 - i * 4, 8, 11, 'grass')
+SEAQUAY = (664, 860, 1027, 1175, 1315, 1450)      # beside the middle of each ship moored there
 def quays():
     """berths, bollards and lamps; a small ramp for landing craft"""
     S[142:150, 1008:1304] = ID['quay']
@@ -187,6 +188,10 @@ def quays():
     for (xa, za), (xb, zb) in (((1352, 149), (1400, 122)), ((1400, 122), (1450, 94)), ((1450, 94), (1500, 65)), ((1500, 65), (1538, 45))):
         L = math.hypot(xb - xa, zb - za)
         for s in np.arange(4, L, 13): x, z = xa + (xb - xa) * s / L, za + (zb - za) * s / L - 1.6; NB['props'].append(['bollard', round(x, 2), 8, round(z, 2), 0])
+    # the sea quay: the whole north face, straight onto open water, for the ships that are too long for the inner basin
+    V[12, 561:1540, 8] = 0; S[12:19, 561:1540] = ID['quay']; S[18, 561:1540] = ID['asphalt_y']
+    for x in range(566, 1536, 14): NB['props'].append(['bollard', x + .5, 8, 13.4, 0])
+    for x in SEAQUAY: spot_('ship', x, 8, 15.5, '外海碼頭：選一艘軍艦', 8)
     spot_('ship', 1200, 8, 146, '軍港碼頭：選一艘軍艦', 7); spot_('ship', 1060, 8, 146, '軍港碼頭：選一艘軍艦', 7); spot_('ship', 1440, 8, 97, '軍港碼頭：選一艘軍艦', 6)
 def pens():
     """two covered slips, 14 m wide, open to the basin on the east"""
