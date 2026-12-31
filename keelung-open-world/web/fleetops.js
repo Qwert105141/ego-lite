@@ -32,7 +32,7 @@ const OPS = (() => {
   function decStep(c, dt) { const o = st(c); if (!(o.dec > 0)) return; o.dec -= dt; for (const p of SIM.proj) if (p.by === 'bot' && !p.dead && !p.off_ && H_(p.x - c.x, p.z - c.z) < 190) { p.off_ = 1; const a = R(.35, .8) * (R() < .5 ? -1 : 1), x = p.vx, z = p.vz; p.vx = x * C(a) - z * S(a); p.vz = x * S(a) + z * C(a); p.vy += 8; p.lock = null; } }
 
   // ---------- mines, and the little submarine that hunts them
-  const model = (k, f) => E.model('op' + k, r => { const b = MDL.B(r); f(b); return b.done(); });
+  const model = (k, f) => E.model('op' + k, r => { const b = MDL.B(r); f(b); return MDL.steel(r, b.done()); });
   const mineM = () => model('mine', b => { b.sph(0, 0, 0, .75, .75, .75, '#3b3f3a', 4, { seg: 14 }); for (const [x, y, z] of [[0, 1, 0], [.7, .7, 0], [-.7, .7, 0], [0, .7, .7], [0, .7, -.7], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) { const l = H_(x, y, z); b.sph(x / l * .82, y / l * .82, z / l * .82, .13, .13, .13, '#c8b04a', 4, { seg: 8 }); } });
   const rovM = () => model('rov', b => { b.cyl(0, 0, 0, .5, 3.0, 2, '#e2752c', 1); b.sph(0, 0, -1.5, .5, .5, .5, '#20262a', 2); b.box(0, .4, .4, .9, .5, .5, '#f2c12e', 1); b.box(0, -.1, 1.5, 1.5, .1, .5, '#20262a', 1); b.box(0, -.6, 1.5, .1, 1.2, .5, '#20262a', 1); });
   const buoyM = () => model('wreck', b => { b.cyl(0, .5, 0, 1.0, 1.1, 1, '#e8a91c', 1); b.box(0, 1, 0, .16, 3.2, .16, '#20262a', 4); b.box(.7, 3.2, 0, 1.4, .9, .06, '#c23a2e', 1); b.sph(0, 4.3, 0, .2, .2, .2, '#ffd34a', 3); });

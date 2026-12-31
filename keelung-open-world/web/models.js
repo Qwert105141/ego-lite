@@ -2,7 +2,7 @@
 const MDL = (() => {
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const PAINT = 1, GLASS = 2, GLOW = 3, METAL = 4, RUB = 5, T0 = 10, T1 = 11, T2 = 12, T3 = 13, T4 = 14, T5 = 15;
-  function B(real) {
+  function B(real, lo) {
     const V = [], I = []; let part = 0, off = [0, 0, 0], n = 0;
     const vert = (p, nr, c, m) => { V.push(p[0] + off[0], p[1] + off[1], p[2] + off[2], nr[0], nr[1], nr[2], part, c[0], c[1], c[2], m); return n++; };
     const col = c => typeof c === 'string' ? hex(c) : c;
@@ -11,7 +11,7 @@ const MDL = (() => {
       real, V, I, part(i) { part = i; return b; }, at(x, y, z) { off = [x, y, z]; return b; },
       // box centred at x,z with its base at y unless c:1; o: r rotation, bev bevel, tx/tz taper of the top
       box(x, y, z, w, h, d, c, m = 0, o = {}) {
-        c = col(c); const cy = o.c ? 0 : h / 2, X = w / 2, Y = h / 2, Z = d / 2, tx = o.tx ?? 1, tz = o.tz ?? 1, sx = o.sx || 0, sz = o.sz || 0, e = real ? Math.min(o.bev ?? Math.min(w, h, d) * .12, X * .9, Y * .9, Z * .9) : 0;
+        c = col(c); const cy = o.c ? 0 : h / 2, X = w / 2, Y = h / 2, Z = d / 2, tx = o.tx ?? 1, tz = o.tz ?? 1, sx = o.sx || 0, sz = o.sz || 0, e = real && !lo ? Math.min(o.bev ?? Math.min(w, h, d) * .12, X * .9, Y * .9, Z * .9) : 0;
         const P = (i, j, k) => { const t = j > 0 ? 1 : 0; return [i * (t ? tx : 1) + sx * t, j, k * (t ? tz : 1) + sz * t]; };
         const put = (a, nr) => { const r = o.r, N = rot(nr, r), id = a.map(p => { const q = rot(p, r); return vert([q[0] + x, q[1] + y + cy, q[2] + z], N, c, m); }); for (let i = 2; i < id.length; i++) I.push(id[0], id[i - 1], id[i]); };
         for (const [ax, s] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) {
@@ -27,17 +27,25 @@ const MDL = (() => {
       // cylinder along axis from centre; r2 = radius at + end
       cyl(x, y, z, r, len, ax, c, m = 0, o = {}) {
         const r2 = o.r2 ?? r; if (!real && !o.keep) { const k = r * 1.72, s = [k, k, k]; s[ax] = len; return b.box(x, y, z, s[0], s[1], s[2], c, m, { c: 1, r: o.r, tx: ax === 1 ? r2 / r : 1, tz: ax === 1 ? r2 / r : 1 }); }
-        c = col(c); const N = o.seg || (r > .3 ? 20 : r > .08 ? 12 : 8), u = (ax + 1) % 3, v = (ax + 2) % 3, ring = (t, R, nr) => Array.from({ length: N }, (_, i) => { const a = i / N * 6.28318, p = [0, 0, 0], q = [0, 0, 0]; p[ax] = t; p[u] = Math.cos(a) * R; p[v] = Math.sin(a) * R; if (nr) q[ax] = nr; else { q[u] = Math.cos(a); q[v] = Math.sin(a); } const P = rot(p, o.r), Q = rot(q, o.r); return vert([P[0] + x, P[1] + y, P[2] + z], Q, c, m); });
+        c = col(c); const N = lo ? Math.max(4, Math.min(8, (o.seg || 8) >> 1)) : o.seg || (r > .3 ? 20 : r > .08 ? 12 : 8), u = (ax + 1) % 3, v = (ax + 2) % 3, ring = (t, R, nr) => Array.from({ length: N }, (_, i) => { const a = i / N * 6.28318, p = [0, 0, 0], q = [0, 0, 0]; p[ax] = t; p[u] = Math.cos(a) * R; p[v] = Math.sin(a) * R; if (nr) q[ax] = nr; else { q[u] = Math.cos(a); q[v] = Math.sin(a); } const P = rot(p, o.r), Q = rot(q, o.r); return vert([P[0] + x, P[1] + y, P[2] + z], Q, c, m); });
         const A = ring(-len / 2, r), C = ring(len / 2, r2); for (let i = 0; i < N; i++) { const j = (i + 1) % N; I.push(A[i], A[j], C[j], A[i], C[j], C[i]); }
         for (const [t, R, s] of [[-len / 2, r, -1], [len / 2, r2, 1]]) if (R > .001) { const q = ring(t, R, s); for (let i = 2; i < N; i++) s > 0 ? I.push(q[0], q[i - 1], q[i]) : I.push(q[0], q[i], q[i - 1]); }
         return b;
       },
       sph(x, y, z, rx, ry, rz, c, m = 0, o = {}) {
         if (!real && !o.keep) return b.box(x, y, z, rx * 1.75, ry * 1.75, rz * 1.75, c, m, { c: 1 });
-        c = col(c); const N = o.seg || 14, K = Math.max(4, N >> 1), g = []; const y0 = o.top ? 0 : 0, K0 = o.half ? K >> 1 : 0;
+        c = col(c); const N = lo ? Math.max(5, Math.min(8, (o.seg || 14) >> 1)) : o.seg || 14, K = Math.max(4, N >> 1), g = []; const y0 = o.top ? 0 : 0, K0 = o.half ? K >> 1 : 0;
         for (let j = 0; j <= K; j++) { const t = j / K * Math.PI, row = []; for (let i = 0; i <= N; i++) { const a = i / N * 6.28318, q = [Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a)], l = Math.hypot(q[0] / rx, q[1] / ry, q[2] / rz); if (o.half && j > (K >> 1)) q[1] = 0; const P = rot([q[0] * rx, q[1] * ry, q[2] * rz], o.r); row.push(vert([P[0] + x, P[1] + y, P[2] + z], rot([q[0] / rx / l, q[1] / ry / l, q[2] / rz / l], o.r), c, m)); } g.push(row); }
         for (let j = 0; j < K; j++) for (let i = 0; i < N; i++) { const a = g[j][i], d = g[j][i + 1], e = g[j + 1][i], f = g[j + 1][i + 1]; I.push(a, d, e, d, f, e); } return b;
       },
+      // four corners with one normal (0,0,0: taken from the corners)
+      quad(p0, p1, p2, p3, N, c, m = 0) { c = col(c); const id = [p0, p1, p2, p3].map(p => vert(p, N, c, m)); I.push(id[0], id[1], id[2], id[0], id[2], id[3]); return b; },
+      // skin over f(u around 0..1, v along 0..1), its normals taken from the shape itself; o.s: -1 turns it inside out
+      surf(nu, nv, f, c, m = 0, o = {}) { c = col(c); const s = o.s || 1, e = .004, g = [], P = (u, v) => f(u, v < 0 ? 0 : v > 1 ? 1 : v); for (let j = 0; j <= nv; j++) { const row = []; for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = P(u, v), a = P(u + e, v), q = P(u - e, v), d = P(u, v + e), k = P(u, v - e), x = a[0] - q[0], y = a[1] - q[1], z = a[2] - q[2], X = d[0] - k[0], Y = d[1] - k[1], Z = d[2] - k[2]; let N = [(Y * z - Z * y) * s, (Z * x - X * z) * s, (X * y - Y * x) * s]; if (Math.hypot(...N) < 1e-12) N = [0, v > .5 ? 1 : -1, 0]; row.push(vert(rot(p, o.r), rot(N, o.r), c, m)); } g.push(row); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const A = g[j][i], R = g[j][i + 1], T = g[j + 1][i], Q = g[j + 1][i + 1]; s > 0 ? I.push(A, T, R, R, T, Q) : I.push(A, R, T, R, Q, T); } return b; },
+      // turned shape: P is a list of [height, radius]
+      lathe(x, y, z, P, c, m = 0, o = {}) { if (!real) { for (let i = 1; i < P.length; i++) { const [y0, r0] = P[i - 1], [y1, r1] = P[i], r = Math.max(r0, r1); if (y1 - y0 > .015) b.box(x, y + y0, z, r * 1.76, y1 - y0, r * 1.76, c, m); } return b; } c = col(c); const N = lo ? 9 : o.seg || 24, g = P.map(([h, r], j) => { const a = P[Math.max(0, j - 1)], d = P[Math.min(P.length - 1, j + 1)], q = Math.hypot(d[0] - a[0], d[1] - a[1]) || 1, nr = (d[0] - a[0]) / q, ny = (a[1] - d[1]) / q; return Array.from({ length: N + 1 }, (_, i) => { const t = i / N * 6.28318; return vert([x + Math.cos(t) * r, y + h, z + Math.sin(t) * r], [Math.cos(t) * nr, ny, Math.sin(t) * nr], c, m); }); }); for (let j = 1; j < P.length; j++) for (let i = 0; i < N; i++) I.push(g[j - 1][i], g[j][i], g[j - 1][i + 1], g[j - 1][i + 1], g[j][i], g[j][i + 1]); return b; },
+      // ring of radius R and thickness r lying across axis ax
+      tor(x, y, z, R, r, ax, c, m = 0, o = {}) { if (!real) { const t = R * 1.2; for (const s of [-1, 1]) { const p = [0, 0, 0], q = [0, 0, 0], u = (ax + 1) % 3, v = (ax + 2) % 3, d1 = [r * 2, r * 2, r * 2], d2 = [r * 2, r * 2, r * 2]; p[u] = s * R * .9; d1[v] = R * 2; q[v] = s * R * .9; d2[u] = R * 1.6; b.box(x + p[0], y + p[1], z + p[2], ...d1, c, m, { c: 1 }); b.box(x + q[0], y + q[1], z + q[2], ...d2, c, m, { c: 1 }); } return b; } c = col(c); const N = lo ? Math.max(6, (o.seg || 18) >> 1) : o.seg || 18, K = lo ? 3 : o.k || 8, u = (ax + 1) % 3, v = (ax + 2) % 3, g = []; for (let i = 0; i < N; i++) { const a = i / N * 6.28318, row = []; for (let j = 0; j < K; j++) { const t = j / K * 6.28318, p = [0, 0, 0], q = [0, 0, 0], w = R + r * Math.cos(t); p[u] = w * Math.cos(a); p[v] = w * Math.sin(a); p[ax] = r * Math.sin(t); q[u] = Math.cos(t) * Math.cos(a); q[v] = Math.cos(t) * Math.sin(a); q[ax] = Math.sin(t); const P = rot(p, o.r), Q = rot(q, o.r); row.push(vert([P[0] + x, P[1] + y, P[2] + z], Q, c, m)); } g.push(row); } for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const i1 = (i + 1) % N, j1 = (j + 1) % K, A = g[i][j], B_ = g[i1][j], C = g[i1][j1], D = g[i][j1]; I.push(A, B_, C, A, C, D); } return b; },
       // capsule-like limb hanging down from the origin
       limb(x, y, z, r, len, c, m = 0, r2 = r * .8, o = {}) { if (!real) return b.box(x, y - len, z, r * 1.9, len, r * 1.9, c, m); b.cyl(x, y - len / 2, z, r2, len, 1, c, m, { r2: r, seg: 10 }); b.sph(x, y, z, r, r, r, c, m, { seg: 10 }); b.sph(x, y - len, z, r2, r2, r2, c, m, { seg: 10 }); return b; },
       // skin through rings [{z, y0,y1,w, k (roundness), wt (top width)}]
