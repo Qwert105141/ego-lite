@@ -5,18 +5,19 @@ const MAT = (() => {
     ['asphalt', 3, '瀝青路面'], ['concrete', 4, '清水混凝土'], ['slab', 4, '混凝土鋪面'], ['brickpave', 1.6, '紅磚鋪面'], ['tilepave', 2.4, '石材鋪面'], ['grass', 2.5, '草皮'], ['dry', 2.5, '乾草地'], ['dirt', 3, '泥土'],
     ['rubber', 1.5, 'PU 跑道'], ['court', 3, '壓克力球場'], ['turf', 1.5, '人工草皮'], ['crop', 2, '農作'], ['mosaic', 1, '小口磚外牆'], ['brickwall', 1.2, '二丁掛面磚'], ['stone', 2.4, '石材掛板'], ['plaster', 4, '粉刷牆面'],
     ['corrug', 1, '金屬浪板'], ['panel', 2, '烤漆鋼板'], ['membrane', 4, '屋頂防水層'], ['pv', 2, '太陽能板'], ['planks', 1.6, '木棧板'], ['wood', 1, '木地板'], ['terrazzo', 2.4, '磨石子地磚'], ['carpet', 1, '地毯'],
-    ['gym', 2, '球場木地板'], ['hedge', 1, '樹籬'], ['rock', 3, '岩石'], ['rubble', 2.5, '瓦礫'], ['louver', .8, '遮陽百葉'], ['ceiling', 2.4, '輕鋼架天花板'], ['bark', 1, '樹皮'], ['gravel', 2, '碎石'], ['wave', 8, '水面波紋'], ['plastic', 1, '塑膠座椅'], ['grasspave', 1.2, '植草磚']];
+    ['gym', 2, '球場木地板'], ['hedge', 1, '樹籬'], ['rock', 3, '岩石'], ['rubble', 2.5, '瓦礫'], ['louver', .8, '遮陽百葉'], ['ceiling', 2.4, '輕鋼架天花板'], ['bark', 1, '樹皮'], ['gravel', 2, '碎石'], ['wave', 8, '水面波紋'], ['plastic', 1, '塑膠座椅'], ['grasspave', 1.2, '植草磚'],
+    ['cloth', .055, '針織棉布'], ['denim', .05, '丹寧斜紋布'], ['leather', .16, '皮革'], ['skin', .06, '皮膚'], ['hair', .10, '頭髮'], ['brushed', .30, '髮絲紋裸鋼'], ['galv', .60, '鍍鋅鋼'], ['iron', .50, '烤漆鑄鐵（邊角掉漆）'], ['canvas', .07, '帆布尼龍'], ['tyre', .22, '輪胎橡膠'], ['lacquer', .25, '汽車烤漆'], ['rusty', .80, '生鏽烤漆鋼'], ['card', .40, '瓦楞紙'], ['ctn', 1.12, '貨櫃波浪鋼板']];
   const I = {}; L.forEach((l, i) => I[l[0]] = i);
   // block -> [material, roughness, metal, tint override]
   const M = {
     grass: ['grass', .95, 0, '#66753f'], drygrass: ['dry', .95, 0, '#8b7e60'], dirt: ['dirt', .95, 0, '#7a644c'], stone: ['rock', .9], asphalt: ['asphalt', .92, 0, '#56575a'], asphalt_w: ['asphalt', .92, 0, '#56575a'], asphalt_y: ['asphalt', .92, 0, '#56575a'], paver: ['brickpave', .86, 0, '#7c7571'], grasspave: ['grasspave', .95, 0, '#86866f'], kerb: ['concrete', .85, 0, '#a3a199'], concrete: ['concrete', .85, 0, '#99968e'], brickpave: ['brickpave', .82, 0, '#a8705d'], tilepave: ['tilepave', .7, 0, '#b8ae9a'], infield: ['dirt', .95],
     track_blue: ['rubber', .9], track_red: ['rubber', .9], court_blue: ['court', .8, 0, '#28568c'], court_green: ['court', .8, 0, '#577f62'], line_white: ['court', .7], turf_a: ['turf', .95, 0, '#466c42'], turf_b: ['turf', .95, 0, '#547c4d'], crop_a: ['crop', .95, 0, '#4b5c33'], crop_b: ['crop', .95, 0, '#586b3c'], crop_c: ['dry', .95, 0, '#8a7f5e'], mud: ['dirt', .8],
     brick_red: ['brickwall', .7], brick_pink: ['brickwall', .7], tan: ['mosaic', .55], tan_dk: ['mosaic', .55], stonebeige: ['stone', .6], cream: ['plaster', .8], granite: ['stone', .4], granite_dk: ['stone', .35], white: ['plaster', .7], wall_gray: ['mosaic', .5], wall_pink: ['mosaic', .55],
-    louver_green: ['louver', .45, .5], louver_gray: ['louver', .4, .6], steel_green: ['panel', .4, .4], steel_blue: ['panel', .4, .4], steel_red: ['panel', .35, .3], steel_dark: ['panel', .4, .5], steel_white: ['panel', .4, .3], roof_gray: ['membrane', .9], roof_pv: ['pv', .15, .2], roof_white: ['membrane', .8, 0, '#cfcfc9'], roof_metal: ['corrug', .4, .5], roof_green: ['corrug', .45, .4],
-    wood: ['planks', .7], marble: ['stone', .3], bronze: ['panel', .4, .7], gold: ['panel', .3, .9], rock: ['rock', .9], gate_brown: ['brickwall', .65], gate_band: ['stone', .5], town_white: ['mosaic', .5], town_gray: ['concrete', .8], town_brown: ['brickwall', .6], town_beige: ['mosaic', .55], roof_red: ['corrug', .55, .1], roof_tin: ['corrug', .45, .4],
-    seat_red: ['plastic', .5], seat_org: ['plastic', .5], seat_gray: ['plastic', .5], awning: ['corrug', .7], chrome: ['panel', .12, 1], rust: ['rubble', .9], windmill: ['panel', .5], container: ['corrug', .5, .3], solar_side: ['corrug', .4, .4], road_red: ['asphalt', .85, 0, '#8f3f37'], plank: ['planks', .75], hedge: ['hedge', .9, 0, '#56703c'],
-    floor_terrazzo: ['terrazzo', .22], floor_wood: ['wood', .4], floor_carpet: ['carpet', 1], floor_gym: ['gym', .2], wall_in: ['plaster', .85], wall_mint: ['plaster', .6, 0, '#a3c4ad'], wall_sand: ['plaster', .6, 0, '#d6c094'], wall_blue: ['plaster', .6, 0, '#adc3d2'], wall_tile: ['mosaic', .25, 0, '#e6eeee'], ceil_light: ['ceiling', .9], stair: ['terrazzo', .4], runway: ['asphalt', .85, 0, '#3f4246'], runway_w: ['asphalt', .85, 0, '#3f4246'], apron: ['slab', .85, 0, '#8f908b'], hangar: ['corrug', .45, .4], rubble: ['rubble', .95], water: ['wave', .08, 0, '#2f6f86'],
-    forest: ['dirt', .95, 0, '#46522f'], ghost: ['panel', .5, .4], roof_blue: ['corrug', .45, .3], roof_orange: ['corrug', .5, .1], quay: ['slab', .85, 0, '#a9a79f'], rock_dark: ['rock', .9, 0, '#6f6a62'], ballast: ['gravel', .95, 0, '#77716a'], deck_wood: ['planks', .75], town_pink: ['mosaic', .55], town_green: ['mosaic', .55], runway_w: ['asphalt', .85, 0, '#3f4246'] };
+    louver_green: ['louver', .45], louver_gray: ['louver', .40, 1], steel_green: ['panel', .4], steel_blue: ['panel', .4], steel_red: ['panel', .35], steel_dark: ['panel', .42], steel_white: ['panel', .4], roof_gray: ['membrane', .9], roof_pv: ['pv', .15], roof_white: ['membrane', .8, 0, '#cfcfc9'], roof_metal: ['corrug', .42, 1], roof_green: ['corrug', .45],
+    wood: ['planks', .7], marble: ['stone', .3], bronze: ['panel', .4, 1], gold: ['panel', .3, 1], rock: ['rock', .9], gate_brown: ['brickwall', .65], gate_band: ['stone', .5], town_white: ['mosaic', .5], town_gray: ['concrete', .8], town_brown: ['brickwall', .6], town_beige: ['mosaic', .55], roof_red: ['corrug', .55], roof_tin: ['corrug', .46, 1],
+    seat_red: ['plastic', .5], seat_org: ['plastic', .5], seat_gray: ['plastic', .5], awning: ['corrug', .7], chrome: ['panel', .12, 1], rust: ['rubble', .9], windmill: ['panel', .5], container: ['corrug', .5], solar_side: ['corrug', .4, 1], road_red: ['asphalt', .85, 0, '#8f3f37'], plank: ['planks', .75], hedge: ['hedge', .9, 0, '#56703c'],
+    floor_terrazzo: ['terrazzo', .22], floor_wood: ['wood', .4], floor_carpet: ['carpet', 1], floor_gym: ['gym', .2], wall_in: ['plaster', .85], wall_mint: ['plaster', .6, 0, '#a3c4ad'], wall_sand: ['plaster', .6, 0, '#d6c094'], wall_blue: ['plaster', .6, 0, '#adc3d2'], wall_tile: ['mosaic', .25, 0, '#e6eeee'], ceil_light: ['ceiling', .9], stair: ['terrazzo', .4], runway: ['asphalt', .85, 0, '#3f4246'], runway_w: ['asphalt', .85, 0, '#3f4246'], apron: ['slab', .85, 0, '#8f908b'], hangar: ['corrug', .45], rubble: ['rubble', .95], water: ['wave', .08, 0, '#2f6f86'],
+    forest: ['dirt', .95, 0, '#46522f'], ghost: ['panel', .5], roof_blue: ['corrug', .45], roof_orange: ['corrug', .5], quay: ['slab', .85, 0, '#a9a79f'], rock_dark: ['rock', .9, 0, '#6f6a62'], ballast: ['gravel', .95, 0, '#77716a'], deck_wood: ['planks', .75], town_pink: ['mosaic', .55], town_green: ['mosaic', .55], runway_w: ['asphalt', .85, 0, '#3f4246'] };
   const FS = `in vec2 q;layout(location=0) out vec4 A;layout(location=1) out vec4 N;uniform int kind;
 float h2(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float vn(vec2 p,float w){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -45,7 +46,7 @@ void mat(vec2 u){
   else if(kind==13){vec4 t=tl(u,vec2(5.,18.),.5);float j=smoothstep(.03,.13,t.z);cl=mix(vec3(.72,.72,.70)*.9,vec3(.80+.26*(t.w-.5)+.10*(n2-.5)),j);ht=.22+.42*j+.08*n3*j;ro=mix(.95,.55,j);}
   else if(kind==14){vec4 t=tl(u,vec2(2.,4.),0.);float j=smoothstep(.0,.010,t.z);vec3 v=vor(u,120.);cl=vec3(.78+.08*(t.w-.5)+.12*(n1-.5))+vec3(.10*(v.z-.5));cl*=mix(.45,1.,j);ht=.2+.45*j+.02*v.z;ro=.3+.15*v.z;}
   else if(kind==15){cl=vec3(.82+.08*(n1-.5)+.03*(n3-.5));ht=.5+.10*(n3-.5)+.06*(n2-.5);ro=.7;}
-  else if(kind==16){float r=sin(u.x*6.2832*8.)*.5+.5;cl=vec3(.78+.10*(r-.5)+.08*(n1-.5));ht=r;ro=.5+.2*n1;}
+  else if(kind==16){float r=smoothstep(.10,.80,sin(u.x*6.2832*8.)*.5+.5);cl=vec3(.70+.18*r+.08*(n1-.5));ht=r;ro=.5+.2*n1;}
   else if(kind==17){vec2 g=abs(fract(u*2.)-.5);float j=smoothstep(.498,.492,max(g.x,g.y));cl=vec3(.82+.05*(n1-.5))*mix(.6,1.,j);ht=.3+.3*j;ro=.4+.15*n1;}
   else if(kind==18){float s=smoothstep(.0,.006,abs(fract(u.x*4.)-.5)-.0);cl=vec3(.74+.30*(n1-.5)+.10*(n2-.5))*mix(.86,1.,s);float p=smoothstep(.62,.72,fb(u+.13,3.,5));cl*=1.-.22*p;ht=.5+.1*n2-.12*(1.-s);ro=.7-.3*p;}
   else if(kind==19){vec2 c=fract(u*vec2(12.,12.)),p=fract(u*vec2(2.,1.));float g=step(.035,min(min(c.x,1.-c.x),min(c.y,1.-c.y)));float fr=step(.018,min(min(p.x,1.-p.x),min(p.y,1.-p.y)*.5));cl=mix(vec3(1.3),mix(vec3(1.05),vec3(.72,.74,.80)*(1.+.2*n1),g),fr);float bb=step(.94,abs(fract(u.x*36.)-.5)*2.);cl+=bb*.12*g*fr;ht=.4+.3*(1.-fr);ro=mix(.6,.15,fr);}
@@ -62,11 +63,25 @@ void mat(vec2 u){
   else if(kind==31){vec3 v=vor(u,34.);float s=smoothstep(.55,.15,v.x);cl=vec3(.40+.6*v.z*s);ht=s*(.5+.5*v.z);ro=.85;}
   else if(kind==32){ht=fb(u,6.,5)*.7+fb(u+.31,18.,4)*.5;cl=vec3(ht);}
   else if(kind==34){vec2 c=fract(u*3.)-.5;c=abs(c);float h=smoothstep(.37,.33,max(c.x,c.y));float r=max(abs(fract(u.x*3.)-.5),abs(fract(u.y*3.)-.5));vec3 v=vor(u,60.);cl=mix(vec3(.92+.10*(n1-.5)+.06*(n3-.5)),mix(vec3(.42,.40,.28),vec3(.62,.80,.36),v.z*.7+.3*n2),h);cl*=mix(.7,1.,smoothstep(.5,.485,r));ht=mix(.62,.25+.4*v.z,h);ro=.85;}
+  else if(kind==35){vec2 g=u*vec2(28.,20.);float c=fract(g.x)-.5;float k=sin((g.y+abs(c)*1.1)*6.2832)*.5+.5;float e=smoothstep(.5,.30,abs(c));cl=vec3(.80+.10*(k-.5)*e+.10*(n1-.5)+.05*(n3-.5));ht=(.35+.65*k)*e;ro=.92;}
+  else if(kind==36){vec2 g=u*48.;float k=sin((g.x+g.y)*6.2832*.5)*.5+.5,t=vn(u*vec2(96.,24.),96.);cl=vec3(.62+.34*k*(.6+.8*t)+.16*(n1-.5));cl.b*=1.04;ht=k*.8+.2*t;ro=.88;}
+  else if(kind==37){vec3 v=vor(u,30.),w=vor(u+.3,64.);float s=smoothstep(.02,.20,v.y-v.x);cl=vec3(.80+.08*(n1-.5))*mix(.72,1.,s);ht=.2+.6*s-.12*w.x;ro=.42+.16*(1.-s);}
+  else if(kind==38){vec3 v=vor(u,60.);float s=smoothstep(.0,.16,v.y-v.x);cl=vec3(.82)+vec3(.05,-.01,-.02)*(n1-.5)*2.+vec3(.02*(n2-.5));cl*=mix(.94,1.,s);ht=.4+.3*s+.1*n3;ro=.48+.10*(1.-s);}
+  else if(kind==39){float r=vn(vec2(u.x*90.,u.y*5.),90.),s=vn(vec2(u.x*220.+n1*4.,u.y*9.),220.);cl=vec3(.55+.55*r*s+.12*(n1-.5));ht=r*.6+s*.4;ro=.36+.2*s;}
+  else if(kind==40){float r=vn(vec2(u.x*4.,u.y*260.),260.),s=vn(vec2(u.x*2.,u.y*90.+3.),90.);cl=vec3(.82+.08*(r-.5)+.05*(s-.5));ht=.5+.3*(r-.5);ro=.36+.35*r;}
+  else if(kind==41){vec3 v=vor(u,11.);cl=vec3(.74+.20*(v.z-.5)+.05*(n2-.5));cl*=1.-.25*smoothstep(.60,.78,fb(u+.4,5.,5));ht=.5+.04*v.z;ro=.40+.35*v.z;}
+  else if(kind==42){float c=.85*smoothstep(.745,.775,fb(u+.17,14.,5)+.06*(n3-.5));cl=mix(vec3(.80+.07*(n1-.5)+.05*(n3-.5)),vec3(.36,.24,.17)*(.8+.5*n2),c);ht=.5+.10*(n3-.5)-.35*c;ro=mix(.42+.12*n2,.95,c);}
+  else if(kind==43){vec2 g=u*26.;vec2 f=fract(g)-.5;float o=mod(floor(g.x)+floor(g.y),2.);float k=o>.5?1.-abs(f.x)*1.6:1.-abs(f.y)*1.6;cl=vec3(.74+.16*k+.10*(n1-.5));ht=k;ro=.70+.15*(1.-k);}
+  else if(kind==44){float r=smoothstep(.10,.16,abs(fract(u.x*4.)-.5))*smoothstep(.06,.12,abs(fract(u.y*7.+floor(u.x*4.)*.5)-.5));cl=vec3(.70+.18*r+.22*(n1-.5)+.06*(n3-.5));ht=.2+.55*r+.05*n3;ro=.86;}
+  else if(kind==45){cl=vec3(.835+.02*(n3-.5));ht=.5+.16*(fb(u+.2,20.,2)-.5);float d=smoothstep(.80,.86,vn(u*70.,70.))*smoothstep(.55,.7,n1);cl*=1.-.12*d;ro=.45+.5*d;}
+  else if(kind==46){float c=smoothstep(.60,.72,fb(u+.11,7.,6)),s=smoothstep(.48,.80,vn(vec2(u.x*26.,u.y*3.),26.))*smoothstep(.35,.6,n1);float r=max(c,s*.6);cl=mix(vec3(.80+.08*(n1-.5)),vec3(.52,.27,.14)*(.65+.8*n2),r);ht=.5-.2*c+.18*n3*r;ro=mix(.45,.96,r);}
+  else if(kind==47){float k=sin(u.x*6.2832*60.)*.5+.5;cl=vec3(.80+.05*(k-.5)+.10*(n1-.5)+.04*(n3-.5));ht=.5+.12*k;ro=.95;}
+  else if(kind==48){float f=abs(fract(u.x*4.)-.5)*2.,r=smoothstep(.22,.44,f)*(1.-smoothstep(.98,1.,f)*0.);cl=vec3(.62+.24*r+.10*(n1-.5)+.04*(n3-.5));float c=smoothstep(.735,.775,fb(u+.23,14.,5)),s=smoothstep(.72,.95,vn(vec2(u.x*34.,u.y*2.),34.))*smoothstep(.4,.65,n1);float q=max(c*.8,s*.28);cl=mix(cl,vec3(.42,.24,.14)*(.6+.8*n2)*(.7+.3*r),q);ht=r;ro=mix(.50,.95,q);}
   else {cl=vec3(.82+.04*(n1-.5));ht=.5+.05*n3;ro=.4;}
 }
 uniform float bump;
 void main(){float e=1./512.;mat(fract(q+vec2(e,0.)));float hx=ht;mat(fract(q+vec2(0.,e)));float hy=ht;mat(q);vec2 n=vec2(ht-hx,ht-hy)*bump;n/=sqrt(1.+dot(n,n));A=vec4(sqrt(clamp(cl*.8,0.,1.)),ht);N=vec4(n*.5+.5,ro,ht);}`;
-  const BUMP = [1.6, 2.5, 5, 7, 5, 7, 6, 8, 5, 1.2, 8, 9, 5, 7, 4, 1.6, 7, 3, 2, 4, 5, 2, .6, 5, .6, 10, 9, 12, 10, 2, 9, 9, 10, 1, 7];
+  const BUMP = [1.6, 2.5, 5, 7, 5, 7, 6, 8, 5, 1.2, 8, 9, 5, 7, 4, 1.6, 7, 3, 2, 4, 5, 2, .6, 5, .6, 10, 9, 12, 10, 2, 9, 9, 10, 1, 7, 3.2, 3, 5, 1.6, 4, 1.4, 1, 3, 6, 7, .5, 5, 1.6, 9];
   let texA, texN, lut, size;
   function bake(gl, prog, sz, aniso) {
     size = sz; const P = prog(`out vec2 q;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);q=p*.5+.5;gl_Position=vec4(p,0.,1.);}`, FS), mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(sz) + 1, gl.RGBA8, sz, sz, L.length); return t; };
@@ -86,5 +101,8 @@ void main(){float e=1./512.;mat(fract(q+vec2(e,0.)));float hx=ht;mat(fract(q+vec
     });
     return { px, tint };
   }
-  return { L, I, M, bake, table, get size() { return size; } };
+  // things that are not part of the block map: code in the model -> [texture, roughness, metal]. Metal is 1 only where metal lies bare
+  const X = []; const X_ = { 0: ['plastic', .58, 0, '霧面塑膠與漆面'], 1: ['lacquer', .24, 0, '汽車烤漆（透明漆層）'], 2: ['plastic', .05, 0, '玻璃'], 3: ['plastic', .5, 0, '燈罩與發光面'], 5: ['tyre', .92, 0, '橡膠輪胎'], 6: ['plaster', .8, 0, '遠方樓房外牆'], 16: ['cloth', .95, 0, '棉質上衣'], 17: ['denim', .90, 0, '牛仔布長褲'], 18: ['leather', .48, 0, '皮革'], 19: ['skin', .50, 0, '皮膚'], 20: ['hair', .44, 0, '頭髮'], 21: ['wood', .62, 0, '木頭'], 22: ['concrete', .88, 0, '水泥預鑄件'], 23: ['stone', .42, 0, '花崗石'], 24: ['galv', .46, 1, '鍍鋅鋼（裸露）'], 25: ['iron', .52, 0, '烤漆鑄鐵'], 26: ['canvas', .84, 0, '帆布、尼龍'], 27: ['card', .92, 0, '紙箱'], 28: ['plastic', .36, 0, '亮面塑膠'], 29: ['rusty', .62, 0, '生鏽的烤漆鋼'], 30: ['brushed', .30, 1, '髮絲紋裸鋼'], 31: ['hedge', .62, 0, '樹葉'], 32: ['brickwall', .80, 0, '磚'], 33: ['tilepave', .28, 0, '陶瓷'], 34: ['bark', .92, 0, '樹皮'], 35: ['gravel', .95, 0, '碎石與土'], 36: ['ctn', .50, 0, '貨櫃波浪鋼板（烤漆）'] };
+  for (let i = 0; i < 37; i++) { const m = X_[i] || X_[0]; X.push({ i, on: !!X_[i], n: m[3], t: m[0], ro: m[1], me: m[2] }); }
+  return { L, I, M, X, bake, table, get size() { return size; } };
 })();

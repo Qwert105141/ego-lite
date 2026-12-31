@@ -9,6 +9,8 @@ class MB {
   // four corners, counter-clockwise seen from outside
   quad(a, b, c, d) { this.room(4, 6); const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const k = this.nv; for (const p of [a, b, c, d]) this.v(p[0], p[1], p[2], nx, ny, nz); const x = this.x; let i = this.ni; x[i++] = k; x[i++] = k + 1; x[i++] = k + 2; x[i++] = k; x[i++] = k + 2; x[i++] = k + 3; this.ni = i; }
   tri(a, b, c) { this.quad(a, b, c, c); this.ni -= 3; }
+  // a flat printed panel: centre, size, the way it faces, its place on the sheet of lettering
+  decal(x, y, z, w, h, yaw, uv, m = 37) { this.room(4, 6); const rx = Math.cos(yaw), rz = -Math.sin(yaw), nx = Math.sin(yaw), nz = Math.cos(yaw), c = this.c, m0 = this.m, k = this.nv; this.m = m; for (const [i, j, u, v] of [[-1, -1, uv[0], uv[3]], [1, -1, uv[2], uv[3]], [1, 1, uv[2], uv[1]], [-1, 1, uv[0], uv[1]]]) { this.c = [u, v, 0]; this.v(x + rx * i * w / 2, y + j * h / 2, z + rz * i * w / 2, nx, 0, nz); } this.c = c; this.m = m0; for (const q of [0, 1, 2, 0, 2, 3]) this.x[this.ni++] = k + q; return this; }
   // a box on its base centre, turned so that its length runs along the heading a (north = 0, clockwise); sides: which faces, bits 1 front 2 back 4 right 8 left 16 top 32 bottom
   box(x, y, z, w, h, l, a = 0, sides = 31) {
     const S = Math.sin(a), C = Math.cos(a), p = (u, v, t) => [x + C * u + S * v, y + t, z + S * u - C * v], hw = w / 2, hl = l / 2, A = p(-hw, hl, 0), B = p(hw, hl, 0), D = p(hw, -hl, 0), F = p(-hw, -hl, 0), up = q => [q[0], y + h, q[2]], a_ = up(A), b_ = up(B), d_ = up(D), f_ = up(F);

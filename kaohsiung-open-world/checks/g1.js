@@ -1,5 +1,8 @@
-// how the road graph falls apart, and where two parts nearly touch
-const { open } = require('./t.js'); (async () => { const { b, p } = await open(process.argv[2], { vp: { width: 300, height: 200 } });
-  console.log(process.argv[2], await p.evaluate(() => { const N = SIM.graph.N, E_ = SIM.graph.E, c = new Int32Array(N.length).fill(-1); let n = 0; const sz = []; N.forEach((q, i) => { if (c[i] >= 0 || !q.o.length) return; const st = [i]; c[i] = n; let s = 0; while (st.length) { const u = st.pop(); s++; for (const [k, d] of N[u].o) { const v = d > 0 ? E_[k].b : E_[k].a; if (c[v] < 0) { c[v] = n; st.push(v); } } } sz.push(s); n++; });
-    const big = sz.map((s, i) => [s, i]).filter(a => a[0] >= 8).sort((a, b) => b[0] - a[0]), o = []; for (let a = 0; a < big.length; a++) for (let b = a + 1; b < big.length; b++) { let m = [1e9]; N.forEach((u, i) => { if (c[i] === big[a][1]) N.forEach((v, j) => { if (c[j] === big[b][1]) { const d = Math.hypot(u.x - v.x, u.z - v.z); if (d < m[0]) m = [d, u.x, u.z, v.x, v.z]; } }); }); if (m[0] < 60) o.push(`${big[a][0]}~${big[b][0]} ${m.map(Math.round)}`); }
-    return big.map(a => { const q = N.filter((_, i) => c[i] === a[1]); return `${a[0]}@${q[q.length >> 1].x | 0},${q[q.length >> 1].z | 0}`; }).join(' ') + '\n   ' + o.join(' | '); })); await b.close(); })();
+// light and weather sheet: one place, several weathers and times. node g1.js zone real|voxel "wx,tod;wx,tod" [w h] [js]
+const T=require('./t.js');(async()=>{const [z,st,list,W,H,js]=process.argv.slice(2);const {b,p,err,sec}=await T.open(z,{real:st==='real',wait:100000,vp:{width:+W||640,height:+H||400}});console.log('sec',sec,err.slice(0,3).join('\n').slice(0,1500));
+await p.evaluate(()=>document.getElementById('go').click()).catch(e=>console.log(e.message));
+let t=Date.now();while(Date.now()-t<40000){await p.waitForTimeout(500);const r=await p.evaluate(()=>({f:E.focus,g:GAME.going,pl:GAME.playing}));if(r.pl&&!r.f&&!r.g)break;}
+await p.waitForTimeout(2500);if(js)await p.evaluate(js).catch(e=>console.log('JS',e.message));let i=0;
+for(const q of list.split(';')){const [w,d,e]=q.split(',');await p.evaluate(([w,d,e])=>{E.setWx(w,1);E.setEnv(+d,1);if(e)eval(e)},[w,d,e]).catch(e=>console.log('E',e.message));await p.waitForTimeout(3500);await p.screenshot({path:`shot/g1-${i++}.png`}).catch(e=>console.log(e.message.slice(0,200)));}
+console.log(await p.evaluate(()=>JSON.stringify({l:FX.lights.n,sh:FX.lights.sh.length,hdr:FX.hdr,gl:E.gl.getError(),lvl:E.level(),lamps:E.lampAll.length/4,tris:E.stats.tris})).catch(e=>e.message));
+console.log([...new Set(err)].slice(0,6).join('\n').slice(0,3000));await b.close()})()
