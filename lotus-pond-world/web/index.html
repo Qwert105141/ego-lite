@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>蓮池潭開放世界</title>
+<meta name="claude:search" content="高雄市左營區蓮池潭 GTA 風格 3D 開放世界：龍虎塔、春秋閣、五里亭、玄天上帝像、孔廟，可切換布景、材質、雨後、開燈、空氣、調色六個階段">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@900&display=swap">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="蓮池潭 3D 場景"></canvas>
+<div id="hud" aria-hidden="true">
+  <div id="tr"><div id="stars"></div><div id="money"></div><div id="clock"></div></div>
+  <div id="radar"><canvas id="map"></canvas><div id="bars"><i id="hp"></i><i id="st"></i></div></div>
+  <div id="zone"><b id="zn"></b><span id="sn"></span></div>
+  <div id="speed"></div>
+  <div id="sub"></div>
+  <div id="help"></div>
+  <div id="tag"></div>
+</div>
+<div id="split" hidden><span>調色前</span><span>調色後</span></div>
+<div id="big" hidden><h2></h2><p></p></div>
+<section id="menu" hidden aria-label="導演選單"><header><svg viewBox="0 0 432 96" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g id="sil"></g></svg><h1>導演選單</h1></header><div id="crumb"><span></span><span></span></div><div id="items" role="listbox" tabindex="-1"></div><footer id="desc"></footer></section>
+<nav id="dock"><button data-a="menu" aria-label="導演選單">選單</button><button data-a="shot" aria-label="切換鏡頭">鏡頭</button><button data-a="ab" aria-label="調色前後">調色</button></nav>
+<div id="touch" hidden><div id="stick"><i></i></div><button data-k="run">跑</button><button data-k="jump">跳</button><button data-k="car">車</button></div>
+<div id="load"><div id="lt"><p>高雄・左營</p><h1>蓮池潭</h1><div id="lb"><i></i></div><p id="lm">載入中</p><button id="go" hidden>開始遊走</button><p id="le" hidden></p></div></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

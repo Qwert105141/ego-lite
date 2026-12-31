@@ -1,0 +1,4 @@
+<!doctype html><body style="margin:0"><script type="module">
+import * as T from '../web/three.module.min.js';import{makeLibrary,swatches,LIB}from'../web/texgen.js';
+const R=new T.WebGLRenderer({antialias:false});let t=performance.now();const L=makeLibrary(R,512);while(L.step());const s=swatches(R,L,150);console.log('ms',performance.now()-t,'glerr',R.getContext().getError());document.body.append(s.canvas);window.done=1;
+</script>

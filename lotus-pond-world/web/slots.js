@@ -1,0 +1,40 @@
+// Every named surface in the scene. A vertex carries only a slot number; what that slot is made of lives in one small table texture,
+// so the material menu can swap any surface live without rebuilding geometry.
+import * as T from './three.module.min.js';
+import { LIB, LI } from './texgen.js';
+const NEU = new Set('lacquer rooftile tile mosaic stucco corr paint rubber plastic denim cotton nylon canvas leather skin hair scale plaster glass shutter roadpaint foliage facadeA facadeB plaster'.split(' '));
+export const neutral = m => NEU.has(m);
+// kind: 0 plain 1 sign atlas 2 leaf 3 glass 4 window wall 5 eye 6 car paint 7 cloth 8 skin 9 lamp lens
+// id: [label, group, material, tint, options]
+const S = {
+  road: ['巷道路面', '地面', 'asphalt2', '#ffffff', { por: 1 }], walk: ['人行道', '地面', 'brickp', '#ffffff', { por: 1 }], prom: ['環潭步道', '地面', 'paver', '#ffffff', { por: 1 }], coping: ['潭岸壓條石', '地面', 'granite', '#ffffff', { por: .7 }],
+  plaza: ['廟埕廣場', '地面', 'granite', '#f4ece2', { por: .7 }], grass: ['草皮', '地面', 'grass', '#ffffff', { por: .5 }], yard: ['空地鋪面', '地面', 'concrete', '#e6e2da', { por: 1 }], deck: ['九曲橋與水上平台', '地面', 'brickp', '#ffe9dc', { por: .9 }],
+  hill: ['龜山坡地', '地面', 'soil', '#b9c49a', { por: .8 }], mark: ['白色標線', '地面', 'roadpaint', '#dedbd2', { por: .2 }], markY: ['黃色標線', '地面', 'roadpaint', '#e0a32a', { por: .2 }], curb: ['路緣石', '地面', 'concrete', '#d8d4cc', { por: 1 }],
+  wallA: ['街屋牆（鐵窗面磚）', '街屋', 'facadeA', '#ffffff', { kind: 4, it: 1, g: 1, e: 1 }], wallB: ['街屋牆（刷漆）', '街屋', 'facadeB', '#ffffff', { kind: 4, it: 1, g: 1, e: 1 }], wallC: ['大樓帷幕牆', '街屋', 'facadeC', '#ffffff', { kind: 4, it: 1, g: 1, e: 1 }], wallD: ['校舍走廊', '街屋', 'facadeD', '#ffffff', { kind: 4, it: 1, g: 1, e: .7 }],
+  side: ['街屋側牆', '街屋', 'stucco', '#ffffff', { it: 1, por: .8 }], shop: ['店面', '街屋', 'shop', '#ffffff', { kind: 4, g: 1, e: 1.5 }], shutter: ['鐵捲門', '街屋', 'shutter', '#ffffff', { it: 1 }], roofc: ['屋頂水泥面', '街屋', 'concrete', '#cfcac0', { por: 1 }], shed: ['頂樓鐵皮加蓋', '街屋', 'corr', '#ffffff', { it: 1 }],
+  tank: ['不鏽鋼水塔', '街屋', 'steel', '#ffffff'], ac: ['冷氣室外機', '街屋', 'plastic', '#d8d6cf'], awn: ['遮雨棚', '街屋', 'corr', '#ffffff', { it: 1 }],
+  ptWall: ['龍虎塔牆', '地標', 'plaster', '#e9b64a'], ptCol: ['龍虎塔柱', '地標', 'lacquer', '#b3261c'], ptRoof: ['龍虎塔瓦', '地標', 'rooftile', '#e08a24', { nrm: 1.1 }], ptRail: ['塔樓欄杆', '地標', 'lacquer', '#c8372a'],
+  pane: ['塔樓花窗', '地標', 'glass', '#ffb45c', { kind: 9, g: 1, e: 1.15 }], spWall: ['春秋閣牆', '地標', 'plaster', '#e8c25a'], spRoof: ['春秋閣瓦', '地標', 'rooftile', '#2f8a5a', { nrm: 1.1 }], wlRoof: ['五里亭瓦', '地標', 'rooftile', '#e3a53a', { nrm: 1.1 }],
+  tmRoof: ['廟宇琉璃瓦', '地標', 'rooftile', '#cf6a2a', { nrm: 1.1 }], tmWall: ['廟宇牆身', '地標', 'redbrick', '#ffffff', { por: .8 }], tmCol: ['廟宇石柱', '地標', 'granite', '#dcd8d0'], ridge: ['剪黏屋脊', '地標', 'plaster', '#ffffff'], beam: ['彩繪樑枋', '地標', 'lacquer', '#1f5f8c'],
+  cfRoof: ['孔廟黃瓦', '地標', 'rooftile', '#e6a93a', { nrm: 1.1 }], cfWall: ['孔廟紅牆', '地標', 'stucco', '#b4553f', { por: .7 }], base: ['石砌台基', '地標', 'granite', '#e9e5dc', { por: .6 }], balus: ['石欄杆', '地標', 'marble', '#ffffff'], gate: ['舊城城牆', '地標', 'coral', '#ffffff', { por: 1 }], brick: ['城樓紅磚', '地標', 'redbrick', '#ffffff', { por: 1 }],
+  dragonBody: ['龍身鱗片', '神像', 'scale', '#3f9a78'], mane: ['龍鬃', '神像', 'plaster', '#c8432c'], plaster: ['猛虎彩繪', '神像', 'plaster', '#ffffff'], stWhite: ['觀音白袍', '神像', 'marble', '#fbf7ee'], stRobe: ['玄天上帝袍服', '神像', 'plaster', '#ffffff'], stSkin: ['神像面容', '神像', 'plaster', '#e2a37c'], stHair: ['神像髮鬚', '神像', 'plaster', '#23201f'], gold: ['貼金', '神像', 'gold', '#ffffff'], stone: ['石獅', '神像', 'granite', '#cfcbc2', { por: .7 }], redwood: ['神座', '神像', 'lacquer', '#8f1d18'],
+  rail: ['潭岸欄杆', '設施', 'steel', '#ffffff'], lampP: ['路燈桿', '設施', 'paint', '#3b444b', { cc: .4 }], lampH: ['路燈燈罩', '設施', 'glass', '#fff6e2', { kind: 9, g: 0, e: 9 }], bolL: ['步道矮燈', '設施', 'glass', '#fff0d2', { kind: 9, g: 6, e: 5 }], benchW: ['座椅木條', '設施', 'wood', '#e9d9c2', { por: .7 }], benchI: ['座椅鑄鐵腳', '設施', 'iron', '#8d8d8d'],
+  bin: ['垃圾桶', '設施', 'plastic', '#3c7a55'], pole: ['電線桿', '設施', 'concrete', '#c9c5bc', { por: 1 }], wire: ['電纜', '設施', 'rubber', '#26272a'], ebox: ['變電箱', '設施', 'paint', '#5d8f77', { cc: .3 }], hydr: ['消防栓', '設施', 'paint', '#c12a20', { cc: .5 }], sign: ['招牌與路牌', '設施', 'plastic', '#ffffff', { kind: 1, g: 2, e: 1.7 }], signT: ['交通標誌', '設施', 'alu', '#ffffff', { kind: 1, g: 2, e: 0, met: 0 }], signB: ['招牌鐵架', '設施', 'alu', '#ffffff'],
+  planter: ['花台', '設施', 'pebble', '#ffffff', { por: .8 }], manh: ['人孔蓋與溝蓋', '設施', 'iron', '#ffffff'], bike: ['公共自行車', '設施', 'paint', '#f0b429', { cc: .5 }], tent: ['攤車帆布', '設施', 'canvas', '#ffffff', { it: 1, kind: 7, por: .4 }], cart: ['攤車車體', '設施', 'steel', '#ffffff'], lant: ['紅燈籠', '設施', 'canvas', '#d6281c', { kind: 9, g: 4, e: 3.2 }], sigB: ['號誌燈箱', '設施', 'plastic', '#2a2d2f'], sigR: ['號誌紅燈', '設施', 'glass', '#ff2a1a', { kind: 9, g: 7, e: 7 }], sigY: ['號誌黃燈', '設施', 'glass', '#ffa81a', { kind: 9, g: 7, e: 7 }], sigG: ['號誌綠燈', '設施', 'glass', '#25ff9a', { kind: 9, g: 7, e: 7 }],
+  bark: ['樹皮', '植栽', 'bark', '#ffffff', { por: .7 }], palmT: ['椰子樹幹', '植栽', 'bark', '#d9d2c4', { por: .7 }], leaf: ['樹葉', '植栽', 'foliage', '#ffffff', { kind: 2, it: 1 }], blade: ['草葉', '植栽', 'foliage', '#6f9440', { kind: 2 }], pad: ['荷葉', '植栽', 'foliage', '#5c9a5a'], petal: ['荷花', '植栽', 'foliage', '#f29ab8'],
+  paint: ['車身烤漆', '車輛', 'paint', '#ffffff', { kind: 6, it: 1, cc: 1 }], glass: ['車窗玻璃', '車輛', 'glass', '#1c2326', { kind: 3 }], black: ['車身膠條與下巴', '車輛', 'plastic', '#17181a'], chrome: ['電鍍飾條', '車輛', 'steel', '#ffffff', { rm: .35 }], headlamp: ['頭燈', '車輛', 'glass', '#fffaf0', { kind: 9, g: 3, e: 14 }], taillamp: ['尾燈', '車輛', 'glass', '#d81a12', { kind: 9, g: 3, e: 4 }], plate: ['車牌', '車輛', 'plastic', '#f2f2ee'], tire: ['輪胎', '車輛', 'rubber', '#1b1b1c', { por: .4 }], rim: ['鋁圈', '車輛', 'alu', '#ffffff'], seat: ['座墊', '車輛', 'leather', '#2b2827'], led: ['公車路線燈', '車輛', 'glass', '#ff8a1e', { kind: 9, g: 3, e: 5 }],
+  skin: ['皮膚', '主角', 'skin', '#dca583', { kind: 8 }], eye: ['眼睛', '主角', 'glass', '#ffffff', { kind: 5 }], hair: ['頭髮', '主角', 'hair', '#33251f'], jacket: ['外套', '主角', 'nylon', '#c4553a', { kind: 7, por: .3 }], tee: ['內搭上衣', '主角', 'cotton', '#e9e6df', { kind: 7, por: .5 }], jeans: ['長褲', '主角', 'denim', '#6f8fc0', { kind: 7, por: .6 }], shoe: ['球鞋鞋面', '主角', 'leather', '#eceae4'], sole: ['球鞋鞋底', '主角', 'rubber', '#e4e0d6'], bag: ['側背包', '主角', 'leather', '#6b4a30'], strap: ['背帶', '主角', 'canvas', '#2f2b28', { kind: 7 }],
+  npcTop: ['路人上衣', '路人', 'cotton', '#ffffff', { kind: 7, it: 1, por: .5 }], npcBot: ['路人褲子', '路人', 'denim', '#ffffff', { kind: 7, it: 2, por: .6 }], npcHat: ['斗笠與遮陽帽', '路人', 'canvas', '#d8c48e', { kind: 7 }],
+  far: ['遠山', '遠景', 'foliage', '#6f8a55', { nrm: .4 }], farT: ['遠方大樓', '遠景', 'facadeC', '#ffffff', { kind: 4, it: 1, g: 1, e: 1 }]
+};
+export const SLOTS = Object.keys(S), SI = Object.fromEntries(SLOTS.map((k, i) => [k, i])), SINFO = S, GROUPS = [...new Set(SLOTS.map(k => S[k][1]))];
+if (SLOTS.length > 128) throw new Error('too many slots');
+const lin = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); };
+export const state = Object.fromEntries(SLOTS.map(k => { const [, , m, t] = S[k]; return [k, { m, t, r: 1, n: 1, s: 1 }]; }));
+export const defaults = JSON.parse(JSON.stringify(state));
+const data = new Float32Array(4 * 128 * 4); export const tSlot = new T.DataTexture(data, 4, 128, T.RGBAFormat, T.FloatType);
+export function sync(k) {
+  const i = SI[k], o = S[k][4] || {}, st = state[k], l = LIB[LI[st.m]], c = lin(st.t), n = neutral(st.m) ? 1 / .6 : 1, same = st.m === S[k][2];
+  data.set([LI[st.m], 1 / (l[2] * st.s), (o.nrm || 1) * st.n, (same ? o.rm || 1 : 1) * st.r, c[0] * n, c[1] * n, c[2] * n, same && o.met !== undefined ? o.met : l[3], o.por || 0, o.g || 0, o.e || 0, o.kind || 0, o.cc || 0, st.m === 'cotton' || st.m === 'denim' || st.m === 'canvas' ? .6 : st.m === 'nylon' ? .25 : 0, o.it || 0, 0], i * 16); tSlot.needsUpdate = true;
+}
+export const syncAll = () => SLOTS.forEach(sync); syncAll();

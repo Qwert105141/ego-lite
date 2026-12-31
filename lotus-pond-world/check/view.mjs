@@ -1,0 +1,2 @@
+// node view.mjs page.html jobs.json outdir [w h] — several views in one page load
+import fs from 'node:fs';import{serve,open}from'./shot.mjs';const[,,pg,jobs,out,w,h]=process.argv;const J=JSON.parse(fs.readFileSync(jobs));const{s,url}=await serve(),{b,p}=await open(+w||960,+h||540);await p.goto(url+pg);await p.waitForFunction('window.done',null,{timeout:200000});for(const[n,j]of Object.entries(J)){await p.evaluate(j=>new Promise(r=>requestAnimationFrame(()=>{shot(j);requestAnimationFrame(r)})),j);await p.screenshot({path:`${out}/${n}.png`});}await b.close();s.close();
