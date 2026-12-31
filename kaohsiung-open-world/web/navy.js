@@ -150,7 +150,7 @@ const NAVY = (() => {
   const openAim = () => (sat().orb ? choose({ t: 'orb' }) : 0);
 
   // everything that stands on show in the base is the real thing: get in and drive or fly it
-  function park() { init(); if (parked || !E.landed(ZONE.T.z8.x + 1000, ZONE.T.z8.z + 960, 420)) return; parked = 1; const by = {}; for (const k in DATA.V) by[DATA.V[k].n] ??= k; for (const [k, x, y, z, a] of APP.meta.port.models) { if (k.startsWith('v:')) { const t = by[k.slice(2)]; if (!t) continue; const c = SIM.mkCar(t, x, z, a, { gy: y }); c.keep = 1; c.show = 1; } else if (k.startsWith('a:')) { const i = DATA.AIR.findIndex(q => q.n === k.slice(2)); if (i < 0) continue; const c = SIM.mkAir(i, x, z, a); c.y = y; c.home = [x, z, a, y]; c.keep = 1; } } }
+  function park() { init(); if (parked || !E.landed(ZONE.T.z8.x + 1000, ZONE.T.z8.z + 960, 420)) return; parked = 1; const by = {}; for (const k in DATA.V) by[DATA.V[k].n] ??= k; for (const [k, x, y, z, a] of APP.meta.port.models) if (/^[va]:/.test(k)) SIM.queue(() => { if (k.startsWith('v:')) { const t = by[k.slice(2)]; if (!t) return; const c = SIM.mkCar(t, x, z, a, { gy: y }); c.keep = 1; c.show = 1; } else if (k.startsWith('a:')) { const i = DATA.AIR.findIndex(q => q.n === k.slice(2)); if (i < 0) return; const c = SIM.mkAir(i, x, z, a); c.y = y; c.home = [x, z, a, y]; c.keep = 1; } }); }
 
   // ---------- modes
   const left = () => SIM.bots.filter(b => b.mi_).length;

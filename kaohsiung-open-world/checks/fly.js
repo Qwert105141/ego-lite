@@ -1,6 +1,6 @@
 // flight over the whole port in one go: JS time of every frame, and whether the ground below was there
 const T=require('./t.js');(async()=>{const real=process.argv[2]==='real',V=+process.argv[3]||200,rev=process.argv[4]==='rev';const {b,p,err,sec}=await T.open('z7',{real,wait:70000,vp:{width:640,height:360}});console.log('ready',sec);
-await p.evaluate(()=>document.getElementById('go').click());await p.waitForTimeout(2500);
+await p.evaluate(()=>{GAME.opt.q='x';Object.assign(E.Q,{scale:.5,ms:0,rs:.3,vs:.2});document.getElementById('go').click()});await p.waitForTimeout(2500);
 await p.evaluate(({V,rev})=>{window.__hold=1;const P=GAME.P;let path=[[2900,1900],[4200,3000],[5600,3600],[5600,5600],[7200,7600],[8600,9600],[8800,11200],[7600,12800],[8600,13900]];if(rev)path.reverse();
  const L=[];let l=0;for(let i=1;i<path.length;i++)l+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);const at=s=>{for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);if(s<=d||i===path.length-1){const k=Math.min(1,s/d);return[path[i-1][0]+(path[i][0]-path[i-1][0])*k,path[i-1][1]+(path[i][1]-path[i-1][1])*k,Math.atan2(path[i][0]-path[i-1][0],-(path[i][1]-path[i-1][1]))];}s-=d;}};
  GAME.go(path[0],()=>{GAME.tele(path[0][0],path[0][1],at(1)[2],120);GAME.flyMode(true);});

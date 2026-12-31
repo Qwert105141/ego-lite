@@ -81,7 +81,7 @@ const GLS = (() => {
     if(night>.6&&d.y>0.&&ovc<.5){vec3 g=floor(d*160.);float st=step(.9965,h2(g.xy+g.z*17.));c+=st*(night-.5)*1.5*smoothstep(0.,.25,d.y);}
     if(d.y>.02&&cam.y<185.){vec2 p=cam.xz+d.xz/d.y*(190.-cam.y)+vec2(time*1.6,0.);float l=length(d.xz/d.y)*(190.-cam.y);vec2 g=floor(p/14.);float k=n2(g*.16)*.65+n2(g*.43+9.)*.35;float a=step(.60-ovc*.28,k)*(1.-smoothstep(900.,2600.,l));vec3 cc=mix(vec3(1.),hor,.25+ovc*.5)*(1.-night*.78);c=mix(c,cc,a*.82);}
     float rg=rdg(d);if(d.y>=0.&&d.y<rg)c=mix(mix(vec3(.24,.38,.25),vec3(.30,.44,.30),step(.5,fract(d.y*60.)))*(sunc*.8+amb),mix(hor,zen,.06),.62);
-    if(d.y<0.){float y=max(cam.y-5.84,.3),l=y/max(-d.y,.0005);float f=1.-exp(-pow(l/2900.,1.7));vec2 p=cam.xz+d.xz/max(-d.y,.0005)*y;float k=n2(floor(p/40.)*.7);vec3 sea=mix(vec3(.17,.40,.50),vec3(.20,.45,.54),n2(floor(p/6.)))*(sunc*.75+amb);float fr=.10+.80*pow(1.+d.y,4.);sea=mix(sea*.85,skyc(vec3(d.x,-d.y,d.z)),fr);vec3 ln=mix(vec3(.20,.36,.17),vec3(.27,.42,.20),k)*(sunc+amb);c=mix(mix(sea,ln,ld(p)),mix(hor,zen,.06),f);}
+    if(d.y<0.){float y=max(cam.y-5.84,.3),l=y/max(-d.y,.0005);float f=1.-exp(-pow(l/2900.,1.7));vec2 p=cam.xz+d.xz/max(-d.y,.0005)*y;float k=n2(floor(p/40.)*.7);vec3 sea=mix(vec3(.17,.40,.50),vec3(.20,.45,.54),n2(floor(p/6.)))*(sunc*.75+amb);float fr=.10+.80*pow(1.+d.y,4.);sea=mix(sea*.85,skyc(vec3(d.x,-d.y,d.z)),fr);vec3 ln=mix(vec3(.20,.36,.17),vec3(.27,.42,.20),k)*(sunc+amb);c=mix(mix(sea,ln,ld(p)),mix(hor,zen,.06),f);c=mix(vec3(.36,.35,.33)*(sunc*.6+amb),c,smoothstep(70.,260.,l));}
     if(d.y>=0.)c=mix(c,mix(hor,zen,.06),mst*exp(-d.y*mix(5.,1.6,mst)));o=vec4(c,1.);}`;
 
   // ================= realistic style =================
@@ -175,11 +175,11 @@ const GLS = (() => {
       if(A==spc.x&&!ind){float ed=(texture(sdf,p/gs).r-.50196)*5.3125;float du=smoothstep(1.1,.10,ed)*(.30+.70*n2(p*2.1));alb=mix(alb,vec3(.165,.150,.125),du*.42);
         alb*=.90+.13*fb(p*.052+17.)+.10*n2(p*.9+3.);
         vec2 g=floor(p/29.),q=p-(g+.5)*29.-(vec2(h2(g),h2(g+3.7))-.5)*20.;float r=length(q);if(ed>1.05&&r<.6&&h2(g+9.)>.35){float mh=smoothstep(.345,.33,r),rg=smoothstep(.43,.42,r)*(1.-mh);float pn=step(.42,fract((q.x+q.y)*8.))*step(.42,fract((q.x-q.y)*8.));alb=mix(alb,vec3(.075,.073,.070)*(.75+.7*pn),mh);alb=mix(alb,vec3(.20,.195,.185),rg);ro=mix(ro,.5,mh);tn*=1.-max(mh,rg);}
-        {float tk=exp(-pow((ed-1.05)/.26,2.))+exp(-pow((ed-2.45)/.30,2.));tk*=.55+.45*n2(p*vec2(.23,.19)+5.);alb*=1.-.15*tk;ro=mix(ro,ro*.80,tk);tn*=1.-.45*tk;} // polished by tyres
+        {float tk=exp(-pow((ed-1.05)/.26,2.))+exp(-pow((ed-2.15)/.20,2.));tk*=.55+.45*n2(p*vec2(.23,.19)+5.);alb*=1.-.15*tk;ro=mix(ro,ro*.80,tk);tn*=1.-.45*tk;} // polished by tyres
         {vec2 c=floor(p/13.),q=p-(c+.5)*13.;float r=h2(c+41.);if(r>.62&&ed>.6){float an=floor(h2(c+7.)*4.)*.7854;q=mat2(cos(an),-sin(an),sin(an),cos(an))*q;vec2 hs=vec2(.7+1.6*h2(c+3.),.45+.7*h2(c+5.));vec2 e=abs(q-(vec2(h2(c+1.),h2(c+2.))-.5)*5.)-hs;float d=max(e.x,e.y);float in_=smoothstep(.02,-.02,d);alb=mix(alb,alb*(.66+.22*r),in_);alb*=1.-.45*smoothstep(.05,.0,abs(d));}} // trenches filled again
         {vec2 c=floor(p/7.),q=p-(c+.25+.5*vec2(h2(c+11.),h2(c+12.)))*7.;float r=length(q*vec2(1.,1.3))+.25*(n2(p*4.)-.5);float o_=smoothstep(.36,.10,r)*step(.72,h2(c+13.));alb*=1.-.55*o_;ro=mix(ro,.34,o_*.8);}} // oil under parked engines
-      if(!ind&&hd(A)){float l1=abs(n2(p*.21+vec2(n2(p*.07)*3.,0.)+60.)-.5),l2=abs(n2(p*.17+vec2(0.,n2(p*.05)*4.)+90.)-.5);float sk=(smoothstep(.016,.004,l1)+smoothstep(.013,.003,l2))*smoothstep(.45,.75,n2(p*.045+20.))*(.35+.65*n2(p*vec2(9.,9.)));alb*=1.-.34*min(sk,1.);float st=smoothstep(.62,.80,fb(p*.33+44.));alb*=1.-.20*st;ro=mix(ro,ro*.86,st);} // rubber of turning forklifts and lorries, old stains
-      if(!ind){float m1=fb(p*.045),m2=fb(p*.31+3.);alb*=.72+.50*m1+.12*m2;if(A==spc.y)alb*=mix(vec3(1.),vec3(1.12,1.0,.74),smoothstep(.45,.75,m1)*.8);}
+      if(!ind&&hd(A)){float l1=abs(n2(p*.21+vec2(n2(p*.07)*3.,0.)+60.)-.5),l2=abs(n2(p*.17+vec2(0.,n2(p*.05)*4.)+90.)-.5);float sk=(smoothstep(.016,.004,l1)+smoothstep(.013,.003,l2))*smoothstep(.45,.75,n2(p*.045+20.))*(.35+.65*n2(p*vec2(9.,9.)));alb*=1.-.34*min(sk,1.);float st=smoothstep(.52,.95,fb(p*.33+44.));alb*=1.-.13*st;ro=mix(ro,ro*.86,st);} // rubber of turning forklifts and lorries, old stains
+      if(!ind){float m1=fb(p*.045),m2=fb(p*.31+3.);alb*=.86+.20*m1+.12*m2;if(A==spc.y)alb*=mix(vec3(1.),vec3(1.12,1.0,.74),smoothstep(.45,.75,m1)*.8);}
       alb=mix(alb,mc*1.02,far);
     }else alb=mc;
     tn*=1.-smoothstep(25.,90.,ds);vec3 nn=normalize(n+vec3(tn.x,0.,tn.y));vec3 c;
@@ -198,7 +198,8 @@ const GLS = (() => {
     if(night>.6&&d.y>0.&&ovc<.5){vec3 g=floor(d*260.);float k=h2(g.xy+g.z*17.);float st=smoothstep(.9982,1.,k);c+=st*vec3(.8,.85,1.)*(night-.5)*.9*smoothstep(0.,.2,d.y);}
     if(d.y>.015){vec2 p=(cam.xz*.3+d.xz/(d.y+.06)*900.+vec2(time*4.,time*1.5))/1500.;float den=cd(p);float cov=mix(.50,.18,ovc);float a=smoothstep(cov,cov+.26,den);if(a>0.){vec2 sd=normalize(sund.xz)*.055;float d2=cd(p+sd);float lt=clamp(exp(-max(d2-cov,0.)*4.2)+.10,0.,1.);float ed=1.-a;vec3 cc=amb*(.72+.2*ed)*(1.-ovc*.35)+sunc*lt*.34*(1.-ovc*.92);cc+=sunc*pow(max(s,0.),18.)*ed*.5*(1.-ovc);a*=smoothstep(.015,.16,d.y)*mix(.93,.98,ovc);c=mix(c,cc,a);}}
     float rg=rdg(d);if(d.y>=0.&&d.y<rg)c=mix(vec3(.030,.060,.026)*(sunc*.7+amb),c,.62);
-    if(d.y<0.){float y=max(cam.y-5.8,.3),l=y/max(-d.y,.0005);vec2 p=cam.xz+d.xz/max(-d.y,.0005)*y;float k=fb(p/160.);vec3 g=mix(vec3(.030,.058,.022),vec3(.060,.090,.030),smoothstep(.35,.65,k))*(sunc*.7+amb*.9);float fr=.025+.975*pow(1.+max(d.y,-1.),5.);vec3 sea=vec3(.023,.057,.056)*(amb+sunc*.5)*1.5*(1.-fr)+skyR(vec3(d.x,-d.y,d.z))*fr;c=fogR(mix(sea,g,ld(p)),d*l,l);}
+    if(d.y<0.){float y=max(cam.y-5.8,.3),l=y/max(-d.y,.0005);vec2 p=cam.xz+d.xz/max(-d.y,.0005)*y;float k=fb(p/160.);vec3 g=mix(vec3(.030,.058,.022),vec3(.060,.090,.030),smoothstep(.35,.65,k))*(sunc*.7+amb*.9);float fr=.025+.975*pow(1.+max(d.y,-1.),5.);vec3 sea=vec3(.023,.057,.056)*(amb+sunc*.5)*1.5*(1.-fr)+skyR(vec3(d.x,-d.y,d.z))*fr;c=fogR(mix(sea,g,ld(p)),d*l,l);c=mix(vec3(.10,.098,.092)*(sunc*.7+amb),c,smoothstep(70.,260.,l));} // near by, only the hairline seams of the ground let this through: they must not glitter
+   
     if(d.y>=0.)c=mix(c,mix(hor,zen,.10)+sunc*pow(max(s,0.),6.)*.10*(1.-ovc),mst*exp(-d.y*mix(5.,1.6,mst)));o=vec4(outc(c),1.);}`;
   // painted lines on the ground, shop signs and lettering
   const LN_VS = `layout(location=0) in vec4 a;uniform mat4 vp;uniform vec3 cam,org;out vec3 wp;flat out float col;void main(){col=a.w;wp=a.xyz+(org-cam);vec3 p=wp;p.y+=.012+length(wp)*.0007;gl_Position=vp*vec4(p,1.);}`;

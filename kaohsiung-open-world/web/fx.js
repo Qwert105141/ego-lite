@@ -6,7 +6,8 @@ const FX = (() => {
   const LIB = `const int LN=${LN};uniform vec4 Lp[LN],Lc[LN],Ld[LN];uniform int Ln;uniform highp sampler2DShadow spT;uniform mat4 Lm[${SN}];uniform float lgk;
   float spS(int i,vec3 p){vec4 q=Lm[i]*vec4(p,1.);if(q.w<.05)return 1.;vec3 c=q.xyz/q.w;if(max(abs(c.x),abs(c.y))>.99||c.z>=1.)return 1.;c=c*.5+.5;c.z-=.0009;vec2 b=vec2(float(i),0.);vec2 u=(c.xy+b)/vec2(${SN}.,1.);vec2 t=vec2(.6/${TILE * SN}.,.6/${TILE}.);
     return (texture(spT,vec3(u+vec2(-t.x,-t.y*.4),c.z))+texture(spT,vec3(u+vec2(t.x,t.y*.4),c.z))+texture(spT,vec3(u+vec2(-t.x*.4,t.y),c.z))+texture(spT,vec3(u+vec2(t.x*.4,-t.y),c.z)))*.25;}
-  float atn(int i,vec3 d,float l2){float r=Lp[i].w,q=l2/(r*r);if(q>=1.)return 0.;q=1.-q*q;return q*q/(l2+(r>60.?900.:.6));}
+  float atn(int i,vec3 d,float l2){float r=Lp[i].w,q=l2/(r*r);if(q>=1.)return 0.;q=1.-q*q;return q*q/(l2+(r>60.?900.:Ld[i].w>.8?55.:.6));} // floodlights and headlamps throw their light far instead of on what is next to them
+ 
   float cone(int i,vec3 d){return Ld[i].w<-1.5?1.:smoothstep(Ld[i].w,mix(Ld[i].w,1.,.5),dot(-d,Ld[i].xyz));}`;
   // light of the lamps, signs and cars around: spread evenly (returned) and as a highlight (sp) whose width follows the roughness.
   // A lamp without a shadow tile only counts where the baked map of the street lamps says that its light arrives (gt); rooms (lin_) take only lamps with real shadows
@@ -29,7 +30,7 @@ const FX = (() => {
   float dens(vec3 p){float y=max(p.y+cam.y-gy,0.);vec2 w=(p.xz+cam.xz)*.09+vec2(time*.10,time*.05);return exp(-y*.035)*(.62+.76*n2(w+y*.12));}
   void main(){float z=texture(dep,q).r*2.-1.,w=zp.y/(z+zp.x);float L=length(rd);vec3 e=rd/L;float tm=min(w*L,140.);float j=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));vec3 c=vec3(0.);
     for(int i=0;i<Ln;i++){vec3 lp=Lp[i].xyz;float r=min(Lp[i].w,Ld[i].w<-1.5?9.:Lp[i].w*.92),b=dot(lp,e),h=dot(lp,lp)-b*b;if(h>r*r)continue;float s=sqrt(r*r-h),t0=max(b-s,.0),t1=min(b+s,tm);if(t1<=t0)continue;const int K=${T ? 5 : 9};float dt=(t1-t0)/float(K);float a=0.;for(int k=0;k<K;k++){float t=t0+(float(k)+j)*dt;vec3 p=e*t,d=lp-p;float l2=dot(d,d);vec3 dn=d/sqrt(l2);float v=atn(i,d,l2+.35)*cone(i,dn);if(v<1e-5)continue;if(Lc[i].w>-.5)v*=spS(int(Lc[i].w+.5),p);a+=v*dens(p);}
-      float g=dot(e,normalize(lp-e*clamp(b,t0,t1)+1e-4));c+=Lc[i].rgb*a*dt*(Lp[i].w>60.?.10:1.)*(.011+.013*pow(max(dot(-Ld[i].xyz,-e)*.5+.5,0.),4.));}
+      float g=dot(e,normalize(lp-e*clamp(b,t0,t1)+1e-4));c+=Lc[i].rgb*a*dt*(Lp[i].w>60.?.10:Ld[i].w>.8?.26:.8)*(.011+.013*pow(max(dot(-Ld[i].xyz,-e)*.5+.5,0.),4.));}
     if(sunk>.01){const int K=${T ? 8 : 14};float t1=min(tm,75.),dt=t1/float(K),a=0.;for(int k=0;k<K;k++){vec3 p=e*((float(k)+j)*dt);vec4 s=shM*vec4(p,1.);vec3 u=s.xyz*.5+.5;float v=max(abs(s.x),abs(s.y))>.97||u.z>=1.?.0:texture(shT,u);a+=v*dens(p);}float mu=max(dot(e,sund),0.);c+=sunc*sunk*a*dt*(.0016+.014*pow(mu,6.));}
     o=vec4(min(c*sct*mist,vec3(24.)),w);}`;
   const BLUR = `in vec2 q;uniform sampler2D t;uniform vec2 px;out vec4 o;void main(){vec4 c=texture(t,q);vec3 s=c.rgb;float n=1.;for(int y=-1;y<3;y++)for(int x=-1;x<3;x++){if(x==0&&y==0)continue;vec4 a=texture(t,q+vec2(x,y)*px);float w=1./(1.+abs(a.a-c.a)*(6./max(c.a*.06+.2,.2)));s+=a.rgb*w;n+=w;}o=vec4(s/n,c.a);}`;
@@ -37,9 +38,15 @@ const FX = (() => {
   const BR = `in vec2 q;uniform sampler2D t;uniform vec2 px;uniform float th;out vec4 o;vec3 g(vec2 d){vec3 c=min(texture(t,q+d*px).rgb,vec3(40.));float m=max(c.r,max(c.g,c.b));float k=max(m-th,0.);return c*(k*k/(k+.6*th))/max(m,1e-3)/(1.+m*.045);}void main(){o=vec4((g(vec2(-.5,-.5))+g(vec2(.5,-.5))+g(vec2(-.5,.5))+g(vec2(.5,.5)))*.25,1.);}`;
   const DN = `in vec2 q;uniform sampler2D t;uniform vec2 px;out vec4 o;vec3 s(float x,float y){return texture(t,q+vec2(x,y)*px).rgb;}void main(){o=vec4((s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.125+s(0.,0.)*.25+(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))*.0625,1.);}`;
   const UP = `in vec2 q;uniform sampler2D t;uniform vec2 px;uniform float k;out vec4 o;vec3 s(float x,float y){return texture(t,q+vec2(x,y)*px).rgb;}void main(){o=vec4((s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.)+2.*(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))+4.*s(0.,0.))/16.*k,1.);}`;
-  const FIN = `in vec2 q;uniform sampler2D t,b,v;uniform float tone,expo,blm,vk,grd,split,hdr,lin_;uniform vec2 px;uniform vec3 shc,hic;out vec4 o;
+  const FIN = `in vec2 q;uniform sampler2D t,b,v;uniform float tone,expo,blm,vk,grd,split,hdr,lin_,aaf;uniform vec2 px;uniform vec3 shc,hic;out vec4 o;
   vec3 aces(vec3 x){x*=.60;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-  void main(){vec4 s=texture(t,q);vec3 c=s.rgb;float hero=clamp((1.-s.a)*2.,0.,1.);
+  // a last smoothing along hard edges, weighed by how bright they look and not by raw light, so that thin things far away stop crawling
+  float lu(vec3 c){float l=dot(max(c,0.),vec3(.27,.62,.11));return sqrt(l/(1.+l));}vec4 tw(vec2 p){vec4 c=texture(t,p);c.rgb=min(max(c.rgb,0.),60.);c.rgb/=1.+dot(c.rgb,vec3(.27,.62,.11));return c;}
+  vec4 aa(vec2 p){vec4 M=texture(t,p);if(aaf<.5)return M;float a=lu(texture(t,p+px*vec2(-.5,-.5)).rgb),b_=lu(texture(t,p+px*vec2(.5,-.5)).rgb),c=lu(texture(t,p+px*vec2(-.5,.5)).rgb),d=lu(texture(t,p+px*.5).rgb),m=lu(M.rgb),lo=min(m,min(min(a,b_),min(c,d))),hi=max(m,max(max(a,b_),max(c,d)));if(hi-lo<max(.045,hi*.13))return M;
+    float n1=lu(texture(t,p+vec2(px.x,0.)).rgb),n2_=lu(texture(t,p-vec2(px.x,0.)).rgb),n3=lu(texture(t,p+vec2(0.,px.y)).rgb),n4=lu(texture(t,p-vec2(0.,px.y)).rgb),nl=min(min(n1,n2_),min(n3,n4)),nh=max(max(n1,n2_),max(n3,n4)); // a single stray point by day, brighter or darker than all its neighbours, is a seam and not a thing
+    if(aaf>1.5&&nh-nl<.10&&(m>nh+.03||m<nl-.03)){vec4 R=.25*(tw(p+vec2(px.x,0.))+tw(p-vec2(px.x,0.))+tw(p+vec2(0.,px.y))+tw(p-vec2(0.,px.y)));R.rgb/=max(1.-dot(R.rgb,vec3(.27,.62,.11)),.012);R.a=M.a;return R;}
+    vec2 r=vec2((c+d)-(a+b_),(a+c)-(b_+d));r=clamp(r/(min(abs(r.x),abs(r.y))+max((a+b_+c+d)*.03125,.0078)),-6.,6.)*px;vec4 A=.5*(tw(p-r*.16667)+tw(p+r*.16667)),B=A*.5+.25*(tw(p-r*.5)+tw(p+r*.5));float w=dot(B.rgb,vec3(.27,.62,.11));w=sqrt(max(w,0.));vec4 R=w<lo||w>hi?A:B;R.rgb/=max(1.-dot(R.rgb,vec3(.27,.62,.11)),.012);R.a=M.a;return R;}
+  void main(){vec4 s=aa(q);vec3 c=s.rgb;float hero=clamp((1.-s.a)*2.,0.,1.);
     if(vk>.5)c+=texture(v,q).rgb*mix(1.,.55,smoothstep(1.,7.,max(c.r,max(c.g,c.b))));
     vec3 g=texture(b,q).rgb;c+=g*blm*mix(1.,.35,smoothstep(.8,4.,dot(c,vec3(.3,.6,.1))));  // a bright letter keeps its edge: the glow is weaker on top of what already shines
     c*=expo;if(tone>.5){float m=max(c.r,max(c.g,c.b));c*=1./(1.+max(m-6.,0.)*.09);c=aces(c);c=mix(vec3(dot(c,vec3(.25,.65,.10))),c,.90);c=pow(c,vec3(.4545));}else c=clamp(c,0.,1.);
@@ -107,7 +114,7 @@ const FX = (() => {
   let last = null;
   // the picture of the lower half of the world for a camera that has moved: the same lights as seen from there
   const sh_ = { p: new Float32Array(LN * 4), m: new Float32Array(SN * 16) }; function shift(dy) { const L = lights; if (dy) { sh_.p.set(L.p); sh_.m.set(L.m); for (let i = 0; i < L.n; i++) L.p[i * 4 + 1] -= dy; for (let i = 0; i < SN; i++) for (let k = 0; k < 4; k++) L.m[i * 16 + 12 + k] += L.m[i * 16 + 4 + k] * dy; } else { L.p.set(sh_.p); L.m.set(sh_.m); } }
-  function show(o, vol, on) { const u = P.fin.u; gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.useProgram(P.fin.p); to(null, W_, H_); unit(u.t, tg.col, 0); unit(u.b, on ? tg.b[0].t : dark, 1); unit(u.v, vol ? tg.v[1].t : dark, 2); for (const [k, v] of [['tone', hdrOK ? o.tone : 0], ['expo', O.expo], ['blm', on ? O.bloom * (o.tone > .5 ? .062 : .05) : 0], ['vk', vol ? 1 : 0], ['grd', O.grade], ['split', O.split]]) gl.uniform1f(u[k], v); gl.uniform2f(u.px, 1 / W_, 1 / H_); gl.uniform3fv(u.shc, O.shc); gl.uniform3fv(u.hic, O.hic); full(); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); }
+  function show(o, vol, on) { const u = P.fin.u; gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.useProgram(P.fin.p); to(null, W_, H_); unit(u.t, tg.col, 0); unit(u.b, on ? tg.b[0].t : dark, 1); unit(u.v, vol ? tg.v[1].t : dark, 2); for (const [k, v] of [['tone', hdrOK ? o.tone : 0], ['expo', O.expo], ['blm', on ? O.bloom * (o.tone > .5 ? .062 : .05) : 0], ['vk', vol ? 1 : 0], ['grd', O.grade], ['split', O.split], ['aaf', O.aa === 0 ? 0 : o.day ? 2 : 1]]) gl.uniform1f(u[k], v); gl.uniform2f(u.px, 1 / W_, 1 / H_); gl.uniform3fv(u.shc, O.shc); gl.uniform3fv(u.hic, O.hic); full(); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); }
   // the same picture again with other colours, nothing else is drawn anew
   const again = () => { if (last && tg.col) show(last.o, last.vol, last.on); };
   return { LIB, PUD, HP, LN, SN, O, init, size, gather, shift, spot, lit, LOC, begin, mirror, mirrored, rain, finish, again, puddle, unit, get tg() { return tg; }, get hdr() { return hdrOK; }, get lights() { return lights; }, get last() { return last; } };

@@ -1,0 +1,9 @@
+// where the script time goes on a fast flight: CPU profile of the page, alone on the machine. node prof.js [voxel|real]
+const T=require('./t.js');(async()=>{const real=process.argv[2]==='real';const {b,p,err,sec}=await T.open('z7',{real,wait:60000,vp:{width:320,height:180}});console.log('ready',sec);
+await p.evaluate(()=>{GAME.opt.q='x';Object.assign(E.Q,{scale:.5,ms:0,rs:.3,vs:.2});document.getElementById('go').click()});await p.waitForTimeout(2500);
+const c=await p.context().newCDPSession(p);await c.send('Profiler.enable');await c.send('Profiler.setSamplingInterval',{interval:500});
+await p.evaluate(()=>{window.__hold=1;const P=GAME.P;GAME.tele(4200,3000,2.4,120);GAME.flyMode(true);window.F={js:[],n:0};let s=0;const f=()=>{requestAnimationFrame(f);P.x=4200+s*.62;P.z=3000+s*.78;P.y=110;P.yaw=2.47;P.pitch=-.22;P.vx=P.vy=P.vz=0;s+=6;const a=performance.now();GAME.frame(.03);F.js.push(performance.now()-a);F.n++;};requestAnimationFrame(f);});
+await p.waitForTimeout(3000);await p.evaluate(()=>{F.js=[]});await c.send('Profiler.start');await p.waitForTimeout(18000);const {profile}=await c.send('Profiler.stop');
+console.log(await p.evaluate(()=>{const b=[...F.js].sort((x,y)=>x-y),q=k=>+b[Math.min(b.length-1,b.length*k|0)].toFixed(1);return JSON.stringify({n:b.length,p50:q(.5),p95:q(.95),p99:q(.99),max:q(1),at:[GAME.P.x|0,GAME.P.z|0]})}));
+const self={},dt=profile.timeDeltas,by=new Map(profile.nodes.map(n=>[n.id,n]));profile.samples.forEach((id,i)=>{const n=by.get(id),k=n.callFrame.functionName+' '+n.callFrame.url.split('/').pop()+':'+(n.callFrame.lineNumber+1);self[k]=(self[k]||0)+dt[i]});
+const tot=Object.values(self).reduce((a,b)=>a+b,0);console.log(Object.entries(self).sort((a,b)=>b[1]-a[1]).slice(0,22).map(([k,v])=>(v/tot*100).toFixed(1)+'% '+k).join('\n'));console.log(err.slice(0,3).join('\n'));await b.close()})()

@@ -45,7 +45,11 @@ const LOOK = (() => {
     p.append(el('p', '', `目前畫面附近有 ${SCAT.count.toLocaleString('zh-TW')} 件，共 ${Object.values(SCAT.kinds).filter(q => q.n).length} 種。每種只有一份網格，用實例重複畫出來。`)); list(p); row('全部設定', btn('恢復原本', () => { fx({ ...FX0 }); st = {}; SCAT.on = 1; SCAT.dens = 1; for (const k in M0) MAT.M[k] = [...M0[k]]; MAT.X.forEach((x, i) => Object.assign(x, X0[i])); E.relut(); E.remat(); E.unpaint(); set(17.9, 'after', {}); again(); }));
   }
   // what stands around in the real place, by group
-  function list(p) { const { el } = U, G = {}; for (const k in SCAT.D) { const d = SCAT.D[k], n = d.n.replace(/[ 　]?[A-Z0-9]$/, ''); ((G[d.g] ||= {})[n] ||= [0, 0]); G[d.g][n][0]++; G[d.g][n][1] += SCAT.kinds[k]?.n || 0; } const d = el('details'), s = el('summary', '', '物件清單'); d.append(s); for (const g in G) { d.append(el('h4', '', g)); const t = el('div', 'tag'); for (const n in G[g]) t.append(el('span', G[g][n][1] ? 'on' : '', n + (G[g][n][1] ? ` ${G[g][n][1]}` : ''))); d.append(t); } p.append(d); }
+  const BIG = { 建築外牆與屋頂: ['招牌', '遮雨棚', '冷氣', '管線', '屋頂'], 店家與廟口: ['立牌', '燈籠', '桌椅', '攤車', '雜物'], 植物: ['盆栽', '花槽', '灌木', '草叢', '海岸植物'], 道路與廣場: ['路燈', '電線桿', '標誌', '站牌', '告示', '車阻', '護欄', '交通錐', '箱體', '消防栓', '郵筒', '垃圾桶', '座椅', '停車'], 車輛: ['機車', '自行車'], 碼頭與漁港: ['碼頭', '漁港', '貨物', '海岸'], 動物: ['動物'] };
+  function list(p) {
+    const { el } = U, d = el('details'), G = {}; d.append(el('summary', '', '物件清單')); for (const k in SCAT.D) { const q = SCAT.D[k], b = Object.keys(BIG).find(x => BIG[x].includes(q.g)) || '其他', n = q.n.replace(/「.*」|[ 　]?[A-Z0-9]$/g, ''), r = (G[b] ||= {})[n] ||= [0, 0]; r[0]++; r[1] += SCAT.kinds[k]?.n || 0; }
+    d.append(el('p', '', '數字是目前畫面附近的件數。樓房、廟、倉庫、貨櫃堆、起重機、船、輕軌、路樹、路燈和地標本來就在地圖上，下面是另外鋪上去的。')); for (const g of [...Object.keys(BIG), '其他']) { if (!G[g]) continue; d.append(el('h4', '', g)); const t = el('div', 'tag'); for (const n in G[g]) t.append(el('span', G[g][n][1] ? 'on' : '', n + (G[g][n][1] ? ` ${G[g][n][1]}` : ''))); d.append(t); } p.append(d);
+  }
 
   // ---------- panel: materials ----------
   let kind = 's', cur = null, xi = 1;
@@ -62,7 +66,7 @@ const LOOK = (() => {
       p.append(el('h3', '', '換成這種材質')); const g = el('div', 'mats'); MAT.L.forEach((l, i) => { const b = btn('', () => { x.t = l[0]; put(); again(); }, ''), q = cvs(88, 88); b.append(q, document.createTextNode(l[2])); b.setAttribute('aria-pressed', x.t === l[0]); g.append(b); if (real) sw(q, 1, [l[0], x.ro, x.me, '#b9b4aa']); else q.hidden = true; }); p.append(g);
       p.append(el('h3', '', '全部物件材質')); const c = el('div', 'chips'); MAT.X.forEach((y, i) => { if (!y.on) return; const b = btn(y.n, () => { xi = i; UI.show('mat'); }, ''); b.setAttribute('aria-pressed', i === xi); c.append(b); }); p.append(c); return;
     }
-    const see = seen().filter(i => nm(i) && i), ids = [...new Set([...see, ...used])]; if (cur === null || !ids.includes(cur)) cur = see[0] ?? ids[0]; const id = cur, n = nm(id), m = MAT.M[n] ||= ['plaster', .8]; M0[n] ||= [...m];
+    const see = seen().filter(i => NM[nm(i)]), ids = [...new Set([...see, ...used])]; if (cur === null || !ids.includes(cur)) cur = see[0] ?? ids[0]; const id = cur, n = nm(id), m = MAT.M[n] ||= ['plaster', .8]; M0[n] ||= [...m];
     p.append(el('h3', '', see.length ? '畫面裡的材質' : '附近的材質')); const c = el('div', 'chips'); for (const i of (see.length ? see : ids).slice(0, 18)) { const b = btn(lab(i), () => { cur = i; again(); }, ''); b.setAttribute('aria-pressed', i === id); c.append(b); } p.append(c);
     p.append(el('h3', '', lab(id))); const big = cvs(300, 170); big.className = 'bigsw'; p.append(big); sw(big, id);
     if (real) {
