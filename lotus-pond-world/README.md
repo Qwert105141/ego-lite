@@ -55,7 +55,7 @@ cd lotus-pond-world/web && python3 -m http.server 8000   # 開 http://localhost:
 
 - `web/`：網頁。`city.js` 布景、`landmarks.js` 地標、`shader.js`／`render.js` 算繪、`texgen.js` 材質、`atmos.js` 天氣與調色、`game.js` 玩法、`main.js` 選單。
 - `gen/`：`world.py` 把圖資轉成 `world.json`／`mask.png`；`models.py` 產生人物、車輛與神像（`python3 models.py ../web`，需要 numpy、scipy、scikit-image、fast-simplification）。
-- `check/verify.mjs`：開啟真正的頁面逐項量測。`node verify.mjs mirror 輸出資料夾`，項目名稱列在檔案開頭。需要 Playwright。
+- `check/verify.mjs`：開啟真正的頁面逐項量測。`node verify.mjs mirror 輸出資料夾`，項目名稱列在檔案開頭。需要 Playwright。`check/sandbox.mjs` 在沙箱框架與嚴格內容政策下啟動頁面。
 
 ## 與現實的差異
 

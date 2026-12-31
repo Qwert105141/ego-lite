@@ -1,5 +1,5 @@
 """Build every sculpted model and pack them. usage: models.py OUT_DIR"""
-import sys, json, numpy as np
+import sys, json, base64, numpy as np
 from multiprocessing import Pool
 def job(k):
     import people, things
@@ -28,4 +28,4 @@ if __name__ == '__main__':
             r[:, 0:6] = np.round((v-lo)/sc*65535).astype('<u2').view(np.uint8).reshape(nv, 6); r[:, 6] = s; r[:, 8:11] = np.round(np.clip(n, -1, 1)*127).astype(np.int8).view(np.uint8); r[:, 12:15] = np.round(np.clip(c, 0, 1)*255).astype(np.uint8)
             if sk: b, w = np.concatenate([m['b'] for m in ms]), np.concatenate([m['w'] for m in ms]); W = np.round(w*255).astype(int); W[:, 0] += 255-W.sum(1); r[:, 16:20] = b; r[:, 20:24] = W
             w2 = nv > 65535; H[k] = dict(o=len(blob), nv=nv, st=r.shape[1], nt=int(t.size), w=4 if w2 else 2, lo=[round(float(x), 5) for x in lo], sc=round(sc, 6), slots=sl, **info); blob += r.tobytes()+t.astype('<u4' if w2 else '<u2').tobytes(); blob += b'\0'*(-len(blob) % 4); print(k, nv, len(t))
-    h = json.dumps(H, separators=(',', ':')).encode(); h += b' '*(-len(h) % 4); open(f'{sys.argv[1]}/models.bin', 'wb').write(len(h).to_bytes(4, 'little')+h+blob); print(len(blob)//1024, 'KB')
+    h = json.dumps(H, separators=(',', ':')).encode(); h += b' '*(-len(h) % 4); raw = len(h).to_bytes(4, 'little')+h+blob; open(f'{sys.argv[1]}/models.json', 'w').write('[\n'+',\n'.join(json.dumps(base64.b64encode(raw[i:i+98304]).decode()) for i in range(0, len(raw), 98304))+'\n]\n'); print(len(blob)//1024, 'KB')

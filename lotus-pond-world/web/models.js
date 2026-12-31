@@ -1,5 +1,6 @@
-// models.bin -> shared geometry. Positions stay quantised; the shader unpacks them.
+// models.json (base64 pieces of one binary) -> shared geometry. Positions stay quantised; the shader unpacks them.
 import * as T from './three.module.min.js'; import { SI } from './slots.js';
+export const unpack = q => { const s = q.map(atob), u = new Uint8Array(s.reduce((a, v) => a + v.length, 0)); let o = 0; for (const v of s) for (let i = 0; i < v.length; i++) u[o++] = v.charCodeAt(i); return u.buffer; };
 export function readModels(buf) {
   const n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n, out = {};
   for (const k in H) { const m = H[k], u8 = new Uint8Array(buf, base + m.o, m.nv * m.st), c = m.nv, P = new Uint16Array(c * 4), N = new Int8Array(c * 4), C = new Uint8Array(c * 4), S = new Uint8Array(c * 4), skin = m.st === 24, B = skin && new Uint8Array(c * 4), W = skin && new Uint8Array(c * 4), ids = m.slots.map(s => { if (SI[s] === undefined) throw Error('model slot ' + s); return SI[s]; }); const lo = [65535, 65535, 65535], hi = [0, 0, 0];
