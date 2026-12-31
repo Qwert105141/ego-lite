@@ -58,6 +58,8 @@ const DATA = (() => {
       m: [['destroy', '回收第一批原型機', { z: 'z5', at: '洲際貨櫃中心二期', n: 8 }], ['demolish', '炸掉訊號塔', { z: 'z5', at: '平臺塔台', n: 300 }], ['boss', '母機', { z: 'z1', at: '高雄流行音樂中心' }]] },
     { id: 9, n: '羅阿海', age: 58, job: '修船師傅', cash: 64000, debt: 0, goal: ['把老漁船開回外海', 1500000], fate: '在前鎮漁港修了四十年船引擎，兒子都在外地。他把船塢裡所有會動的東西修好，一艘一艘借給願意留下來的人。', skill: ['什麼都能修', '載具每秒自動修復'], k: { fix: 14 }, w: [1010, 1100, 1700], car: 'truck', at: '前鎮漁港', t: ['#7a8a94', '#5a4a3a', '#a8714c', '#b8b4ac', '#d8b050'], o: { hat: 'cap', shorts: 1 },
       m: [['sail', '試引擎', { z: 'z3', boat: 'speed', via: [['前鎮漁港口', 2172, 1621], ['主航道', 1949, 1765], ['中興商港外側', 1731, 1433], ['二櫃前', 1512, 1101], ['中洲外側', 1311, 756], ['旗津船廠前', 1034, 467]], t: 230 }], ['collect', '散落的引擎零件', { z: 'z3', at: '前鎮魚市場', n: 6, t: 240 }], ['sail', '最後一趟出海', { z: 'z4', boat: 'fisher', via: [['主航道', 1851, 741], ['塔台前', 1471, 748], ['二港口', 1095, 787], ['南北防波堤間', 722, 844], ['防波堤外', 345, 870]], t: 330 }]] }];
+  // points of the missions are written in metres from the corner of their district; from here on they are world metres
+  const OFF_ = ZONE.T; for (const c of C) for (const m of c.m) { const q = m[2], z = OFF_[q.z || 'z1']; if (q.rings) q.rings = q.rings.map(r => [r[0] + z.x, r[1], r[2] + z.z]); if (m[0] === 'sail') q.via = q.via.map(v => [v[0], v[1] + z.x, v[2] + z.z]); }
   // where the game modes play in each part of the port, and the view behind the title
   const PL = {
     z1: { at: '駁二藝術特區', hold: '駁二藝術特區', road: '高雄港旅運中心', wreck: '高雄展覽館', cam: [2560, 980, 430, 150] },
