@@ -226,6 +226,6 @@ const NAVY = (() => {
     const c = P.veh; if (c?.V?.ship && c.aim) { const a = c.aim.p; for (let i = 0; i < 10; i++) { const q = i / 10 * 6.283 + t; push(a[0] + C(q) * 5, a[1] + .8, a[2] + S(q) * 5, .7, 0, 0, 0, 2, [1, .5, .2], .7); } }
     const s = near(); if (s) push(s[1], s[2] + 2.3 + S(t * 3) * .1, s[3], .22, 0, 0, 0, 2, [1, .82, .35], .95);
   }
-  function reset() { fly = []; torps = []; mush = []; fall = []; cam_ = null; P.hid = 0; rg = null; beam_ = null; lid = [0, 0, 0, 0]; if (gm) stop(); for (const q of SIM.cars) q.arm = null; OPS.reset(); }
+  function reset() { setup(); fly = []; torps = []; mush = []; fall = []; cam_ = null; P.hid = 0; rg = null; beam_ = null; lid = [0, 0, 0, 0]; if (gm) stop(); for (const q of SIM.cars) q.arm = null; OPS.reset(); }
   return { loc, wor, opt, KN, launch, aimAt, take, isHome, fleet, moor, berth, gap, inside, inShip, rayShip, blocked, pose, guns, guard, tel, strike, fire, aimMap, silo, go, nuke, rocket, barrage, orbit, cam, camOut, deck, board: perch, botStep, botScene, sea, seaOpen, near, act, update, scene, reset, play, strikeMenu, shipMenu, column, get cam_() { return cam_; }, get fly() { return fly; }, get torps() { return torps; }, get sat() { return sat; }, get radar() { return radar_ > 0; }, get rg() { return rg; }, get gm() { return gm; }, get base() { setup(); return base; }, get FLEET() { return FLEET; } };
 })();

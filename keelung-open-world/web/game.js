@@ -28,7 +28,7 @@ const GAME = (() => {
 
   // ---------- camera ----------
   const basis = (yaw, pit, roll = 0) => { const cy = C(yaw), sy = S(yaw), cp = C(pit), sp = S(pit), F = [sy * cp, sp, -cy * cp]; let Rr = [cy, 0, sy], U = [-sy * sp, cp, cy * sp]; if (roll) { const c = C(roll), s = S(roll); [Rr, U] = [Rr.map((v, i) => v * c - U[i] * s), U.map((v, i) => v * c + Rr[i] * s)]; } return { F, R: Rr, U }; };
-  const V = { x: 0, y: 0, z: 0, fov: 70, near: .15, cy: 0, cp: 0, cr: 0, zoom: 1 };
+  const V = { x: 0, y: 0, z: 0, F: [0, 0, -1], R: [1, 0, 0], U: [0, 1, 0], fov: 70, near: .15, cy: 0, cp: 0, cr: 0, zoom: 1 };
   function clip(px, py, pz, d, dist) { const h = SIM.ray([px, py, pz], d, dist + .4); return h && !h.water ? Math.max(.25, h.d - .35) : dist; }
   function look(dt) {
     const v = P.veh; if (!NAVY.cam_ && OPS.cam(V, basis)) return V; if (NAVY.cam(V, basis) || BASE.cam(V, basis)) { V.fov += (74 - V.fov) * Math.min(1, dt * 6); V.near = .3; V.x += R(-1, 1) * SIM.shake * .3; V.y += R(-1, 1) * SIM.shake * .3; return V; } let B, base = 70; const wz = !v && !SPORT.me && IN.aim && W_() ? W_().zoom * (K.zoom || 1) : 1, z = 1 + (Math.min(wz, 9) - 1) * (IN.aim ? 1 : 0); V.zoom += (z - V.zoom) * Math.min(1, dt * 12); const sh = SIM.shake * opt.shake, jx = sh ? R(-1, 1) * sh * .35 : 0, jy = sh ? R(-1, 1) * sh * .35 : 0; V.near = .15;

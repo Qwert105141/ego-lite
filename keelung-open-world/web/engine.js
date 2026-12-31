@@ -296,7 +296,7 @@ const E = (() => {
   function draw(v, s, replan) {
     resize(); eye = [v.x, v.y, v.z]; const w = cv.width, h = cv.height; POST_.size(w, h); cam = camera(v, w, h); if (replan || frame % 4 === 0 || !draws.length) plan(); const real = style, RL = real ? 1 : 0;
     if (FX.hold && held) return finish(1); held = 0; if (real) sortTrees(eye); sortFurn(eye); lampsVAO(); if (Q.prop && window.STREET) STREET.update(eye, cam.F, style);
-    const lampLv = FX.lamps; LTS.frame(eye, cam.F, { night: env.night, late: env.late, power: lampLv, dyn: lampLv ? s.lights || [] : [], max: Q.lamps, vol: 1 }); hro = s.hro ? [s.hro[0] - eye[0], s.hro[1] - eye[1], s.hro[2] - eye[2], s.hro[3]] : [0, 0, 0, 0];
+    const lampLv = FX.lamps; LTS.frame(eye, cam.F, { night: env.night, late: env.late, power: lampLv * (real ? 1 : .58), dyn: lampLv ? s.lights || [] : [], max: Q.lamps, vol: 1 }); hro = s.hro ? [s.hro[0] - eye[0], s.hro[1] - eye[1], s.hro[2] - eye[2], s.hro[3]] : [0, 0, 0, 0];
     shLive = real && Q.shOn && FX.sun && air.cld < .9 ? true : false; rfp = [0, 0, 0, 0]; if (shLive) { shadowPass(s); if (sun2()) shadow2(s); } if (Q.lampSh && LTS.n && lampLv) lampShadows(s);
     const vis = draws.filter(n => n.vao && seen(n.X - eye[0], -eye[1], n.Z - eye[2], n.X + n.w - eye[0], n.top - eye[1], n.Z + n.w - eye[2])).sort((a, b) => a.d - b.d); let tris = 0; gl.clearColor(0, 0, 0, 1);
     // ---- the mirror: wet ground at the height of the person played, or the sea
