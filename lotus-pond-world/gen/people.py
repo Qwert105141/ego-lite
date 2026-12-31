@@ -79,7 +79,7 @@ def person(kind='hero'):
         out.append((mesh(lambda p: np.maximum(strap(p), -(p[..., 1]-.95)), (-.3, .93, -.2), (.3, 1.56, .19), .0062, 2600, 'strap'), [1, 2]))
     else:
         def tee(p):
-            q = sx(p); d = torso(p, .012); arm = cap(q, SH-A(.01, 0, 0), SH+AD*(.17 if not eld else .2), .061, .06); d = smin(.04, d, arm)-.004*np.sin(p[..., 1]*48+3*np.sin(p[..., 0]*16))*np.exp(-((p[..., 1]-1.08)/.12)**2); d = np.maximum(d, (.86 if fem else .9)-p[..., 1]); d = np.maximum(d, ((q-SH)@AD)-(.175 if not eld else .205))
+            q = sx(p); d = torso(p, .02); arm = cap(q, SH-A(.01, 0, 0), SH+AD*(.17 if not eld else .2), .061, .06); arm = np.maximum(arm, ((q-SH)@AD)-(.175 if not eld else .205)); d = smin(.04, d, arm)-.004*np.sin(p[..., 1]*48+3*np.sin(p[..., 0]*16))*np.exp(-((p[..., 1]-1.08)/.12)**2); d = np.maximum(d, (.86 if fem else .9)-p[..., 1]);
             return smax(.01, d, -cap(p, (0, 1.485, .01), (0, 1.62, .0), .062))
         out.append((mesh(tee, (-.42, .84, -.18), (.42, 1.55, .18), .012, 1700, 'npcTop'), [0, 1, 2, 5, 8]))
     # ---- legs
@@ -88,6 +88,7 @@ def person(kind='hero'):
         q = sx(p); d = smin(.05, np.maximum(torso(p, .006), p[..., 1]-1.02), smin(.03, cap(q, HIP+A(.004, -.01, -.005), KN, .092, .064 if not short else .074), cap(q, KN, AK+A(0, .02, 0), .062, .051)))
         d = d-.0045*np.sin(q[..., 1]*62+3.5*np.sin(q[..., 0]*28+q[..., 2]*16))*np.exp(-((q[..., 1]-.53)/.09)**2)-.0065*np.sin(q[..., 1]*74+2.6*np.sin(q[..., 0]*31))*np.exp(-((q[..., 1]-.13)/.055)**2)-.004*np.sin(q[..., 0]*40+q[..., 1]*60)*np.exp(-((q[..., 1]-.87)/.06)**2)
         if hero: d = smax(.008, d, torso(p, -.004)-1.7*np.maximum(0, .9-p[..., 1]))  # tucked under the jacket hem
+        else: d = smax(.008, d, torso(p, -.012)-1.7*np.maximum(0, (.89 if fem else .93)-p[..., 1]))
         cut = .055 if not short else .47; return np.maximum(np.maximum(d, cut-p[..., 1]), p[..., 1]-1.0)
     def cp(v, n):
         c = np.ones((len(v), 3)); q = np.abs(v[:, 0]); y = v[:, 1]; f = np.exp(-(((y-.7)/.17)**2))*(n[:, 2] > .2)*.55+np.exp(-((y-.52)/.05)**2)*(n[:, 2] > .3)*.35; c *= (.62+f)[:, None]; sm = (np.abs(v[:, 2]+.004) < .0065) & (n[:, 0]*np.sign(v[:, 0]) > .7); c[sm] *= .55; return c

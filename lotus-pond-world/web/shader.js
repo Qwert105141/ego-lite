@@ -66,7 +66,7 @@ w.xyz-=n*uShN;
 #endif
 vP=w.xyz;vN=n;vUv=uv;vC=vec4(aC.rgb,aS.w/255.);vS=vec4(aS.x,aS.z,par.z,0.);
 #ifdef INST
-int it=int(texelFetch(tSlot,ivec2(3,int(aS.x)),0).z);if(it==1)vC.rgb*=inst.rgb;else if(it==2)vC.rgb*=vec3(fract(par.y*7.13)*.5+.08,fract(par.y*3.7)*.4+.1,fract(par.y*11.9)*.5+.1);if(int(texelFetch(tSlot,ivec2(2,int(aS.x)),0).w)==1&&par.x>=0.&&aS.z<1.)vUv=vec2(par.x,par.y)+uv*vec2(par.z,par.w);
+int it=int(texelFetch(tSlot,ivec2(3,int(aS.x)),0).z);if(it==1)vC.rgb*=inst.rgb;else if(it==2)vC.rgb*=mix(vec3(1.,.85,.64),vec3(.6,.76,1.),step(.42,fract(par.y*3.7)))*(.06+.5*pow(fract(par.y*7.13),1.6));if(int(texelFetch(tSlot,ivec2(2,int(aS.x)),0).w)==1&&par.x>=0.&&aS.z<1.)vUv=vec2(par.x,par.y)+uv*vec2(par.z,par.w);
 #endif
 vI=par;gl_Position=projectionMatrix*viewMatrix*w;}`;
 export const DEPTHF = `in vec3 vP,vN;in vec2 vUv;in vec4 vC;flat in vec4 vS;
@@ -115,7 +115,7 @@ vec3 room(vec2 m,vec3 d,float h,float h2,float shop){vec3 R=vec3(4.,3.2,shop>.5?
 void main(){
   int si=int(vS.x);vec4 a0=texelFetch(tSlot,ivec2(0,si),0),a1=texelFetch(tSlot,ivec2(1,si),0),a2=texelFetch(tSlot,ivec2(2,si),0),a3=texelFetch(tSlot,ivec2(3,si),0);gK=int(a2.w);
   if(uPick>.5){o=vec4((vS.x+.5)/255.,0.,0.,1.);return;}
-  gV=normalize(uCam-vP);vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float dist=length(uCam-vP);
+  gV=normalize(uCam-vP);vec3 N=normalize(vN);if(!gl_FrontFacing&&N.y<.98)N=-N;float dist=length(uCam-vP);
   vec3 alb=a1.rgb*vC.rgb;float rough=.9,met=0.,ao=gK==1?1.:vC.a,mask=1.,al=1.;vec3 Ng=N;
 #ifdef GROUND
   float wx=vS.x;vec2 w=vP.xz;float ed=texture(tEdge,(w-uBox.xy)/uBox.zw).r*12.75;

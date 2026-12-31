@@ -15,7 +15,7 @@ def lod(ms, r):
             if x in m: q[x] = m[x][i]
         q['v'], q['t'] = v, t.astype(np.uint32); o.append(q)
     return o
-LOD = dict(sedan=.13, hatch=.13, truck=.13, bus=.2, scooter=.16, npcM=.2, npcF=.2, npcE=.2, xuantian=.14, lion=.12, dragonhead=.25, tiger=.2)
+LOD = dict(hero=.1, sedan=.085, hatch=.085, truck=.085, bus=.14, scooter=.1, npcM=.12, npcF=.12, npcE=.12, xuantian=.14, lion=.12, dragonhead=.25, tiger=.2)
 N = 'hero sedan hatch truck bus xuantian dragonhead tiger lion scooter guanyin npcM npcF npcE egret'.split()
 if __name__ == '__main__':
     H, blob = {}, bytearray()
