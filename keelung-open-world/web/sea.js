@@ -1,4 +1,4 @@
-// The open sea and the real coast around the mapped square: heights, shoreline and houses outside the map, for the physics, for drawing and for the chart.
+// The open sea and the real coast around the mapped square: heights, shoreline and houses outside the map, for the physics and for drawing.
 const COAST = (() => {
   const S = Math.sin, C = Math.cos, H_ = Math.hypot, cl = (v, a, b) => v < a ? a : v > b ? b : v, W = 2176, D = 3456, RING = 64, LIM = [-3880, 7880, -6880, 5080];
   let o = null, g = null, q = null, B = null, cells = null;
@@ -34,8 +34,6 @@ const COAST = (() => {
   const M0 = new Float32Array(16); let light = null;
   function scene(view, ent) { if (!o) return; if (!TL) { tiles(); SIM.M(M0, 0, 0, 0, 0, 0); } let made = 0; for (const t of TL) { const k = 'out' + t.k; if (!t['m' + E.style] && ++made > 2) continue; t['m' + E.style] = 1; ent(E.model(k, r => tile(t, r)), M0, t.x, 60, t.z, t.r, null, { sun: 1, sky: 1, lit: 0, noShadow: 1 }); }
     if (H_(view.x - o.islet.top[0], view.z - o.islet.top[1]) < 5200) { const [x, z] = o.islet.top, y = h(x, z); if (!light) SIM.M(light = new Float32Array(16), 0, x, y, z, 0); ent(E.model('islight', r => { const b = MDL.B(r), W_ = '#f2f2ee'; b.box(0, -2, 0, 9, 3, 9, '#b9bab4', 0); b.cyl(0, 6, 0, 2, 11, 1, W_, 0, { seg: 18, r2: 1.5 }); b.cyl(0, 11.8, 0, 2.3, .4, 1, '#7d888d', 0, { seg: 18 }); b.cyl(0, 13, 0, 1.2, 2, 1, '#ffe9a8', 3, { seg: 12 }); b.sph(0, 14.2, 0, 1.4, .8, 1.4, '#a8342c', 0); b.box(5, 0, 2, 5, 3.4, 6, W_, 0); return b.done(); }), light, x, y + 8, z, 16, null, { sun: 1, sky: 1, lit: E.tod && S(E.time * 1.3) > .2 ? 3 : .6 }); } }
-  // ---------- the chart, one pixel for each 32 m square
-  let chart_ = null; function chart() { if (chart_ || !o) return chart_; const c = chart_ = document.createElement('canvas'); c.width = o.n; c.height = o.m; const x = c.getContext('2d'), im = x.createImageData(o.n, o.m), d = im.data; for (let j = 0; j < o.m; j++) for (let i = 0; i < o.n; i++) { const k = j * o.n + i, v = g[k], s = v ? cl(1 + (v - (g[k - 1] || v)) * .02, .75, 1.25) : 1, near = !v && (g[k - 2] || g[k + 2] || g[k - 2 * o.n] || g[k + 2 * o.n]); d.set(v ? [(104 + v * .5) * s, (124 + v * .3) * s, (78 + v * .35) * s, 255] : near ? [92, 150, 176, 255] : [52, 104, 140, 255], k * 4); } x.putImageData(im, 0, 0); return c; }
   const clampX = x => cl(x, LIM[0], LIM[1]), clampZ = z => cl(z, LIM[2], LIM[3]);
-  return { init, h, top, floor, cell, house, sea, out, off, scene, chart, LIM, clampX, clampZ, get o() { return o; }, get islet() { return o?.islet.top; } };
+  return { init, h, top, floor, cell, house, sea, out, off, scene, LIM, clampX, clampZ, get o() { return o; }, get islet() { return o?.islet.top; } };
 })();
