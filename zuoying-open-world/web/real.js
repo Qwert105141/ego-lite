@@ -135,7 +135,7 @@ function makeReal(w, meta, SUN) {
       else for (const q of r.q) wall(...q, r.ya, r.y1, r.fid, r.id, r.nx, r.nz, 0, 0);
     }
     // ---- horizontal faces
-    const mask = new Int32Array(n * n), zero = (a, b) => !DISP[(b * W1 + a) * 2] && !DISP[(b * W1 + a) * 2 + 1];
+    const mask = new Int32Array(n * n), zl = s === 4 ? .26 : 0, zero = (a, b) => Math.abs(cx(a, b)) <= zl && Math.abs(cz(a, b)) <= zl;
     for (let y = Math.max(1, ylow); y <= ymax; y++) for (let up = 1; up >= 0; up--) {
       let any = 0; mask.fill(0);
       for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
@@ -152,18 +152,26 @@ function makeReal(w, meta, SUN) {
           for (const [p, q] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const c = nn(a + p, b + q), yy = R(a + p, b + q) - (y === t ? .18 : .30); v(Pw, a + p + cx(a + p, b + q), yy, b + q + cz(a + p, b + q), 0, id, 0, .62, 0, ...c, 0); }
           continue;
         }
-        const flat = s === 4 || zero(a, b) && zero(a + 1, b) && zero(a, b + 1) && zero(a + 1, b + 1); let ao = 0;
+        const flat = zero(a, b) && zero(a + 1, b) && zero(a, b + 1) && zero(a + 1, b + 1); let ao = 0;
         if (inn) for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (g[j + p + q * Q]) ao = 1;
-        mask[z * n + x] = flat && !ao ? id + (inn ? 256 : 0) : -(id + (inn ? 256 : 0)); any = 1;
+        mask[z * n + x] = flat && !ao ? id + (inn ? 256 : 0) : -(id + (inn ? 768 : 0)); any = 1;
       }
       if (!any) continue;
+      // cells on a slanted outline join into a strip only while their corners stay on one line; otherwise the roof would show gaps
+      const tol = s === 4 ? .5 : s === 2 ? .07 : .03, ov = s === 4 ? .25 : s === 2 ? .03 : .006, run = (x, z, dx, dz, key, lim) => {
+        const c = (i, j, k) => { const a = X0 + x + dx * k + i, b = Z0 + z + dz * k + j; return [k * dx + i + cx(a, b), k * dz + j + cz(a, b)]; }; let m = 1;
+        for (; m < lim && x + dx * m < n && z + dz * m < n && mask[(z + dz * m) * n + x + dx * m] === key; m++) {
+          let ok = true; for (let e = 0; e < 2 && ok; e++) { const i = dx ? 0 : e, j = dx ? e : 0, A = c(i, j, 0), B = c(i, j, m + 1), ux = B[0] - A[0], uz = B[1] - A[1], l = Math.hypot(ux, uz) || 1; for (let k = 1; k <= m; k++) { const C = c(i, j, k); if (Math.abs((C[0] - A[0]) * uz - (C[1] - A[1]) * ux) / l > tol) { ok = false; break; } } }
+          if (!ok) break;
+        } return m; };
       for (let z = 0; z < n; z++) for (let x = 0; x < n;) {
         const key = mask[z * n + x]; if (!key) { x++; continue; } let wd = 1, ht = 1; const lim = s === 1 ? 8 : 99;
         if (key > 0) { while (x + wd < n && wd < lim && mask[z * n + x + wd] === key) wd++; o: for (; z + ht < n && ht < lim; ht++) for (let k = 0; k < wd; k++) if (mask[(z + ht) * n + x + k] !== key) break o; }
+        else if (key > -256) { const a = run(x, z, 1, 0, key, lim), b = run(x, z, 0, 1, key, lim); if (a >= b) wd = a; else ht = b; }
         for (let p = 0; p < ht; p++) for (let q = 0; q < wd; q++) mask[(z + p) * n + x + q] = 0;
-        const ck = (Z0 + z) * W + X0 + x, K = Math.abs(key), id = K & 255, inn = K >> 8, yy = y + (up ? 1 : 0), ny = up ? 1 : -1, j0 = gi(x, y, z) + (up ? Q * Q : -Q * Q);
+        const ck = (Z0 + z) * W + X0 + x, K = Math.abs(key), id = K & 255, inn = K >> 8 & 1, yy = y + (up ? 1 : 0), ny = up ? 1 : -1, j0 = gi(x, y, z) + (up ? Q * Q : -Q * Q);
         for (const [p, q] of up ? [[0, 0], [0, 1], [1, 1], [1, 0]] : [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-          const a = X0 + x + p * wd, b = Z0 + z + q * ht, xx = a + cx(a, b) + (p ? .006 : -.006), zz = b + cz(a, b) + (q ? .006 : -.006); let su, sk;
+          const a = X0 + x + p * wd, b = Z0 + z + q * ht, xx = a + cx(a, b) + (p ? ov : -ov), zz = b + cz(a, b) + (q ? ov : -ov); let su, sk;
           if (inn) { const e = p * wd, f = q * ht, i = (yo, xo) => g[j0 + (f + yo) * Q + e + xo]; const c = (i(-1, -1) ? 1 : 0) + (i(-1, 0) ? 1 : 0) + (i(0, -1) ? 1 : 0) + (i(0, 0) ? 1 : 0); sk = 1 - c * .17; su = up ? trace(xx + (p ? -.3 : .3), yy + .3, zz + (q ? -.3 : .3), 2) : 0; }
           else { su = up ? trace(xx, yy + .45, zz, 0) : 0; sk = sky(xx, yy + .2, zz) * (up ? 1 : .8); if (!up && DECK.has(ck)) sk = Math.max(sk, .55); }
           v(Pw, xx, yy, zz, 0, id, su, sk, 0, 0, ny, 0, inn);

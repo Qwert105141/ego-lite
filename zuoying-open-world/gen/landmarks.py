@@ -106,8 +106,23 @@ def pond_decks():
     for n, q in [*DECKS.items(), ('deck_wood', unary_union(PI_R).difference(unary_union(list(DECKS.values()))))]:
         for p in polys(q):
             m, sub, x0, z0 = cellmask(p); w_ = m & water[sub]; z, x = np.nonzero(w_); V[z + z0, x + x0, 7] = ID[n]; V[z + z0, x + x0, 6] = ID['concrete']; al[sub] |= w_; r_ = m & ~water[sub] & ~road[sub]; S[sub][r_] = ID[n]; NOTREE[sub] |= m; FINE.append((p, m, x0, z0)); EID[sub][m] = 0
-    near = nd.binary_dilation(water & ~al, structure=np.ones((3, 3))); z, x = np.nonzero(al & near & ~ras(unary_union(PI_R).buffer(.6))); V[z, x, 8] = ID['rail']; K['DK'] = al
-    for z, x in ((int(p[1]), int(p[0])) for p in (PL['zig'][0], PL['zigN'][0], PL['zigN'][-1])): V[z - 3:z + 4, x - 3:x + 4, 8] = np.where(V[z - 3:z + 4, x - 3:x + 4, 8] == ID['rail'], 0, V[z - 3:z + 4, x - 3:x + 4, 8])
+    near = nd.binary_dilation(water & ~al, structure=np.ones((3, 3))); z, x = np.nonzero(al & near & ~ras(unary_union(PI_R).buffer(.6))); V[z, x, 8] = ID['ghost']; K['DK'] = al
+    # the balustrade is a model that follows the true edge of the deck; the cells only stop people
+    U = unary_union(list(DECKS.values())).buffer(.06).buffer(-.06); RL = []; gap_ = [Point(p).buffer(3.4) for p in (PL['zig'][0], PL['zigN'][0], PL['zigN'][-1])] + [q.buffer(.7) for q in PI_R]
+    for p in polys(U):
+        for ring in (p.exterior, *p.interiors):
+            C = np.array(ring.simplify(.12).coords); run = []
+            for a, b in zip(C[:-1], C[1:]):
+                L_ = float(np.hypot(*(b - a))); d_ = (b - a) / max(L_, 1e-6); n_ = np.array([d_[1], -d_[0]])
+                if p.contains(Point(*((a + b) / 2 + n_ * .2))): n_ = -n_
+                k = max(1, int(round(L_ / 1.8)))
+                for i in range(k):
+                    q0, q1 = a + (b - a) * i / k - n_ * .22, a + (b - a) * (i + 1) / k - n_ * .22; m_ = (q0 + q1) / 2 + n_ * 1.3; X, Z_ = int(m_[0]), int(m_[1]); ok = 0 < X < W and 0 < Z_ < D and water[Z_, X] and not al[Z_, X] and not any(u.contains(Point(*m_)) or u.contains(Point(*q0)) for u in gap_)
+                    if ok: run = run or [q0]; run.append(q1)
+                    elif run: RL.append(run); run = []
+            if run: RL.append(run)
+    LM['rails'] = [[[round(float(v), 2) for v in q] for q in r] for r in RL if len(r) > 1]; say('balustrades', len(LM['rails']), 'posts', sum(len(r) for r in LM['rails']))
+    for z, x in ((int(p[1]), int(p[0])) for p in (PL['zig'][0], PL['zigN'][0], PL['zigN'][-1])): V[z - 3:z + 4, x - 3:x + 4, 8] = np.where(V[z - 3:z + 4, x - 3:x + 4, 8] == ID['ghost'], 0, V[z - 3:z + 4, x - 3:x + 4, 8])
 def pagoda(c, H_, r0, r1, door, top):
     """invisible shell of a tiled tower: walls, balconies with rails, a ladder from the door to the balcony of floor `top`; the visible tower is a model"""
     y = 8.; d_ = np.array([math.sin(door), math.cos(door)])

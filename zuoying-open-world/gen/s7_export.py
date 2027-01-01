@@ -226,7 +226,7 @@ def pack(meta, raw, path):
 dl_, il_ = nd.distance_transform_edt(water, return_indices=True); ring = water & (dl_ < 2.3); S[ring] = S[il_[0][ring], il_[1][ring]]   # straightened quays reach a little over the water cells
 raw = hdr.tobytes() + hbytes + S.tobytes() + runs.T.tobytes(); os.makedirs(OUT, exist_ok=True)
 pack(dict(W=W, D=D, H=H, G=G, names=NAMES, lamps=LM['lamps'], signs=LM['signs'], marks=MARKS, lat0=LA1, lon0=LO0, mlat=round(MZ, 2), mlon=round(MX, 2), runs=len(runs), raw=len(raw)), raw, f'{OUT}/world.json')
-pack(dict(courts=CT, rt=rt, lifts=lifts, furn=FURN, roads=dict(n=RN, e=RE), sizes={k: len(v) for k, v in parts.items()}, port=dict(cranes=LM['cranes'], ships=LM['ships'], yards=LM['yards'], rtg=LM['rtg'], roofs=LM['roofs'], pts=LM['points'], base=LM['base'], mesh=LM.get('mesh', [])), pl={k: (np.round(np.array(v, float), 2).tolist()) for k, v in _p['PL'].items()}), b''.join(pad(v) for v in parts.values()), f'{OUT}/extra.json')
+pack(dict(courts=CT, rt=rt, lifts=lifts, furn=FURN, roads=dict(n=RN, e=RE), sizes={k: len(v) for k, v in parts.items()}, port=dict(cranes=LM['cranes'], ships=LM['ships'], yards=LM['yards'], rtg=LM['rtg'], roofs=LM['roofs'], pts=LM['points'], base=LM['base'], mesh=LM.get('mesh', [])), rails=R6['LM'].get('rails', []), pl={k: (np.round(np.array(v, float), 2).tolist()) for k, v in _p['PL'].items()}), b''.join(pad(v) for v in parts.values()), f'{OUT}/extra.json')
 say({k: round(len(v) / 1e6, 2) for k, v in parts.items()})
 # ---- picture from above
 if not PIC: sys.exit()
