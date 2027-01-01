@@ -302,7 +302,7 @@ const SIM = (() => {
   let lights = [];
   function headlight(c, view, own) {
     const d = H_(c.x - view.x, c.z - view.z); if (d > 110) return; const fx = S(c.yaw), fz = -C(c.yaw), L = c.V.hb ? c.V.hb[1] : 2.1, p = c.V.A || c.V.boat ? 1.6 : c.type === 'bus' ? .9 : .72, bike = c.type === 'scooter';
-    lights.push({ p: [c.x + fx * (L + .15), c.y + p, c.z + fz * (L + .15)], r: own ? 52 : 34, c: (bike ? [330, 308, 253] : [600, 558, 464]).map(v => v * (own ? 1.5 : 1)), dir: [fx * .994, -.105, fz * .994], k: .86, own: own && !c.V.boat ? 1 : 0, own_: c });
+    lights.push({ p: [c.x + fx * (L + .15), c.y + p, c.z + fz * (L + .15)], r: own ? 52 : 34, c: (bike ? [330, 308, 253] : [600, 558, 464]).map(v => v * (own ? 1.5 : 1) * (c.V.boat ? .22 : 1)), dir: [fx * .994, -.105, fz * .994], k: .86, own: own && !c.V.boat ? 1 : 0, own_: c });
     if (d < 45) lights.push({ p: [c.x - fx * (L + .3), c.y + p, c.z - fz * (L + .3)], r: 6, c: [5, .5, .3] });
     if (c.type === 'police' || c.type === 'patrol') { const a = S(E.time * 11) > 0; lights.push({ p: [c.x, c.y + (c.V.boat ? 3.4 : 1.9), c.z], r: 20, c: a ? [44, 4, 3] : [4, 10, 52] }); }
   }

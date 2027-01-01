@@ -12,6 +12,7 @@ def quad(idn, pts):
     QUAD.extend([ID[idn], len(pts)])
     for x, z in pts: QUAD.extend(int(round(x * 16)).to_bytes(2, 'little') + int(round(z * 16)).to_bytes(2, 'little'))
 def court(t, n, x, z, a, L, Wd, col, lvl=None):
+    if x < -9000: return          # no platform in this window
     q = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)]) * [L / 2 + 1.6, Wd / 2 + 1.2]; c, s = math.cos(a), math.sin(a); P = np.c_[x + q[:, 0] * c - q[:, 1] * s, z + q[:, 0] * s + q[:, 1] * c]; m = ras(Polygon(P)); 
     if BID[m].any() or water[m].any(): say('court blocked', n); return
     y = int(round(np.median(g[m]))) if lvl is None else lvl; mm = nd.binary_dilation(m, iterations=1); g[mm] = y; S[m] = ID[col]; NOT[nd.binary_dilation(m, iterations=2)] = 1; V[mm, 8:20] = 0; CT.append(dict(t=t, n=n, x=x, z=z, a=round(a, 4), L=L, W=Wd, y=8 + y, i=0)); quad(col, P)
@@ -59,7 +60,7 @@ HG[tun & over & (HG > 1)] = 1; wmask = WB | (nd.binary_dilation(water, iteration
 yy = np.arange(H, dtype='i4'); say('max top', HG.max())
 # ---- markings
 LN = []; CB = []
-def ln_(a, b, w, c): LN.append((a[0], a[1], b[0], b[1], w, c))
+def ln_(a, b, w, c): a[0] < -9000 or LN.append((a[0], a[1], b[0], b[1], w, c))
 def dash(g_, on, off, w, c):
     t = 1.
     while t < g_.length - 1:
@@ -74,10 +75,11 @@ for s in K['S']:
     if s['foot']: continue
     for i in (0, -1): J[s['pts'][i][1]] += 1
 jn = [Point(p[2]) for s in K['S'] if not s['foot'] and s['w'] > 5.5 for p in s['pts'] if p[1]]; cnt = collections.Counter(p[1] for s in K['S'] if not s['foot'] and s['w'] > 4 for p in s['pts'] if p[1]); inter = unary_union([Point(p[2]).buffer(s['w'] / 2 + 4) for s in K['S'] if not s['foot'] and s['w'] > 5.5 for p in s['pts'] if p[1] and cnt[p[1]] > 2]); win = box(2, 2, W - 2, D - 2)
-xw = [s for s in K['S'] if s['s'] == 'crosswalk']; xz = unary_union([s['g'].buffer(2.6) for s in xw])
+xw = [s for s in K['S'] if s['s'] == 'crosswalk']; xz = unary_union([s['g'].buffer(2.6) for s in xw]); _it, _xt = shapely.STRtree(polys(inter)), shapely.STRtree(polys(xz))
 for s in K['S']:
     if s['foot'] or s['w'] < 5.5 or s['s'] in ('parking_aisle', 'driveway') or any(v < 0 for v in s['lv']) and ZID != 'z3': continue
-    for q in lines(s['g'].intersection(win).difference(inter).difference(xz)):
+    _i = _it.query(s['g'], 'intersects'); _z = _xt.query(s['g'], 'intersects')
+    for q in lines(s['g'].intersection(win).difference(unary_union(list(_it.geometries[_i]))).difference(unary_union(list(_xt.geometries[_z])))):
         if q.length < 5: continue
         hw = s['w'] / 2
         if any(s['lv']) and all(s['lv']): continue
@@ -91,8 +93,9 @@ for s in K['S']:
         if s['w'] > 7:
             for o in (-hw + .45, hw - .45):
                 for r in lines(q.offset_curve(o)): solid(r, 12, 0)
+_ru = K['roadU'].buffer(-.3); _ru = shapely.STRtree(polys(_ru)) if xw else None
 for s in xw:
-    q = s['g'].intersection(K['roadU'].buffer(-.3))
+    q = unary_union([s['g'].intersection(_ru.geometries[i]) for i in _ru.query(s['g'], 'intersects')])
     for q in lines(q):
         t = .5
         while t < q.length - .3:
@@ -113,15 +116,29 @@ for z in (22, 46): ln_((574 + OX, z + OZ), (1292 + OX, z + OZ), 40, 0)
 for x in (578, 1288):
     for i in range(8): ln_((x - 5 + OX, 24.5 + i * 2.7 + OZ), (x + 5 + OX, 24.5 + i * 2.7 + OZ), 110, 0)
 ln_((592 + OX, 60 + OZ), (1288 + OX, 60 + OZ), 15, 1)
+if ZID == 'i6':       # paint on the runway of the airport: edges, centre line, threshold bars and the two aiming blocks at each end
+    from shapely.ops import substring
+    for r in inf:
+        if r['class'] != 'runway' or r['g'].area > 0: continue
+        q = r['g']; L_ = q.length
+        for o in (-28, 28): e_ = q.offset_curve(o); [ln_(tuple(e_.interpolate(t).coords[0]), tuple(e_.interpolate(min(t + 40, e_.length)).coords[0]), 90, 0) for t in np.arange(0, e_.length, 40)]
+        for t in np.arange(90, L_ - 90, 60): a, b = q.interpolate(t), q.interpolate(t + 30); ln_((a.x, a.y), (b.x, b.y), 90, 0)
+        for t0, t1 in ((8, 38), (L_ - 38, L_ - 8)):
+            for o in (*range(-26, -2, 4), *range(5, 29, 4)):
+                e_ = q.offset_curve(o); a, b = e_.interpolate(t0), e_.interpolate(t1); ln_((a.x, a.y), (b.x, b.y), 180, 0)
+        for t0 in (300, L_ - 350):
+            for o in (-10, -8, 8, 10): e_ = q.offset_curve(o); a, b = e_.interpolate(t0), e_.interpolate(t0 + 50); ln_((a.x, a.y), (b.x, b.y), 190, 0)
 for c in CT:
     ca, sa = math.cos(c['a']), math.sin(c['a']); P = [(c['x'] + u * ca - v * sa, c['z'] + u * sa + v * ca) for u, v in ((-c['L'] / 2, -c['W'] / 2), (c['L'] / 2, -c['W'] / 2), (c['L'] / 2, c['W'] / 2), (-c['L'] / 2, c['W'] / 2))]
     if c['t'] == 'tt': continue
     for i in range(4): ln_(P[i], P[(i + 1) % 4], 6, 0)
     ln_(((P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2), ((P[2][0] + P[3][0]) / 2, (P[2][1] + P[3][1]) / 2), 6, 0)
 wide = unary_union([s['g'].buffer(s['w'] / 2, quad_segs=3) for s in K['S'] if not s['foot'] and s['w'] > 6.4 and not any(s['lv'])]).buffer(1.2).buffer(-1.2); small = unary_union([s['g'].buffer(s['w'] / 2) for s in K['S'] if not s['foot'] and s['w'] <= 6.4 and not any(s['lv'])])
+_sm = shapely.STRtree(polys(small.buffer(.2))); _fr = Polygon(win.exterior.buffer(1).exterior, []).difference(win.buffer(-1))
 for p in polys(wide.intersection(win)):
     for ring in [p.exterior, *p.interiors]:
-        for q in lines(LineString(ring.coords).simplify(.12).difference(small.buffer(.2)).difference(xz).difference(Polygon(win.exterior.buffer(1).exterior, []).difference(win.buffer(-1)))):
+        _l = LineString(ring.coords).simplify(.12)
+        for q in lines(_l.difference(unary_union(list(_sm.geometries[_sm.query(_l, 'intersects')]))).difference(unary_union(list(_xt.geometries[_xt.query(_l, 'intersects')]))).difference(_fr)):
             c = np.array(q.coords)
             for a, b in zip(c[:-1], c[1:]): CB.append((*a, *b))
 say('lines', len(LN), 'kerbs', len(CB))
@@ -225,18 +242,18 @@ def rooms_behind():
         f[17] = 1 if hit[1] else 4 if hit[0] else 0; n += f[17] > 0
     say('facades with rooms behind', n, 'of', len(R6['FAC']))
 rooms_behind()
-F = np.array(R6['FAC'], float); fo = np.zeros((len(F), 18), '<u2'); fo[:, :4] = np.round(F[:, :4] * 16); fo[:, 4:10] = F[:, 4:10]; fo[:, 10:17] = np.round(F[:, 10:17] * 32); fo[:, 17] = F[:, 17]
+F = np.array(R6['FAC'], float) if R6['FAC'] else np.zeros((0, 18)); fo = np.zeros((len(F), 18), '<u2'); fo[:, :4] = np.round(F[:, :4] * 16); fo[:, 4:10] = F[:, 4:10]; fo[:, 10:17] = np.round(F[:, 10:17] * 32); fo[:, 17] = F[:, 17]
 rt = []; rti = lambda n: rt.index(n) if n in rt else (rt.append(n), len(rt) - 1)[1]; tau = 2 * math.pi; ang = lambda a: int(round((a % tau) / tau * 256)) % 256
 lifts = [[rti(l[0]), *[round(float(v), 3) for v in l[1:4]], *map(int, l[4:])] for l in LM['lifts']]
 room = b''.join(bytes([rti(b), rti(n)]) + int(num).to_bytes(2, 'little') + u16([x, z, u, v]) + bytes([ang(a), y, h, f]) for b, n, num, x, z, u, v, a, y, h, f in LM['rooms'])
 door = b''.join(u16([x, z]) + bytes([y, ang(a), k, int(h * 10)]) for x, z, y, a, k, h in LM['doors'])
 furn = b''.join(bytes([FI[k], int(y)]) + u16([x, z]) + bytes([ang(a)]) for k, y, x, z, a in LM['furn'] if k in FI)
 tree_ = b''.join(u16([x, z]) + bytes([min(255, int(r * 30)), int(h), min(255, int(c * 20)), k]) for x, z, r, h, c, k in TR)
-la = np.array(LN); lo = np.zeros((len(la), 6), '<u2'); lo[:, :4] = np.clip(np.round(la[:, :4] * 16), 0, 65535); lo[:, 4:] = la[:, 4:]
+la = np.array(LN, float).reshape(-1, 6); lo = np.zeros((len(la), 6), '<u2'); lo[:, :4] = np.clip(np.round(la[:, :4] * 16), 0, 65535); lo[:, 4:] = la[:, 4:]
 h16 = HG.astype('i4') * 16 + np.clip(np.round(HF / 254. * 16), -8, 7).astype('i4'); d2 = np.diff(np.diff(h16, axis=1, prepend=0), axis=0, prepend=0); zz_ = ((d2 << 1) ^ (d2 >> 31)).astype('u4').astype('<u2'); hbytes = (zz_ & 255).astype('u1').tobytes() + (zz_ >> 8).astype('u1').tobytes()
-sq = ((sdf // 5) * 5 + 2 * (sdf > 0)).astype('u1'); eq = EID.astype('<u2'); assert len(FAC) < 65535
+sq = ((sdf // 5) * 5 + 2 * (sdf > 0)).astype('u1'); eq = EID.astype('<u4')
 rb_ = np.array([[x0 * 16, z0 * 16, h0 * 64, x1 * 16, z1 * 16, h1 * 64, w * 64, f] for x0, z0, h0, x1, z1, h1, w, f in RIB], float).reshape(-1, 8)
-parts = dict(disp=disp.transpose(2, 0, 1).tobytes(), eid=(eq & 255).astype('u1').tobytes() + (eq >> 8).astype('u1').tobytes(), fac=fo.tobytes(), furn=furn, tree=tree_, line=lo.tobytes(), sdf=sq.transpose(2, 0, 1).tobytes(), quad=bytes(QUAD), wall=np.packbits(wmask).tobytes(), curb=u16(CB), door=door, room=room, rib=np.round(rb_).astype('<u2').tobytes())
+parts = dict(disp=disp.transpose(2, 0, 1).tobytes(), eid=(eq & 255).astype('u1').tobytes() + (eq >> 8 & 255).astype('u1').tobytes() + ((eq >> 16).astype('u1').tobytes() if len(FAC) > 65535 else b''), fac=fo.tobytes(), furn=furn, tree=tree_, line=lo.tobytes(), sdf=sq.transpose(2, 0, 1).tobytes(), quad=bytes(QUAD), wall=np.packbits(wmask).tobytes(), curb=u16(CB), door=door, room=room, rib=np.round(rb_).astype('<u2').tobytes())
 pad = lambda b: b + b'\0' * (-len(b) % 4)
 def pack(meta, raw, path):
     z = base64.b64encode(gzip.compress(raw, 9, mtime=0)).decode(); n = 1 << 20; json.dump([meta, *[z[i:i + n] for i in range(0, len(z), n)]], open(path, 'w'), ensure_ascii=False, separators=(',', ':')); say(path, round(len(z) / 1e6, 2), 'MB, raw', round(len(raw) / 1e6, 1))

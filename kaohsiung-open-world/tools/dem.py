@@ -2,7 +2,7 @@ import sys,math,io,numpy as np,requests; from PIL import Image; from concurrent.
 from zones import *
 G='work/geo'; Zm=14; n=2**Zm
 X=lambda lo:(lo+180)/360*n*256; Y=lambda la:(1-math.asinh(math.tan(math.radians(la)))/math.pi)/2*n*256
-la1,lo0,la0,lo1=22.641,120.255,22.515,120.345; x0,x1,y0,y1=X(lo0),X(lo1),Y(la1),Y(la0); T=[(x,y) for y in range(int(y0//256),int(y1//256)+1) for x in range(int(x0//256),int(x1//256)+1)]
+la1,lo0,la0,lo1=22.641,120.255,22.515,120.36; x0,x1,y0,y1=X(lo0),X(lo1),Y(la1),Y(la0); T=[(x,y) for y in range(int(y0//256),int(y1//256)+1) for x in range(int(x0//256),int(x1//256)+1)]
 def f(t):
     r=requests.get(f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{Zm}/{t[0]}/{t[1]}.png',timeout=30); return t,np.asarray(Image.open(io.BytesIO(r.content)).convert('RGB')).astype(float)
 ox,oy=T[0]; A=np.zeros(((T[-1][1]-oy+1)*256,(T[-1][0]-ox+1)*256))

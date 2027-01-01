@@ -1,0 +1,7 @@
+// for checks that run the game frame by frame: the map streams in, so every jump and every half second of play waits for the ground to arrive
+exports.stream = async p => { await p.evaluate(() => { document.getElementById('start').hidden = true; GAME.start('free'); GAME.god = true; }); await p.waitForFunction(() => !E.focus && !GAME.going, null, { timeout: 60000 });
+  await p.evaluate(() => { window.__hold = 1; const d0 = E.draw, light = v => E.pre(v), wait = ms => new Promise(r => setTimeout(r, ms)), P = GAME.P; E.draw = light; window.WAIT = wait;
+    window.READY = async (r = 60) => { E.draw = d0; const t = performance.now(); let n = 0; while (performance.now() - t < 15000) { await wait(20); const g = GAME.paused; GAME.paused = false; GAME.frame(1 / 120); GAME.paused = g; if (!E.focus && !GAME.going && E.landed(P.x, P.z, r) && ++n > 2) break; } E.draw = light; };
+    window.TELE = async (x, z, a, y) => { if (!E.landed(x, z, 60) || Math.hypot(P.x - x, P.z - z) > 300) { GAME.goto(x, z); await READY(); } GAME.tele(x, z, a, y); };
+    window.START = async (...a) => { const r = GAME.start(...a); await READY(); return r; };
+    window.fr = async (n, dt = 1 / 30, f) => { for (let i = 0; i < n; i++) { if (i % 12 === 11) await wait(0); if (i % 6 === 0 && (GAME.going || E.focus || !E.landed(P.x, P.z, 40))) await READY(40); E.time += dt; if (f?.(i) === false) return i; GAME.frame(dt); } return n; }; window.step = window.st = (n, dt) => fr(n, dt); }); };

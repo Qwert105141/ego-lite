@@ -64,13 +64,14 @@ rng = np.random.default_rng(3); O *= (1 + (nd.gaussian_filter(rng.standard_norma
 lv = np.zeros((D // 4, W // 4), 'f4')
 import glob
 from merge_trees import crowns
+from zones import PART_OF
 for x, z, r in crowns(G_): lv[int((z - B0z) / 4) % lv.shape[0], int((x - B0x) / 4) % lv.shape[1]] += r * r * 3.1 / 16
 lv = np.clip(nd.gaussian_filter(lv, .8), 0, .9)[..., None]; G4 = G4 * (1 - lv) + np.array([62, 88, 46]) * lv; G4[wat4] = (62, 95, 112)
 Image.fromarray(G4.clip(0, 255).astype('u1')).save(f'{OUT}/ground.jpg', quality=84, optimize=True)
 part = {}; order = []; s_i = {}
 bb = b''; off = 0
 for key in sorted(set(sec) | set(bx)): a = b''.join(sec.get(key, [])); b = b''.join(bx.get(key, [])); s_i[int(key)] = [len(sec.get(key, [])), len(a), len(bx.get(key, []))]; bb += a + b
-part['cg'], part['ct'], part['cs'] = cg.tobytes(), ct.tobytes(), cs.tobytes(); part['wm'] = np.packbits(wat4).tobytes(); part['fb'] = bb; part['far'] = fr
+part['cg'], part['ct'], part['cs'] = cg.tobytes(), ct.tobytes(), cs.tobytes(); part['wm'] = np.packbits(wat4).tobytes(); part['far'] = fr
 tr = []; tn = {}
 with_ = np.load(f'{G_}/merged_tree.npy'); pk = (with_[:, 1].astype(int) >> 9) * 32 + (with_[:, 0].astype(int) >> 9)
 for q, k_ in sorted(zip(with_.tolist(), pk.tolist()), key=lambda a: a[1]): tn[k_] = tn.get(k_, 0) + 1; tr.append(bytes([int(q[0]) % 512 >> 1, int(q[1]) % 512 >> 1, min(255, int(q[2] / 30 * 16)), min(255, int(q[3] + q[4] / 20)), min(255, int(HG[int(q[1]) - B0z, int(q[0]) - B0x])), int(q[5]) & 15]))
@@ -107,12 +108,47 @@ for rnd_ in range(3):
                 j = int(ui[j]); d = float(np.hypot(*(R_N[i] - R_N[j])))
                 if cp[j] != q and d < bd and freeway(i, j): b, bd = (int(i), j), d
         if b: ext.append([*b]); cp[cp == q] = cp[b[1]]
+# yards that still stand alone get a way over the open ground, found on 4 m squares (level, free of buildings, water and stacks)
+import heapq
+cw, ch = W // 4, D // 4; hh_ = HG[:ch * 4, :cw * 4].reshape(ch, 4, cw, 4).astype('i2'); tt_ = T[:ch * 4, :cw * 4].reshape(ch, 4, cw, 4).astype('i2'); lo_, hi_ = hh_.min((1, 3)), hh_.max((1, 3)); FREE = (hi_ - lo_ < 2) & (lo_ > 5) & (tt_.max((1, 3)) <= hi_ + 1); FREE &= nd.binary_erosion(FREE) ; FREE = nd.binary_dilation(FREE) & (hi_ - lo_ < 2) & (lo_ > 5) & (tt_.max((1, 3)) <= hi_ + 1); del hh_, tt_
+def way(src, tgt, reach=1500.):
+    best = {}; q = []; back = {}
+    for i in src: c = (int((R_N[i, 1] - B0z) // 4), int((R_N[i, 0] - B0x) // 4)); best[c] = 0.; back[c] = i; heapq.heappush(q, (0., c))
+    while q:
+        d, c = heapq.heappop(q)
+        if d > best[c] or d > reach: continue
+        if c in tgt and d > 0:
+            r = [tgt[c]]; p = c
+            while not isinstance(back[p], (int, np.integer)): r.append(p); p = back[p]
+            return d, int(back[p]), r[0], r[1:][::-1]
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            n = (c[0] + a, c[1] + b)
+            if not (0 <= n[0] < ch and 0 <= n[1] < cw) or not (FREE[n] or n in tgt) or abs(int(lo_[n]) - int(lo_[c])) > 1: continue
+            e = d + 4 * math.hypot(a, b)
+            if e < best.get(n, 1e18): best[n] = e; back[n] = c; heapq.heappush(q, (e, n))
+import math
+for rnd_ in range(6):
+    cp = comps(ED + ext); u, c = np.unique(cp[ui], return_counts=True); main = u[c.argmax()]; done_ = 0
+    for q in u[np.argsort(-c)]:
+        L = ui[cp[ui] == q]
+        if q == main or len(L) < 12: continue
+        tgt = {(int((R_N[i, 1] - B0z) // 4), int((R_N[i, 0] - B0x) // 4)): int(i) for i in ui[cp[ui] != q]}; w = way(L, tgt)
+        if not w: continue
+        d, i, j, cells = w; P_ = [(b * 4 + 2. + B0x, a * 4 + 2. + B0z) for a, b in cells]; keep = []       # only the corners stay
+        from shapely.geometry import LineString
+        if len(P_) > 2: P_ = list(LineString(P_).simplify(2.5).coords)
+        a = i
+        for x, z in P_[1:-1]: base['roads']['n'].append([round(x, 1), round(z, 1)]); k_ = len(base['roads']['n']) - 1; ext.append([a, k_]); a = k_
+        ext.append([a, j]); done_ += 1; print('yard joined', len(L), 'nodes', R_N[i].tolist(), '->', R_N[j].tolist(), round(d), 'm')
+        R_N = np.array([p[:2] for p in base['roads']['n']], 'f8'); nn = len(R_N); break
+    if not done_: break
 base['roads']['x'] = ext; cp = comps(ED + ext); print('road links', len(ext), 'largest', sorted(np.unique(cp[ui], return_counts=True)[1])[-6:])
 # a dozen places for old photographs in every district: open ground near a landmark
 import random
 PV = [ID[n] for n in ('paver', 'brickpave', 'tilepave', 'grasspave', 'concrete', 'grass', 'sidewalk', 'plank', 'asphalt', 'drygrass') if n in ID]; base['pics'] = {}
 for zi, (z, (nm, x0, z0, w_, d_)) in enumerate(base['zones'].items()):
-    rr = random.Random(31 + zi); M = [i for i, m in enumerate(base['marks']) if m['q'] == z and m['c'] not in ('商店', '機場')]; P = []; k = 0
+    if z in PART_OF: continue
+    rr = random.Random(30 + int(z[1:])); M = [i for i, m in enumerate(base['marks']) if m['q'] == z and m['c'] not in ('商店', '機場')]; P = []; k = 0
     for i in range(900):
         if len(P) >= 12: break
         mi = M[(k * 5 + 1) % len(M)]; k += 1; m = base['marks'][mi]; a, r = rr.random() * 6.283, 6 + rr.random() * 44; x, y = m['x'] + np.cos(a) * r, m['z'] + np.sin(a) * r; ix, iz = int(x - B0x), int(y - B0z)
@@ -129,5 +165,6 @@ if not r.get('w'):
     for k, v in r.items():
         if isinstance(v, dict) and 'p' in v: v['p'] = [round(a + (SZ if i & 1 else SX), 1) for i, a in enumerate(v['p'])]
     r['w'] = 1; json.dump(r, open(f'{OUT}/routes.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-for f in ('base.json', 'ground.jpg', 'routes.json'): print(f, round(os.path.getsize(f'{OUT}/{f}') / 1e6, 2), 'MB')
+json.dump([0, base64.b64encode(gzip.compress(bb, 9, mtime=0)).decode()], open(f'{OUT}/outl.json', 'w'), separators=(',', ':'))
+for f in ('base.json', 'outl.json', 'ground.jpg', 'routes.json'): print(f, round(os.path.getsize(f'{OUT}/{f}') / 1e6, 2), 'MB')
 print({k: len(v) for k, v in part.items()}, 'head', len(json.dumps(base, ensure_ascii=False)) / 1e6, 'counts', {k: len(v) for k, v in base['port'].items() if v}, len(base['lamps']), len(base['signs']), len(base['marks']))

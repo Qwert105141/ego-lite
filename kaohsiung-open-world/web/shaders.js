@@ -87,7 +87,7 @@ const GLS = (() => {
   // ================= realistic style =================
   const R_VS = `layout(location=0) in ivec4 a;layout(location=1) in vec4 b;layout(location=2) in ivec4 c;uniform mat4 vp;uniform vec3 org,cam;
   out vec3 wp,li,nr;flat out int fid,bid,fl;
-  void main(){vec3 p=org+vec3(a.xyz)/vec3(256.,160.,256.)-cam;fid=a.w&65535;bid=int(b.x*255.+.5);li=b.yzw;nr=vec3(c.xyz)/127.;fl=c.w;wp=p;gl_Position=vp*vec4(p,1.);}`;
+  void main(){vec3 p=org+vec3(a.xyz)/vec3(256.,160.,256.)-cam;fl=c.w;fid=int(a.w&65535)|(fl&4)<<14;bid=int(b.x*255.+.5);li=b.yzw;nr=vec3(c.xyz)/127.;wp=p;gl_Position=vp*vec4(p,1.);}`;
   const MATS = `uniform sampler2DArray tA,tN;uniform sampler2D lut;
   void smp(vec2 uv,int id,out vec3 alb,out vec3 tn,out float ro,out float me,out float ht){vec4 m=texelFetch(lut,ivec2(id,0),0),k=texelFetch(lut,ivec2(id,1),0);float l=floor(m.x*255.+.5),s=max(m.y*255./16.,.1);vec4 A=texture(tA,vec3(uv/s,l)),N=texture(tN,vec3(uv/s,l));vec3 c=A.rgb*A.rgb*1.25;alb=pow(k.rgb,vec3(2.2))*c*1.18;tn=vec3(N.xy*2.-1.,0.);ro=clamp(m.z*(.6+.8*N.z),.05,1.);me=m.w;ht=N.w;}`;
   const R_FS = `${head}in vec3 wp,li,nr;flat in int fid,bid,fl;uniform sampler2D fac;uniform float open,glp,cut;out vec4 o;${U}${H}${REAL}${MATS}
@@ -189,8 +189,8 @@ const GLS = (() => {
     o=vec4(outc(ind?c:fogR(c,wp,ds)),1.);
   }`;
   const W_FS = `${head}in vec3 wp,li,nr;flat in int fid,bid,fl;uniform sampler2DArray tN;uniform sampler2D lgt;uniform float wvl;out vec4 o;${U}${H}${REAL}${WET}
-  void main(){float ds=length(wp);vec3 vd=wp/ds,W=wp+cam;vec2 p=W.xz;vec2 a=texture(tN,vec3(p/7.+vec2(time*.020,time*.013),wvl)).xy*2.-1.,b=texture(tN,vec3(p/2.9-vec2(time*.031,-time*.022),wvl)).xy*2.-1.;vec2 w=(a+b)*.085*(1.-smoothstep(60.,260.,ds));if(rain>0.)w+=rings(p)*.22*rain*(1.-smoothstep(20.,70.,ds));vec3 n=normalize(vec3(w.x,1.,w.y));
-    float nv=max(dot(n,-vd),0.);float fr=.025+.975*pow(1.-nv,5.);vec3 r=reflect(vd,n);r.y=abs(r.y);float s=shadow(wp,vec3(0,1,0),texture(lgt,p/WDIM).r);vec3 deep=mix(vec3(.016,.046,.047),vec3(.030,.068,.064),fb(p*.05));vec3 rf=skyR(r);float mk=mirAt(W.y);if(mk>0.)rf=mix(rf,mir(w*vec2(.45,.9)/(1.+ds*.012),.6+smoothstep(20.,200.,ds)*1.4),mk);vec3 ls;vec3 ll=loc(wp,n,vd,.12,ls);vec3 c=deep*(amb+sunc*.5*s+ll*.5)*1.5*(1.-fr)+rf*fr+ls*.05+sunc*min(pow(max(dot(r,sund),0.),380.)*7.,3.)*s*(1.-ovc);
+  void main(){float ds=length(wp);vec3 vd=wp/ds,W=wp+cam;vec2 p=W.xz;vec2 a=texture(tN,vec3(p/7.+vec2(time*.020,time*.013),wvl)).xy*2.-1.,b=texture(tN,vec3(p/2.9-vec2(time*.031,-time*.022),wvl)).xy*2.-1.;float wf=smoothstep(60.,260.,ds);vec2 w=(a+b)*.085*(1.-wf);if(rain>0.)w+=rings(p)*.22*rain*(1.-smoothstep(20.,70.,ds));vec3 n=normalize(vec3(w.x,1.,w.y));
+    float nv=max(dot(n,-vd),0.);float fr=.025+.975*pow(1.-nv,5.);vec3 r=reflect(vd,n);r.y=abs(r.y);float s=shadow(wp,vec3(0,1,0),texture(lgt,p/WDIM).r);vec3 deep=mix(vec3(.016,.046,.047),vec3(.030,.068,.064),fb(p*.05));vec3 rf=skyR(r);float mk=mirAt(W.y);if(mk>0.)rf=mix(rf,mir(w*vec2(.45,.9)/(1.+ds*.012),.6+smoothstep(20.,200.,ds)*1.4),mk);vec3 ls;vec3 ll=loc(wp,n,vd,.12,ls);vec3 c=deep*(amb+sunc*.5*s+ll*.5)*1.5*(1.-fr)+rf*fr+ls*.05+sunc*min(pow(max(dot(r,sund),0.),mix(380.,46.,wf))*mix(7.,.20+.55*smoothstep(.42,.72,fb(p*.11+vec2(time*.10,time*.07))),wf),3.)*s*(1.-ovc);
     o=vec4(outc(fogR(c,wp,ds)),mix(.86,1.,fr));}`;
   const R_SKY = `in vec2 q;uniform vec3 rx,ry,rz;out vec4 o;${U}${H}${REAL}float ld(vec2 p){return 0.;}float rdg(vec3 d){float a=atan(d.x,-d.z);float k=smoothstep(.55,1.0,a)*(1.-smoothstep(1.9,2.5,a));return k*(.020+.016*sin(a*5.+1.)+.012*sin(a*11.+.6)+.006*sin(a*27.)+.004*sin(a*61.+2.));}
   float cd(vec2 p){float b=fb(p);return b+.32*fb(p*3.7+4.)-.16;}

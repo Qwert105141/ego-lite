@@ -1,6 +1,6 @@
 // The world is one square of 16384 x 16384 m, kept in pages of 512 m that come and go with the player. A cell has the number k = z * 16384 + x everywhere.
 // Shared by the page and its workers: unpacking a page, the paged world, chunk meshing.
-const PAGE = 512, WW = 16384, PW = 32;
+const PAGE = 512, WW = 16384, PW = 32, NWALL = 131072; // NWALL: how many walls can be in memory at once
 function kinds(names) {
   const ID = {}; names.forEach((n, i) => ID[n] = i);
   // 0 air, 1 opaque, 2 water, 3 cut-out cube, 4 plant (crossed quads), 5 thin post. Rooms are 'indoor' cells: air, with their own light.
@@ -17,15 +17,19 @@ function decodePage(buf, i, fb, meta, K) {
   for (let z = 0, k = 0; z < P; z++) { let a = 0; for (let x = 0; x < P; x++, k++) { const v = lo[k] | hi[k] << 8; a += v >> 1 ^ -(v & 1); const h = up[x] += a, g = h + 8 >> 4; HG[k] = g; HF[k] = Math.round((h - g * 16) * 15.875); } }
   // road paint is drawn as fine strips on top, so the painted cells themselves are plain asphalt
   const AW = ID.asphalt_w, AY = ID.asphalt_y, AS = ID.asphalt, plain = v => v === AW || v === AY ? AS : v; for (let k = 0; k < N; k++) S[k] = plain(S[k]);
-  const DI = new Int8Array(N * 2), SD = new Uint8Array(N * 2), E = new Uint16Array(N), d = part.d, e = part.e, sd = part.sd; for (let k = 0; k < N; k++) { DI[k * 2] = d[k]; DI[k * 2 + 1] = d[N + k]; SD[k * 2] = sd[k]; SD[k * 2 + 1] = sd[N + k]; const q = e[k] | e[N + k] << 8; E[k] = q ? q + fb : 0; }
+  const DI = new Int8Array(N * 2), SD = new Uint8Array(N * 2), E = new Uint16Array(N), d = part.d, e = part.e, sd = part.sd; for (let k = 0; k < N; k++) { DI[k * 2] = d[k]; DI[k * 2 + 1] = d[N + k]; SD[k * 2] = sd[k]; SD[k * 2 + 1] = sd[N + k]; const q = e[k] | e[N + k] << 8; E[k] = q; /* counted from this page's first wall */ }
   // facades in world units of 1/16 m, and the same rows as the graphics card wants them
-  const f = i16(part.f), nf = f.length / 18, FA = new Float32Array(f.length), ft = new Float32Array(Math.ceil(nf / 64) * 384 * 4);
+  const nf = part.f.length / 36, f = new Int16Array(nf * 18), FA = new Float32Array(f.length), ft = new Float32Array(Math.ceil(nf / 64) * 384 * 4);
+  // rows come as differences, column by column: a wall starts where the last one ended
+  for (let c = 0, k = 0, q = part.f, m = nf * 18; c < 18; c++) for (let j = 0; j < nf; j++, k++) f[j * 18 + c] = q[k] | q[m + k] << 8;
+  for (let p = 0; p < nf * 18; p += 18) { if (p) { f[p] += f[p - 16]; f[p + 1] += f[p - 15]; } f[p + 2] += f[p]; f[p + 3] += f[p + 1]; }
   for (let j = 0; j < nf; j++) { const p = j * 18; for (let c = 0; c < 18; c++) FA[p + c] = c < 4 ? f[p + c] + (c & 1 ? pz : px) * 16 : f[p + c] & 65535; const F = FA, x0 = F[p] / 16, z0 = F[p + 1] / 16, a = F[p + 2] / 16 - x0, b = F[p + 3] / 16 - z0, l = Math.hypot(a, b) || 1, town = meta.names[F[p + 7]]?.startsWith('town'); ft.set([x0, z0, a / l, b / l, l, F[p + 4], F[p + 5], F[p + 6], F[p + 7], F[p + 8], F[p + 9], town ? (F[p + 17] ? (F[p + 17] > 3 ? 5 : 3) : 2) : F[p + 17], F[p + 10] / 32, F[p + 11] / 32, F[p + 12] / 32, F[p + 13] / 32, F[p + 14] / 32, F[p + 15] / 32, F[p + 16] / 32, ((x0 * 7 + z0 * 13 | 0) % 101) / 101], ((j >> 6) * 384 + (j & 63) * 6) * 4); }
   // trees grow into blocks: leaves first, so walls and bridges replace them
   const nr = part.r.length >> 2, R = [0, 1, 2, 3].map(j => part.r.subarray(j * nr, (j + 1) * nr)), cell = new Uint8Array(N), G = [], LV = [ID.leaf_dark, ID.leaf_mid, ID.leaf_light], cnt = new Uint32Array(1024); T.set(HG);
   { let q = 0; for (let k = 0; k < 1024; k++) { const bx = (k & 31) * 16, bz = (k >> 5) * 16; for (const e = q + hdr[k]; q < e; q++) { const w = (bz + (R[0][q] >> 4)) * P + bx + (R[0][q] & 15), t = R[1][q] + R[2][q] - 1; if (R[1][q] - HG[w] < 26) cell[w] = 1; if (KIND[R[3][q]] === 1 && t > T[w]) T[w] = t; } } }
   const add = (x, z, y, n, id) => { if (n < 1) return; const k = (z >> 4) * 32 + (x >> 4); G.push(k, (z & 15) << 4 | x & 15, y, n, id); cnt[k]++; const w = z * P + x; if (KIND[id] === 1 && y + n - 1 > T[w]) T[w] = y + n - 1; };
   const grow = (x, z, r, h, c, k, y) => { const xi = Math.floor(x), zi = Math.floor(z), q = Math.ceil(r), l = LV[k < 3 ? k : 1]; for (let b = Math.max(0, zi - q); b <= Math.min(P - 1, zi + q); b++) for (let a = Math.max(0, xi - q); a <= Math.min(P - 1, xi + q); a++) { const m = 1 - ((a + .5 - x) ** 2 + (b + .5 - z) ** 2) / (r + .3) ** 2, w = b * P + a; if (m <= 0 || cell[w]) continue; const s = Math.sqrt(m), t = Math.round(y + h + c * .9 + s * c * .75), u = Math.max(Math.round(y + h + c * .5 - s * c * .55), HG[w] + 1); add(a, b, u, t - u, l); } if (xi >= 0 && zi >= 0 && xi < P && zi < P && !cell[zi * P + xi]) add(xi, zi, y, h + 1, r < 3 ? ID.trunk_thin : ID.trunk); };
+  straighten(DI, FA, nf, T, px, pz, meta.zones);
   let TR = new Float32Array((part.t.length >> 3) * 8), TO; const tv = new DataView(part.t.buffer, part.t.byteOffset, part.t.length), nt = part.t.length >> 3, T0 = T.slice();
   for (let j = 0; j < nt; j++) { const q = j * 8, x = tv.getUint16(q, true) / 16, z = tv.getUint16(q + 2, true) / 16, y = HG[(z | 0) * P + (x | 0)] + 1; let r = part.t[q + 4] / 30; const h = part.t[q + 5], c = part.t[q + 6] / 20, k = part.t[q + 7]; grow(x, z, r, h, c, k, y);
     let m = 99; for (let u = 0; u < 16; u++) { const a = u * .3927; for (let g = 1; g <= r + .6; g += .7) { const X = Math.floor(x + Math.cos(a) * g), Z = Math.floor(z + Math.sin(a) * g); if (X < 0 || Z < 0 || X >= P || Z >= P) break; const w = Z * P + X; if (E[w] && T0[w] > HG[w] + 2) { m = Math.min(m, g - .3); break; } } } if (m < r) r = Math.max(1.1, m); // keep crowns out of the buildings they stand beside
@@ -40,6 +44,18 @@ function decodePage(buf, i, fb, meta, K) {
   const Q = []; { const q = part.q, v = new DataView(q.buffer, q.byteOffset, q.length); let p = 0; while (p < q.length) { const n = q[p + 1]; Q.push(q[p], n); p += 2; for (let j = 0; j < n * 2; j++, p += 2) Q.push(v.getInt16(p, true) / 16 + (j & 1 ? pz : px)); } }
   return { i, fb, nf, HG, HF, S, T, E, DI, WB: own(part.w), runs, off, FA, ft, SD, TR, TO, FU, FO, L: wm(part.l, 6, 4), C: wm(part.c, 4, 4), Q: new Float32Array(Q) };
 }
+// The city behind the port comes without its straightened corners: they follow from the walls. Every grid corner where the height changes moves onto the
+// nearest wall line, and the one nearest to a corner of the house moves right onto that corner. Inside the detailed windows (z...) the data has them already.
+function straighten(DI, FA, nf, T, px, pz, zones) {
+  const P = PAGE, N = P * P, fine = [], best = new Float32Array(N).fill(.95); for (const k in zones) if (k[0] === 'z') { const [, X, Z, w, d] = zones[k]; if (X < px + P && X + w > px && Z < pz + P && Z + d > pz) fine.push([X - px, Z - pz, X + w - px, Z + d - pz]); }
+  if (fine.some(q => q[0] <= 0 && q[1] <= 0 && q[2] >= P && q[3] >= P)) return;
+  const step = (x, z) => { let a = -1; for (let c = 0; c < 4; c++) { const X = x - (c & 1), Z = z - (c >> 1); if (X < 0 || Z < 0) continue; const t = T[Z * P + X]; if (a < 0) a = t; else if (t !== a) return true; } return x === 0 || z === 0; };
+  const set = (x, z, r, qx, qz) => { const k = z * P + x; if (r >= best[k]) return; for (const q of fine) if (x >= q[0] && z >= q[1] && x < q[2] && z < q[3]) return; if (!step(x, z)) return; best[k] = r; DI[k * 2] = Math.round(Math.max(-1.98, Math.min(1.98, qx - x)) * 64); DI[k * 2 + 1] = Math.round(Math.max(-1.98, Math.min(1.98, qz - z)) * 64); };
+  for (let j = 0; j < nf; j++) { const p = j * 18, ax = FA[p] / 16 - px, az = FA[p + 1] / 16 - pz, dx = FA[p + 2] / 16 - px - ax, dz = FA[p + 3] / 16 - pz - az, L = dx * dx + dz * dz; if (L < .01) continue; const l = Math.sqrt(L), nx = -dz / l, nz = dx / l, x0 = Math.min(ax, ax + dx) - .95, x1 = Math.max(ax, ax + dx) + .95;
+    for (let z = Math.max(0, Math.ceil(Math.min(az, az + dz) - .95)), e = Math.min(P - 1, Math.floor(Math.max(az, az + dz) + .95)); z <= e; z++) { let u = x0, v = x1; if (Math.abs(nx) > .02) { const m = ax - (z - az) * nz / nx, h = .95 / Math.abs(nx); u = Math.max(u, m - h); v = Math.min(v, m + h); }
+      for (let x = Math.max(0, Math.ceil(u)), f = Math.min(P - 1, Math.floor(v)); x <= f; x++) { const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)), X = ax + t * dx, Z = az + t * dz; set(x, z, Math.hypot(x - X, z - Z), X, Z); } } }
+  for (let j = 0; j < nf; j++) for (let s = 0; s < 4; s += 2) { const p = j * 18 + s, X = FA[p] / 16 - px, Z = FA[p + 1] / 16 - pz; let b = .9, bx = -1, bz = 0; for (let c = 0; c < 4; c++) { const x = Math.floor(X) + (c & 1), z = Math.floor(Z) + (c >> 1); if (x < 0 || z < 0 || x >= P || z >= P) continue; const r = Math.hypot(X - x, Z - z); if (r < b && step(x, z)) { b = r; bx = x; bz = z; } } if (bx >= 0) set(bx, bz, b * .2, X, Z); }
+}
 function makeWorld(meta) {
   const W = WW, D = WW, { H, G, names } = meta, CX = W >> 4, CZ = CX, A = 256, NP = PW * PW, X = {};
   const { ID, KIND, LEAF, GLASS, TREE } = kinds(names), WAT = ID.water, MUD = ID.mud, GHOST = ID.ghost, PAV = ID.paver;
@@ -50,10 +66,10 @@ function makeWorld(meta) {
   const HF = k => { const p = pF[k >> 23 << 5 | k >> 9 & 31]; return p ? p[k >> 5 & 0x3FE00 | k & 511] : 0; };
   const S = k => { const p = pS[k >> 23 << 5 | k >> 9 & 31]; return p ? p[k >> 5 & 0x3FE00 | k & 511] : cs && cs[ci(k)] ? cs[ci(k)] === 2 ? ID.asphalt : PAV : MUD; };
   const T = k => { const p = pT[k >> 23 << 5 | k >> 9 & 31]; return p ? p[k >> 5 & 0x3FE00 | k & 511] : ct ? Math.max(ct[ci(k)], cg[ci(k)]) : 1; }; // highest opaque block per column: used for sky light and sun shadows
-  const EID = k => { const p = pE[k >> 23 << 5 | k >> 9 & 31]; return p ? p[k >> 5 & 0x3FE00 | k & 511] : 0; };
+  const EID = k => { const i = k >> 23 << 5 | k >> 9 & 31, p = pE[i], v = p ? p[k >> 5 & 0x3FE00 | k & 511] : 0; return v && v + pg[i].fb; };
   const DX = k => { const p = pD[k >> 23 << 5 | k >> 9 & 31]; return p ? p[(k >> 5 & 0x3FE00 | k & 511) * 2] : 0; }, DZ = k => { const p = pD[k >> 23 << 5 | k >> 9 & 31]; return p ? p[(k >> 5 & 0x3FE00 | k & 511) * 2 + 1] : 0; };
   const wallAt = k => { const p = pW[k >> 23 << 5 | k >> 9 & 31]; if (!p) return 0; const c = k >> 5 & 0x3FE00 | k & 511; return p[c >> 3] >> (7 - (c & 7)) & 1; };
-  const fh = k => HG(k) + HF(k) / 254, FAC = new Float32Array(65536 * 18), FDX = new Float32Array(65536), FDZ = new Float32Array(65536), LN = new Float32Array(65536);
+  const fh = k => HG(k) + HF(k) / 254, FAC = new Float32Array(NWALL * 18), FDX = new Float32Array(NWALL), FDZ = new Float32Array(NWALL), LN = new Float32Array(NWALL);
   const wetAt = k => S(k) === MUD && HG(k) === 1, was = new Map(); // was: ground as it stood before anybody touched it, and what became of it
   const DECK = new Set(), EXC = new Map(), ROOF = {}, edits = new Map(), cache = new Map(); let cap = 600, lk = -1, lc = null;
   function addPage(p) {

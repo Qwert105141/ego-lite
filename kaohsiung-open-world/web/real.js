@@ -5,7 +5,7 @@ function makeReal(w, meta, SUN) {
   const DADO = new Uint8Array(256); for (const n of ['wall_mint', 'wall_sand', 'wall_blue']) DADO[ID[n]] = 1; const FAM = new Uint8Array(256).fill(ID.wall_mint); FAM[ID.floor_wood] = FAM[ID.floor_carpet] = ID.wall_sand; FAM[ID.floor_gym] = ID.wall_blue; // painted lower wall, by floor
   const INP = new Uint8Array(256); for (const n in ID) if (!/^(hangar|win_|town_win|rubble|red_glass|indoor|floor_|stair)/.test(n)) INP[ID[n]] = 1; // rooms are plastered inside
   const SOLID = new Uint8Array(256); for (let i = 1; i < 256; i++) SOLID[i] = KIND[i] === 1 && !TREE[i] && i !== ID.stair && i !== ID.ghost ? 1 : 0;
-  const NF = 65536, fdx = w.FDX, fdz = w.FDZ;
+  const NF = NWALL, fdx = w.FDX, fdz = w.FDZ;
   const cx = (x, z) => DX(z * W + x) / 64, cz = (x, z) => DZ(z * W + x) / 64;
   const soft = id => id === ID.dirt || id === ID.rubble || id === ID.mud;
   const TOPS = new Uint8Array(256); for (const n of ['grass', 'drygrass', 'asphalt', 'asphalt_w', 'concrete', 'brickpave', 'tilepave', 'paver', 'grasspave', 'road_red']) TOPS[ID[n]] = 1;
@@ -52,7 +52,7 @@ function makeReal(w, meta, SUN) {
   function v(p, x, y, z, f, id, su, sk, la, nx, ny, nz, fl) {
     if (p.n * 16 + 64 > p.ab.byteLength) { const q = new ArrayBuffer(p.ab.byteLength * 2); new Uint8Array(q).set(p.u); p.ab = q; p.i = new Int16Array(q); p.u = new Uint8Array(q); }
     const k = p.n * 8, u = p.n * 16 + 8; p.i[k] = Math.round((x - X0) * 256); p.i[k + 1] = Math.round(y * 160); p.i[k + 2] = Math.round((z - Z0) * 256); p.i[k + 3] = f;
-    p.u[u] = id; p.u[u + 1] = su * 255; p.u[u + 2] = sk * 255; p.u[u + 3] = la * 255; p.u[u + 4] = nx * 127; p.u[u + 5] = ny * 127; p.u[u + 6] = nz * 127; p.u[u + 7] = fl; p.n++;
+    p.u[u] = id; p.u[u + 1] = su * 255; p.u[u + 2] = sk * 255; p.u[u + 3] = la * 255; p.u[u + 4] = nx * 127; p.u[u + 5] = ny * 127; p.u[u + 6] = nz * 127; p.u[u + 7] = fl | f >> 16 << 2; p.n++;
   }
   const nb4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   return { ground, heights, hc, trace, sky, mesh(s, x_, z_, open) {

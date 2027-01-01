@@ -175,7 +175,7 @@ def extra_structures():
         if z_ == ZID: model(k, x, z, None, 0, 1.0, (2, 9))
     if ZID == 'z7': model('light', 1094, 2240, None, 0, 1.0, (4, 12)); model('signal', 1240, 2031, None, 0, 1.0, (3, 9))
     if ZID == 'z4': model('towerlt', 1905, 875, None, 0, 1.0)
-    tunnels(); viaducts(); bridges(); quayside(); platform(); ZID == 'z8' and navy(); lights()
+    tunnels(); viaducts(); bridges(); quayside(); ZID in NOPLAT or platform(); ZID == 'z8' and navy(); lights()
 def tunnels():
     """the cross-harbour tunnel: floor at the depth of s4, concrete box, water or ground above"""
     tb = tun; z, x = np.nonzero(tb); E_ = np.round(8 + g[z, x]).astype(int); V[z, x, :9] = 0; HG_ = E_ - 1; ce = np.where(over[z, x], 4, np.minimum(HG_ + 5, 7))
@@ -377,7 +377,7 @@ def lights():
             for o in (s['w'] / 2 + 1.2, s['w'] / 2 + 2.2):
                 n0 = len(LM['lamps']); lamp(a.x - d[1] * o, a.y + d[0] * o, 6)
                 if len(LM['lamps']) > n0: break
-    for x in range(600, 1300, 60): lamp(x + PX, 146 + PZ, 5)
+    for x in range(600, 1300, 60) if ZID not in NOPLAT else (): lamp(x + PX, 146 + PZ, 5)
     for r in SHORE:         # the quay itself, away from the crane rails
         for t in np.arange(20, r.length, 90):
             q = r.interpolate(t)

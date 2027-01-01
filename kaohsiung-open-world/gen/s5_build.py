@@ -82,4 +82,7 @@ for i in todo:
     else: f = np.clip(f + rng.uniform(-.5, .5), 1, 6 if a < 90 else 9 if a < 170 else 16 if a < 320 else 26)
     b['f'] = float(f)
 for b in B: b['f'] = max(1, int(round(b['f']))); b['roof'] = roofc(b['c'])
+if ZID == 'i6':      # paint and shade on the runway, the taxiways and the aprons are not buildings
+    _u = unary_union([r['g'].buffer({'runway': 31, 'taxiway': 12}[r['class']]) if r['g'].area == 0 else r['g'] for r in inf if r.get('subtype') == 'airport' and (r['class'] == 'apron' or r['class'] in ('runway', 'taxiway') and r['g'].area == 0)])
+    B = [b for b in B if b['p'].intersection(_u).area < .25 * b['p'].area or b['n']]
 pickle.dump(B, open(f'{GEO}/s5.pkl', 'wb')); print(ZID, 'buildings', len(B), dict(collections.Counter(b['k'] for b in B)), dict(collections.Counter(b['src'] for b in B)), 'edges', sum(len(b['p'].exterior.coords) - 1 for b in B), 'floors', np.percentile([b['f'] for b in B], [10, 50, 90, 99, 100]) if B else '', flush=True)

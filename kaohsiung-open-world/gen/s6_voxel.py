@@ -12,11 +12,11 @@ g, road, foot, deck, tun, over, cut, rbM, water, emb, bw, pon, plat, hiroad = [A
 lu = load('land_use'); inf = load('infrastructure'); seg = load('segment'); plc = load('place')
 sea = K['sea']
 V = np.zeros((D, W, H), 'u1')                      # everything above the ground
-EID = np.zeros((D, W), 'u2'); FAC = []; BID = np.zeros((D, W), 'i4'); WB = np.zeros((D, W), bool); out = []   # outlines used to straighten walls
+EID = np.zeros((D, W), 'u4'); FAC = []; BID = np.zeros((D, W), 'i4'); WB = np.zeros((D, W), bool); out = []   # outlines used to straighten walls
 NOTREE = road | foot | deck | water | plat | tun | cut | over | rbM | bw | pon
 _f = P1.astype('f4'); _b = [nd.uniform_filter(_f[..., k], 5) for k in range(3)]; lum = P1.mean(-1); exg = 2 * _b[1] - _b[0] - _b[2]; gr = _b[1] / np.maximum(_b[0], 4); _m = nd.uniform_filter(lum, 9); rough = np.sqrt(np.maximum(0, nd.uniform_filter(lum * lum, 9) - _m * _m)); del _f
 TREE = (exg > 15) & (gr > 1.17) & (rough > 7.5) & ~water; TREE = nd.binary_opening(TREE, iterations=1); veg = ((exg > 13) & (gr > 1.11) & (lum < 135) | TREE) & ~water; veg = nd.binary_opening(veg, iterations=1); yardM = ras([Polygon(q).buffer(10) for q, _ in HB.YARDS]); TREE &= ~yardM; veg &= ~yardM; NOTREE |= yardM
-if ZID in ('z1', 'z7'):       # the survey blurs parts of the hill, yet it is forest all over: fill in crowns wherever nothing is built
+if ZID in ('z1', 'z7', 'i1', 'i9'):       # the survey blurs parts of the hill, yet it is forest all over: fill in crowns wherever nothing is built
     hill = (g > 11) & ~water & (gr > 1.02) & ~nd.binary_dilation(road | foot, iterations=2); _n = nd.gaussian_filter(np.random.default_rng(5).random((D // 8, W // 8)), 1.2); _n = nd.zoom((_n - _n.mean()) / _n.std(), 8, order=1)[:D, :W]; hill &= _n > -.9; TREE |= hill; veg |= hill
 S = np.full((D, W), ID['concrete'], 'u1'); lum = P1.mean(-1); lum5 = nd.uniform_filter(lum, 5)
 
@@ -26,6 +26,15 @@ ind = ras(ptype('industrial', 'brownfield', 'construction')) | ras([r['g'].buffe
 S[ind] = np.where(lum5[ind] > 128, ID['apron'], ID['asphalt'])
 S[ras([r['g'] for r in inf if r['class'] in ('parking', 'motorcycle_parking', 'bus_station') and r['g'].area > 0])] = ID['asphalt']
 S[ras(ptype('plaza', 'pedestrian', 'marina'))] = ID['tilepave']
+if ZID == 'i6':       # the airport: aprons, taxiways and the runway of the survey
+    _a = [r for r in inf if r.get('subtype') == 'airport']; _w = lambda c, b: ras([r['g'].buffer(0) if r['g'].area > 0 else r['g'].buffer(b, cap_style='flat') for r in _a if r['class'] == c])
+    _c = nd.binary_dilation(_w('runway', 110) | _w('taxiway', 30) | _w('apron', 1), iterations=10) & _w('international_airport', 1); TREE &= ~_c; veg = (veg | _c) & ~(_w('runway', 30) | _w('taxiway', 11.5) | _w('apron', 1))      # nothing tall beside the runway
+    S[_w('international_airport', 1)] = ID['grass']; S[_w('apron', 1)] = ID['apron']; S[_w('taxiway', 11.5)] = ID['asphalt']; S[_w('runway', 30)] = ID['runway']
+    from shapely.ops import substring
+    for r in _a:
+        if r['class'] != 'runway' or r['g'].area > 0: continue
+        for t in np.arange(20, r['g'].length - 20, 60): S[ras(substring(r['g'], t, t + 30).buffer(.8, cap_style='flat'))] = ID['runway_w']
+        for o in (-27, 27): S[ras(r['g'].offset_curve(o).buffer(.5, cap_style='flat'))] = ID['runway_w']
 dw = nd.distance_transform_edt(~water); vf = nd.uniform_filter(veg.astype('f4'), 9)
 if ZID in ('z4', 'z5'): S[(exg > 9) & (gr < 1.12) & (lum5 > 92) & ~yardM & (dw > 30)] = ID['drygrass']
 if ZID in ('z1', 'z2', 'z3', 'z7'):       # the beaches on the seaward side of Cijin
@@ -33,7 +42,7 @@ if ZID in ('z1', 'z2', 'z3', 'z7'):       # the beaches on the seaward side of C
 if HB.NEWYARD: m_ = ras(Polygon([(3000, 755), (3560, 330), (3950, 350), (3960, 560), (3250, 1080)])); S[m_] = ID['apron']; veg &= ~m_; TREE &= ~m_
 S[veg] = ID['grass']; forest = nd.uniform_filter(TREE.astype('f4'), 9) > .6; S[forest] = ID['forest']
 slope = np.hypot(*np.gradient(nd.gaussian_filter(np.maximum(g, 0), 1.5))); S[(slope > .9) & ~veg & ~road & ~cut] = ID['drygrass']
-S[ras(ptype('grass'))] = ID['grass']; S[bw] = ID['quay']; S[plat] = ID['apron']; S[pon] = ID['deck_wood']
+S[ras(ptype('grass'))] = ID['grass']; S[ras([r['g'].buffer(0) for r in lu if ZID in LIGHT and r['class'] in ('park', 'village_green', 'garden', 'recreation_ground', 'golf_course') and 0 < r['g'].area < 1.5e6]) & (S != ID['tilepave']) & (S != ID['forest'])] = ID['grass']; S[bw] = ID['quay']; S[plat] = ID['apron']; S[pon] = ID['deck_wood']
 RAIL = [r for r in seg if r['subtype'] == 'rail' and not any('is_tunnel' in (q['values'] or []) for q in (r.get('rail_flags') or [])) and r['class'] != 'subway']
 S[ras([r['g'].buffer(1.7) for r in RAIL if r['class'] != 'light_rail']) & ~road] = ID['ballast']; S[ras([r['g'].buffer(1.9) for r in RAIL if r['class'] == 'light_rail']) & ~road] = ID['grasspave']
 S[foot] = ID['paver']; S[road] = ID['asphalt']; S[water] = ID['mud']
@@ -97,7 +106,9 @@ def shed_on(p, base, h, col):
     if np.hypot(*(c[1] - c[0])) < np.hypot(*(c[2] - c[1])): c = np.roll(c, -1, 0)
     t = rng.uniform(.4, .8); r = Polygon([c[0], c[0] + (c[1] - c[0]) * t, c[3] + (c[2] - c[3]) * t, c[3]]).intersection(q); 
     if r.is_empty: return
-    m, sub, x0, z0 = cellmask(r); z, x = np.nonzero(m); y = 8 + base + h - 1; V[z + z0, x + x0, y:y + 2] = ID['town_gray']; V[z + z0, x + x0, y + 2] = ID[col]; SHEDS.append((r, z + z0, x + x0))
+    m, sub, x0, z0 = cellmask(r); z, x = np.nonzero(m); y = 8 + base + h - 1
+    if y > H - 4: return
+    V[z + z0, x + x0, y:y + 2] = ID['town_gray']; V[z + z0, x + x0, y + 2] = ID[col]; SHEDS.append((r, z + z0, x + x0))
 def tank_on(p, base, h):
     c = p.representative_point(); x, z = int(c.x + rng.integers(-2, 3)), int(c.y + rng.integers(-2, 3))
     if BID[z, x] == nb: V[z, x, 8 + base + h - 2:8 + base + h + 1] = ID['chrome']
@@ -170,6 +181,7 @@ for b in B:
     if b['n'] in SPEC: r = SPEC[b['n']](b); (r and r[0] is not None and note(b, *r)); continue
     if any(t.contains(p.centroid) for t in SKIP): continue
     if k in ('town', 'lot'):
+        f = min(f, 60)          # the grid of blocks ends at 200 m
         col = str(rng.choice(TWn, p=TWp)); big = b['a'] > 330 or f > 7; h = 3 * f + 1
         if f == 1: h = 4
         if big and k == 'town':

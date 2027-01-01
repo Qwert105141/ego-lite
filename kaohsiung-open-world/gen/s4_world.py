@@ -27,14 +27,15 @@ for s in S_:
 sea0 = raw.difference(unary_union([g for g in BW + PON if not g.is_empty]))
 dl = nd.distance_transform_edt(ras(sea0)); PW, PD = 746, 138
 from numpy.lib.stride_tricks import sliding_window_view as swv
-q = nd.minimum_filter(dl[::4, ::4], size=(PD // 4 + 1, PW // 4 + 1), mode='nearest'); c = nd.uniform_filter(dl[::4, ::4], size=(PD // 4 + 1, PW // 4 + 1)); ocean = np.zeros(dl[::4, ::4].shape, bool); zx = dict(z1=(900, 2100), z2=(1200, 1200), z3=(1300, 1500), z4=(1300, 1700), z5=(1300, 1400), z6=(1300, 100), z7=(760, 60), z8=(900, 100))[ZID]; ocean[zx[1] // 4:, :zx[0] // 4] = 1
+q = nd.minimum_filter(dl[::4, ::4], size=(PD // 4 + 1, PW // 4 + 1), mode='nearest'); c = nd.uniform_filter(dl[::4, ::4], size=(PD // 4 + 1, PW // 4 + 1)); ocean = np.zeros(dl[::4, ::4].shape, bool); zx = dict(z1=(900, 2100), z2=(1200, 1200), z3=(1300, 1500), z4=(1300, 1700), z5=(1300, 1400), z6=(1300, 100), z7=(760, 60), z8=(900, 100)).get(ZID, (0, 0)); ocean[zx[1] // 4:, :zx[0] // 4] = 1
 ok = (q >= 34) & ocean; ok[:(PD // 2 + 12) // 4 + 1] = 0; ok[-(PD // 2 + 12) // 4:] = 0; ok[:, :(PW // 2 + 12) // 4 + 1] = 0; ok[:, -(PW // 2 + 12) // 4:] = 0
 c[~ok] = 1e9; i = np.unravel_index(c.argmin(), c.shape); PX, PZ = int(i[1] * 4 - PW // 2) - 560, int(i[0] * 4 - PD // 2) - 12; PX -= PX % 2
 if ZID == 'z1': PX, PZ = -554, 2258      # just fits between the beach and the window's corner
 elif ZID in ('z6', 'z7'): PX, PZ = (-546, 108) if ZID == 'z6' else (-546, 888)      # open water, clear of the fairway
 elif ZID == 'z8': PX, PZ = NP.PLAT8
+elif ZID in NOPLAT: PX = PZ = -20000        # a filled-in corner has no platform
 elif not ok.any(): raise SystemExit('no room for the platform')
-PLAT = box(560 + PX, 12 + PZ, 1306 + PX, 150 + PZ); say('platform offset', PX, PZ, PLAT.bounds)
+PLAT = box(560 + PX, 12 + PZ, 1306 + PX, 150 + PZ) if ZID not in NOPLAT else Polygon(); say('platform offset', PX, PZ, PLAT.bounds)
 sea = sea0.difference(PLAT).buffer(-.6).buffer(.6); water = ras(sea); bw = ras(BW) & ~water; pon = ras(PON) & ~water; plat = ras(PLAT); dw = nd.distance_transform_edt(~water)
 # ---------------------------------------------------------------- bare ground, metres above the quay
 g = np.interp(e, [0, 7, 20, 45, 90, 172], [0, 0, 14, 41, 86, 168]) if e.max() > 0 else np.zeros((D, W)); g = nd.gaussian_filter(g, 5) * np.clip((dw - 3) / 26, 0, 1); g[plat | bw | pon | water] = 0; g = np.where(water, 0, nd.gaussian_filter(g, 2))
