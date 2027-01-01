@@ -19,10 +19,10 @@ const POST = (gl, prog, touch) => {
   const mk = () => {
     // contact shade: eight taps on a spiral, only from surfaces close in depth
     P.ao = prog(FS, `in vec2 q;uniform vec4 pr;uniform vec2 px;out vec4 o;${DEP}
-      vec3 at(vec2 u){float z=lz(u);return vec3((u*2.-1.)*pr.xy*z,z);}
+      vec3 at(vec2 u){vec2 e=vec2(textureSize(dep,0));u=(floor(u*e)+.5)/e;float z=lz(u);return vec3((u*2.-1.)*pr.xy*z,z);}
       void main(){vec3 p=at(q);if(p.z>160.){o=vec4(1.);return;}vec3 a=at(q+vec2(px.x,0.))-p,b=p-at(q-vec2(px.x,0.)),c=at(q+vec2(0.,px.y))-p,d=p-at(q-vec2(0.,px.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));if(dot(n,p)>0.)n=-n;
         float r=.55,s=0.,j=fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))*6.283;vec2 sc=min(r/(p.z*pr.xy)*.5,vec2(.09));for(int i=0;i<10;i++){float t=(float(i)+.5)/10.,g=j+t*18.;vec3 v=at(q+vec2(cos(g),sin(g))*sc*t)-p;float l=length(v);s+=max(0.,dot(v,n)/(l+1e-4)-.10-.0016*p.z)*smoothstep(r*1.7,r*.4,l);}
-        o=vec4(clamp(1.-s*.19,0.,1.));}`);
+        o=vec4(mix(clamp(1.-s*.19,0.,1.),1.,smoothstep(80.,160.,p.z)));}`);
     // one lit volume per lamp: march through its cone, stop at the scene, walls and depth maps cut it
     P.vl = prog(`uniform mat4 vp;uniform vec3 cr,cu;uniform vec3 cam;uniform highp sampler2D ldt;out vec3 wp;flat out int id;void main(){id=gl_InstanceID;vec4 a=texelFetch(ldt,ivec2(0,id),0),e=texelFetch(ldt,ivec2(3,id),0);vec2 k=vec2(gl_VertexID==1||gl_VertexID==2||gl_VertexID==4?1.:-1.,gl_VertexID==2||gl_VertexID==4||gl_VertexID==5?1.:-1.);vec3 c=a.xyz-cam;float r=e.w,l=length(c);if(r<=0.){gl_Position=vec4(2.,2.,2.,1.);wp=vec3(0.);return;}
       if(l<r*1.5){gl_Position=vec4(k,0.,1.);wp=vec3(k,0.);}else{float s=l*r/sqrt(l*l-r*r);vec3 f=c/l,x=normalize(cross(f,vec3(0,1,0))+vec3(1e-5)),y=cross(x,f);vec4 g=vp*vec4(c+(x*k.x+y*k.y)*s,1.);gl_Position=vec4(g.xy,0.,g.w);wp=vec3(9.);}}`,
