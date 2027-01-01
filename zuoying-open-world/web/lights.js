@@ -1,0 +1,45 @@
+// Lamps, lanterns, signs, windows and headlights: which of them reach which piece of ground, and what stands in their way.
+const LTS = (() => {
+  const RW = 20, MX = 224, G = 64, CS = 4, K8 = 8; let gl, w, W, D, KIND, dT, gT, dA, gA, wt, smT, smF = [], NS = 4, SR = 512, n = 0, eye = [0, 0, 0], org = [0, 0], R = 110, dT1, gT1, sm1, touch = false; const B = new Map(), sh = [], stat = { n: 0, near: 0 };
+  const key = (x, z) => (z >> 5) * 128 + (x >> 5);
+  function init(g, world, t) {
+    gl = g; w = world; ({ W, D } = w); KIND = w.KIND; touch = t; NS = t ? 2 : 4; SR = t ? 384 : 512; R = t ? 72 : 110; dA = new Float32Array(RW * 4 * 256); gA = new Uint8Array(G * 2 * G * 4); wt = new Float32Array(G * G * K8);
+    const T = (u, f, a, b, fm, ty) => { const q = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, q); gl.texStorage2D(gl.TEXTURE_2D, 1, f, a, b); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return q; };
+    dT = T(0, gl.RGBA32F, RW, 256); gT = T(0, gl.RGBA8UI, G * 2, G);
+    const A = s => { const q = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, q); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.DEPTH_COMPONENT24, s, s, NS); for (const [a, b] of [[gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, a, b); return q; };
+    smT = A(SR); sm1 = A(1); for (let i = 0; i < NS; i++) { const f = smF[i] = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, smT, 0, i); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); } gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    for (let i = 0; i < NS; i++) sh.push({ i, f: smF[i], M: new Float32Array(16), on: 0, l: null });
+  }
+  // x, y, z where the light sits; r reach; c colour x strength; d direction; co, ci cosines of the outer and inner cone; v radius of lit air; k: 0 street, 1 shop (closes late), 2 always
+  const add = l => { l.co ??= -1.2; l.ci ??= l.co + .3; l.d ||= [0, -1, 0]; l.v ??= 0; l.k ??= 0; const k = key(l.x, l.z); (B.get(k) || B.set(k, []).get(k)).push(l); stat.n++; return l; };
+  const drop = l => { const a = B.get(key(l.x, l.z)), i = a ? a.indexOf(l) : -1; if (i >= 0) { a.splice(i, 1); stat.n--; } };
+  const solid = (x, y, z) => x < 0 || z < 0 || x >= W || z >= D ? 0 : w.T[z * W + x] >= y && KIND[w.get(x, y, z)] === 1 ? 1 : 0;
+  function ring(l, half = 9) { // distance to the first wall in 64 directions, a little below the light
+    const o = l.g ||= new Float32Array(64), y = Math.floor(l.y - (l.dn ?? 1.4)), y2 = Math.max(y - 1, Math.floor(l.y - 2.6)), a0 = Math.atan2(l.d[2], l.d[0]); for (let i = 0; i < 64; i++) { const a = (i - 64) / 10.18592; let q = 99; if (half < 4) { let da = Math.abs(a - a0) % 6.28318; if (da > 3.14159) da = 6.28318 - da; if (da > half) { o[i] = 1; continue; } } const cx = Math.cos(a), cz = Math.sin(a), st = l.r > 20 ? .8 : .45; for (let t = .5; t < l.r + 1; t += st) { const x = l.x + cx * t | 0, z = l.z + cz * t | 0; if (solid(x, y, z) && (y2 === y || solid(x, y2, z))) { q = t - st * .5; break; } } o[i] = q; } return o;
+  }
+  const dirty = (x0, z0, x1, z1) => { for (let b = (z0 - 24) >> 5; b <= (z1 + 24) >> 5; b++) for (let a = (x0 - 24) >> 5; a <= (x1 + 24) >> 5; a++) { const L = B.get(b * 128 + a); if (L) for (const l of L) l.g = null; } };
+  const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  let list = [];
+  // o: night 0..1, late, power, dyn: moving lights, max, vol (radius factor)
+  function frame(e, F, o) {
+    eye = e; n = 0; const lv = ss(.18, .5, o.night) * o.power; list.length = 0; const fx = e[0] + F[0] * 14, fz = e[2] + F[2] * 14, cap = Math.min(MX, o.max || (touch ? 72 : 176)); stat.near = 0;
+    if (lv > 0) { const L = [], C = Math.ceil(R / 32); for (let b = (e[2] >> 5) - C; b <= (e[2] >> 5) + C; b++) for (let a = (e[0] >> 5) - C; a <= (e[0] >> 5) + C; a++) { const A = B.get(b * 128 + a); if (A) for (const l of A) { const q = Math.hypot(l.x - fx, l.z - fz, Math.max(0, Math.abs(l.y - e[1]) - 30)); if (q < R - 14) { l.q = q; L.push(l); } } }
+      L.sort((a, b) => a.q - b.q); const m = cap - Math.min(o.dyn.length, 40), lim = L.length > m ? L[m].q : R - 14; for (const l of L) { if (l.q >= lim) break; const f = 1 - ss(lim * .8, lim, l.q), t = l.k === 1 && o.late ? (l.h ?? .5) < .22 ? .8 : 0 : 1; if (t * f > .01) list.push([l, lv * f * t]); } }
+    const N0 = list.length; for (const l of o.dyn) if (list.length < MX) list.push([l, (l.free ? 1 : lv) * o.power / Math.max(o.power, .001)]); stat.near = list.length;
+    // depth maps for the nearest lamps that shine down, and for the headlight of the car being driven
+    const S = []; for (let i = 0; i < list.length; i++) { const l = list[i][0]; if (l.s === 2 || l.s === 1 && l.q < 34) S.push([l.s === 2 ? -1 : l.q, i]); } S.sort((a, b) => a[0] - b[0]); const lim = S[NS] ? Math.min(34, S[NS][0]) : 34; for (const s of sh) s.on = 0;
+    // keep a lamp in the slot it had, so its map does not jump
+    const use = S.slice(0, NS).map(q => q[1]), free = new Set(sh.map(s => s.i)); for (const i of use) { const l = list[i][0]; if (l.sl !== undefined && sh[l.sl].l === l && free.has(l.sl)) free.delete(l.sl); else l.sl = undefined; } for (const i of use) { const l = list[i][0]; if (l.sl === undefined) { l.sl = [...free][0]; free.delete(l.sl); sh[l.sl].l = l; } const s = sh[l.sl]; s.on = l.s === 2 ? 1 : 1 - ss(lim * .7, lim * .98, l.q); if (s.on > .01) mat(s, l); else s.on = 0; }
+    gA.fill(0); wt.fill(0); org = [Math.floor(e[0] / CS) * CS - G * CS / 2, Math.floor(e[2] / CS) * CS - G * CS / 2];
+    for (let i = 0; i < list.length; i++) { const [l, k] = list[i], p = i * RW * 4, s = l.sl !== undefined && sh[l.sl].l === l ? sh[l.sl] : null; if (!l.g || l.mv) ring(l, l.mv ? l.half ?? 9 : 9); dA[p] = l.x; dA[p + 1] = l.y; dA[p + 2] = l.z; dA[p + 3] = l.r; dA[p + 4] = l.c[0] * k; dA[p + 5] = l.c[1] * k; dA[p + 6] = l.c[2] * k; dA[p + 7] = 0; dA[p + 8] = l.d[0]; dA[p + 9] = l.d[1]; dA[p + 10] = l.d[2]; dA[p + 11] = l.co; dA[p + 12] = l.ci; dA[p + 13] = s && s.on ? s.i : -1; dA[p + 14] = s ? s.on : 0; dA[p + 15] = l.v * (o.vol ?? 1); dA.set(l.g, p + 16);
+      const I = Math.max(l.c[0], l.c[1], l.c[2]) * k, x0 = Math.max(0, Math.floor((l.x - l.r - org[0]) / CS)), x1 = Math.min(G - 1, Math.floor((l.x + l.r - org[0]) / CS)), z0 = Math.max(0, Math.floor((l.z - l.r - org[1]) / CS)), z1 = Math.min(G - 1, Math.floor((l.z + l.r - org[1]) / CS)), cone = l.co > .2;
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const cx = org[0] + (x + .5) * CS - l.x, cz = org[1] + (z + .5) * CS - l.z, d2 = cx * cx + cz * cz; if (d2 > (l.r + 2.9) * (l.r + 2.9)) continue; if (cone && d2 > 36 && Math.abs(l.d[1]) < .7 && (cx * l.d[0] + cz * l.d[2]) / Math.sqrt(d2) < l.co - .25) continue; const v = I * Math.max(.02, 1 - d2 / (l.r * l.r)) / (d2 + 6), c = z * G + x, q = c * K8; let j = 0, mi = 1e9, mj = 0; for (; j < K8; j++) { const u = wt[q + j]; if (!u) break; if (u < mi) { mi = u; mj = j; } } if (j === K8) { if (v <= mi) continue; j = mj; } wt[q + j] = v; gA[(z * G * 2 + x * 2 + (j >> 2)) * 4 + (j & 3)] = i + 1; } }
+    n = list.length; gl.activeTexture(gl.TEXTURE0 + 16); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); if (n) { gl.bindTexture(gl.TEXTURE_2D, dT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RW, n, gl.RGBA, gl.FLOAT, dA, 0); } gl.bindTexture(gl.TEXTURE_2D, gT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, G * 2, G, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, gA);
+  }
+  function mat(s, l) { // looking along the light, relative to where it sits
+    const d = l.d, u0 = Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nm = v => { const q = Math.hypot(...v); return v.map(x => x / q); }, r = nm(cr(d, u0)), u = cr(r, d), f = 1 / Math.tan(l.fv || 1.08), nr = l.s === 2 ? .35 : .5, fr = l.r + 2, A = (fr + nr) / (nr - fr), C = 2 * fr * nr / (nr - fr); s.M.set([r[0] * f, u[0] * f, -d[0] * A, d[0], r[1] * f, u[1] * f, -d[1] * A, d[1], r[2] * f, u[2] * f, -d[2] * A, d[2], 0, 0, C, 0]);
+  }
+  const Ms = new Float32Array(64), bt = (u, t, k, g) => { if (!u) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(g || gl.TEXTURE_2D, t); gl.uniform1i(u, k); };
+  function bind(u, inSh) { if (u.lgo) gl.uniform4f(u.lgo, org[0], org[1], CS, n ? R : 0); else if (!u.ldt) return; bt(u.lgr, gT, 11); bt(u.ldt, dT, 12); if (u.lsm) { bt(u.lsm, inSh ? sm1 : smT, 13, gl.TEXTURE_2D_ARRAY); sh.forEach((s, i) => Ms.set(s.M, i * 16)); gl.uniformMatrix4fv(u.lsM, false, Ms); } }
+  return { init, add, drop, dirty, frame, bind, ring, sh, stat, get n() { return n; }, get SR() { return SR; }, get list() { return list; } };
+})();
