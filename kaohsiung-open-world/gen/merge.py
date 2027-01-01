@@ -53,7 +53,7 @@ for z in ORDER:
     if z in LIGHT: R, hdr, top_ = light(z, R, hdr, zw, zd, cx)
     p = 0; P = {}
     for k, n in m2['sizes'].items(): P[k] = x2[p:p + n]; p += n + (-n & 3)
-    if z in LIGHT: P['disp'] = np.zeros_like(P['disp']); P['sdf'] = np.full_like(P['sdf'], 255); P.update({k: P[k][:0] for k in ('furn', 'curb', 'quad', 'door', 'room', 'rib')}); m2['lifts'] = []
+    if z in LIGHT: P['disp'] = np.zeros_like(P['disp']); P['sdf'] = np.full_like(P['sdf'], 255); P.update({k: P[k][:0] for k in ('furn', 'curb', 'quad', 'door', 'room')}); m2['lifts'] = []
     M = (zw + 1) * (zd + 1); disp = np.stack([P['disp'][:M], P['disp'][M:]], -1).view('i1').reshape(zd + 1, zw + 1, 2); eid = sum(P['eid'][i * N:(i + 1) * N].astype('i4') << 8 * i for i in range(len(P['eid']) // N)).reshape(zd, zw); sdf = np.stack([P['sdf'][:N], P['sdf'][N:]], -1).reshape(zd, zw, 2); wal = np.unpackbits(P['wall'])[:N].reshape(zd, zw).astype(bool)
     u2 = lambda k, c: P[k].view('<u2').reshape(-1, c).astype('i4').copy(); inZ1 = (lambda x, zc: (x >= 1280) & (zc >= 1488)) if z == 'z7' else (lambda x, zc: np.zeros(np.shape(x), bool))
     bad = lambda x, zc, m_=0: (in_plat(x, zc, ox, oz, m_) if plat else np.zeros(np.shape(x), bool)) | inZ1(np.asarray(x) + x0, np.asarray(zc) + z0)   # local metres
@@ -162,6 +162,9 @@ def _shut(a, b, w, one):      # drive it once: a stack, a wall, a step or the se
             zi, xi = (a[1] + uz * t + ux * (o * sg + e) - B0z).astype(int), (a[0] + ux * t - uz * (o * sg + e) - B0x).astype(int); in_ = (zi >= 0) & (zi < D) & (xi >= 0) & (xi < W); zi, xi = zi[in_], xi[in_]
             if len(zi) < 2: continue
             h = H16[zi, xi].astype(int) / 16
+            for i_ in np.nonzero(h < 5)[0]:      # over water on a deck
+                r = RUN.get(((int(zi[i_]) + B0z) >> 4, (int(xi[i_]) + B0x) >> 4))
+                if r is not None and len(r) and ((r[:, 0] == (((int(zi[i_]) + B0z) & 15) << 4 | (int(xi[i_]) + B0x) & 15)) & (r[:, 1].astype(int) + r[:, 2] == 8)).any(): h[i_] = 7
             if h.min() < 5 or e == 0 and (np.abs(np.diff(h)) > 1.02).any(): return True
             if e == 0: continue
             for y, z_, x_ in zip(np.round(h).astype(int).tolist(), zi.tolist(), xi.tolist()):
@@ -190,6 +193,31 @@ for z in ORDER:
         if ok and not (p['lv'] or len(_n[i]) > 2 or len(_n[j]) > 2) and _shut(_n[i], _n[j], s['w'], s['ow'] != 0): ok = 0; _c['closed by what stands on it'] += 1
         _seen.add((min(i, j), max(i, j))); _e.append([i, j, s['w'], int(s['ow'] != 0), 3 if s['s'] == 'parking_aisle' else _cls.get(s['c'], 2), ok]); _c['put back'] += 1
     del K
+# a bridge that stops a step short of the bank: the cells of open water left on the way get the same deck, a rail across the way goes
+_ng = _nr = 0; _brd = np.array([[0, 6, 1, ID['concrete']], [0, 7, 1, ID['asphalt']]], 'u1')
+for e in _e:
+    a, b = _n[e[0]], _n[e[1]]
+    if not e[5] or len(a) > 2 or len(b) > 2: continue
+    l = float(np.hypot(b[0] - a[0], b[1] - a[1])); w = max(1.7, e[2] / 2)
+    if l < .1: continue
+    ux, uz = (b[0] - a[0]) / l, (b[1] - a[1]) / l; t = np.arange(-1, l + 1.1, .5); o = np.arange(-w, w + .1, .5); tt, oo = (q.ravel() for q in np.meshgrid(t, o, indexing='ij')); X_, Z_ = np.floor(a[0] + ux * tt - uz * oo).astype(int), np.floor(a[1] + uz * tt + ux * oo).astype(int)
+    in_ = (X_ >= B0x) & (X_ < B1x) & (Z_ >= B0z) & (Z_ < B1z); low = np.zeros(len(tt), bool); low[in_] = (H16[Z_[in_] - B0z, X_[in_] - B0x] < 40) & (S[Z_[in_] - B0z, X_[in_] - B0x] == ID['mud'])      # the sea, not the open ramp of a tunnel
+    if not low.any(): continue
+    gap, rl_, mid = set(), set(), set()
+    for x_, z_, o_, t_ in zip(X_[low].tolist(), Z_[low].tolist(), oo[low].tolist(), tt[low].tolist()):
+        r = RUN.get((z_ >> 4, x_ >> 4)); r = r[r[:, 0] == ((z_ & 15) << 4 | x_ & 15)] if r is not None and len(r) else np.zeros((0, 4), 'u1'); top_ = r[:, 1].astype(int) + r[:, 2]
+        if not (top_ == 8).any():
+            if not ((r[:, 1] <= 9) & (top_ > 8)).any():
+                gap.add((x_, z_))
+                if abs(o_) < .3: mid.add(round(t_ * 2))
+        elif abs(o_) < w - .2 and ((r[:, 1] == 8) & (r[:, 2] == 1) & (r[:, 3] == ID['rail'])).any(): rl_.add((x_, z_))
+    if len(mid) > 28: continue      # no bridge at all: a ferry line or a road the sea took
+    for x_, z_ in gap:
+        k_ = (z_ >> 4, x_ >> 4); c_ = _brd.copy(); c_[:, 0] = (z_ & 15) << 4 | x_ & 15; r = RUN.get(k_); r = c_ if r is None or not len(r) else np.concatenate([r, c_]); RUN[k_] = r[np.lexsort((r[:, 1], r[:, 0]))]
+    for x_, z_ in rl_:
+        k_ = (z_ >> 4, x_ >> 4); r = RUN[k_]; RUN[k_] = r[~((r[:, 0] == ((z_ & 15) << 4 | x_ & 15)) & (r[:, 1] == 8) & (r[:, 3] == ID['rail']))]
+    if gap or rl_: _ng += len(gap); _nr += len(rl_); print('bridge end', round(a[0]), round(a[1]), round(b[0]), round(b[1]), 'cells', len(gap), 'rails', len(rl_))
+print('bridge ends joined to the bank: cells', _ng, 'rails', _nr, flush=True)
 # the same drive along every road on the ground of the joined map: a house of the next window can stand in the way
 _gr = [k for k, e in enumerate(_e) if e[5] and len(_n[e[0]]) == 2 and len(_n[e[1]]) == 2 and _shut(_n[e[0]], _n[e[1]], e[2], e[3])]; _cut = set(_gr); _bk = 0
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
@@ -205,6 +233,11 @@ for k in _cut: _e[k][5] = 0
 print('places cut off', int(lost.sum()), 'of', int(_in0.sum()))
 print('roads with something in the way', len(_gr), 'kept as the only way', _bk, flush=True)
 print('road pieces over the seams', dict(_c), 'new junctions', len(_new), flush=True)
+import seams
+_new_d = seams.fix(_n, _e, base['port']['ribs'], H16, S, RUN, ID, B0x, B0z); _t0 = len(TREE)
+for r in _new_d:      # no tree grows through a new piece of deck
+    _l = np.hypot(r[3] - r[0], r[4] - r[1]); _d = ((r[3] - r[0]) / _l, (r[4] - r[1]) / _l); _q, _p = TREE[:, 0] - r[0], TREE[:, 1] - r[1]; TREE = TREE[~((_q * _d[0] + _p * _d[1] > -3) & (_q * _d[0] + _p * _d[1] < _l + 3) & (abs(-_q * _d[1] + _p * _d[0]) < r[6] / 2 + 3))]
+print('trees under new decks', _t0 - len(TREE), flush=True)
 N_, E_ = np.array([q[:2] for q in base['roads']['n']]), base['roads']['e']
 used = sorted({i for e in E_ for i in e[:2]}); ren = {i: k for k, i in enumerate(used)}; base['roads'] = dict(n=[base['roads']['n'][i] for i in used], e=[[ren[e[0]], ren[e[1]], *e[2:]] for e in E_]); print('road nodes', len(used), 'edges', len(E_))
 # ---- pages

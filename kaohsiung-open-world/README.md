@@ -5,7 +5,7 @@
 ## 資料夾
 
 - `web/`：網頁端。`index.html` 旁邊需要產生器輸出的 `base.json`、`outl.json`（遠處樓房輪廓，開場後才載入）、`p-欄-列.json`（每塊 512 公尺）、`routes.json`、`map.jpg`、`ground.jpg`。
-- `gen/`：產生器。各段依序執行 `s0_outlines`、`s1_ground`、`s2_shadow`、`s3_roads`、`s4_world`、`s5_build`、`build`（`ZONE=z1` … `z7`、`z9` … `z14`，以及內陸的 `i1` … `i9`、`i2s`、`i3s`）；`z8` 先執行 `navy_base.py`，再執行 `s4_world.py` 與 `build.py`。接著 `far.py`（區外地面與海圖底圖）、`merge.py` 把二十五段併成一張地圖（內陸 `i*` 只留外觀、道路與碰撞，沒有室內）、接回跨越邊界的道路並切成小塊，`far2.py` 產生遠景、補上場區的連絡路徑，`routes.py` 產生航線。
+- `gen/`：產生器。各段依序執行 `s0_outlines`、`s1_ground`、`s2_shadow`、`s3_roads`、`s4_world`、`s5_build`、`build`（`ZONE=z1` … `z7`、`z9` … `z14`，以及內陸的 `i1` … `i9`、`i2s`、`i3s`）；`z8` 先執行 `navy_base.py`，再執行 `s4_world.py` 與 `build.py`。接著 `far.py`（區外地面與海圖底圖）、`merge.py` 把二十五段併成一張地圖（內陸 `i*` 只留外觀、道路與碰撞，沒有室內）、接回跨越邊界的道路並切成小塊（`seams.py` 沿每條路走一遍，把窗格邊界缺的高架橋面與地下道引道補上，直到沒有斷口），`far2.py` 產生遠景、補上場區的連絡路徑，`routes.py` 產生航線。
   環境變數 `KH_GEO` 指向圖資資料夾，`KH_OUT` 指向輸出資料夾。
 - `tools/`：下載與對位圖資（空拍、電子地圖、Overture／OSM 向量、高程、Sentinel-2、公共場所點位）。
 - `checks/`：以 Playwright 逐項檢查的腳本。
