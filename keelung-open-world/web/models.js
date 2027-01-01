@@ -5,7 +5,9 @@ const MDL = (() => {
   function B(real, lo) {
     const V = [], I = []; let part = 0, off = [0, 0, 0], n = 0;
     const vert = (p, nr, c, m) => { V.push(p[0] + off[0], p[1] + off[1], p[2] + off[2], nr[0], nr[1], nr[2], part, c[0], c[1], c[2], m); return n++; };
-    const col = c => typeof c === 'string' ? hex(c) : c;
+    // haze grey is mixed darker for the daylight of the realistic style, or the low sun bleaches whole ships to cream
+    const HAZE = { '#97a2a7': '#788389', '#8b969b': '#6d787e', '#8f9a9f': '#717c82', '#7d888d': '#646f75', '#9aa5a9': '#7b868b' };
+    const col = c => typeof c === 'string' ? hex(b.haze && HAZE[c] || c) : c;
     const rot = (p, r) => { let [x, y, z] = p; if (!r) return p; const [a, b, c] = r; let s = Math.sin(a), k = Math.cos(a); [y, z] = [y * k - z * s, y * s + z * k]; s = Math.sin(b); k = Math.cos(b); [x, z] = [x * k + z * s, -x * s + z * k]; s = Math.sin(c); k = Math.cos(c); [x, y] = [x * k - y * s, x * s + y * k]; return [x, y, z]; };
     const b = {
       real, V, I, part(i) { part = i; return b; }, at(x, y, z) { off = [x, y, z]; return b; },
