@@ -1,7 +1,7 @@
 // Lamps, lanterns, signs, windows and headlights: which of them reach which piece of ground, and what stands in their way.
 const LTS = (() => {
   const RW = 20, MX = 224, G = 64, CS = 4, K8 = 8; let gl, w, W, D, KIND, dT, gT, dA, gA, wt, smT, smF = [], NS = 4, SR = 512, n = 0, eye = [0, 0, 0], org = [0, 0], R = 110, dT1, gT1, sm1, touch = false; const B = new Map(), sh = [], stat = { n: 0, near: 0 };
-  const key = (x, z) => (z >> 5) * 128 + (x >> 5);
+  const key = (x, z) => (Math.floor(z) >> 5) * 65536 + (Math.floor(x) >> 5);
   function init(g, world, t) {
     gl = g; w = world; ({ W, D } = w); KIND = w.KIND; touch = t; NS = t ? 2 : 4; SR = t ? 384 : 512; R = t ? 72 : 110; dA = new Float32Array(RW * 4 * 256); gA = new Uint8Array(G * 2 * G * 4); wt = new Float32Array(G * G * K8);
     const T = (u, f, a, b, fm, ty) => { const q = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, q); gl.texStorage2D(gl.TEXTURE_2D, 1, f, a, b); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return q; };
@@ -13,17 +13,17 @@ const LTS = (() => {
   // x, y, z where the light sits; r reach; c colour x strength; d direction; co, ci cosines of the outer and inner cone; v radius of lit air; k: 0 street, 1 shop (closes late), 2 always
   const add = l => { l.co ??= -1.2; l.ci ??= l.co + .3; l.d ||= [0, -1, 0]; l.v ??= 0; l.k ??= 0; const k = key(l.x, l.z); (B.get(k) || B.set(k, []).get(k)).push(l); stat.n++; return l; };
   const drop = l => { const a = B.get(key(l.x, l.z)), i = a ? a.indexOf(l) : -1; if (i >= 0) { a.splice(i, 1); stat.n--; } };
-  const solid = (x, y, z) => x < 0 || z < 0 || x >= W || z >= D ? 0 : w.T[z * W + x] >= y && KIND[w.get(x, y, z)] === 1 ? 1 : 0;
+  const solid = (x, y, z) => !w.has(x, z) ? 0 : w.T[w.k(x, z)] >= y && KIND[w.get(x, y, z)] === 1 ? 1 : 0;
   function ring(l, half = 9) { // distance to the first wall in 64 directions, a little below the light
-    const o = l.g ||= new Float32Array(64), y = Math.floor(l.y - (l.dn ?? 1.4)), y2 = Math.max(y - 1, Math.floor(l.y - 2.6)), a0 = Math.atan2(l.d[2], l.d[0]); for (let i = 0; i < 64; i++) { const a = (i - 64) / 10.18592; let q = 99; if (half < 4) { let da = Math.abs(a - a0) % 6.28318; if (da > 3.14159) da = 6.28318 - da; if (da > half) { o[i] = 1; continue; } } const cx = Math.cos(a), cz = Math.sin(a), st = l.r > 20 ? .8 : .45; for (let t = .5; t < l.r + 1; t += st) { const x = l.x + cx * t | 0, z = l.z + cz * t | 0; if (solid(x, y, z) && (y2 === y || solid(x, y2, z))) { q = t - st * .5; break; } } o[i] = q; } return o;
+    const o = l.g ||= new Float32Array(64), y = Math.floor(l.y - (l.dn ?? 1.4)), y2 = Math.max(y - 1, Math.floor(l.y - 2.6)), a0 = Math.atan2(l.d[2], l.d[0]); for (let i = 0; i < 64; i++) { const a = (i - 64) / 10.18592; let q = 99; if (half < 4) { let da = Math.abs(a - a0) % 6.28318; if (da > 3.14159) da = 6.28318 - da; if (da > half) { o[i] = 1; continue; } } const cx = Math.cos(a), cz = Math.sin(a), st = l.r > 20 ? .8 : .45; for (let t = .5; t < l.r + 1; t += st) { const x = Math.floor(l.x + cx * t), z = Math.floor(l.z + cz * t); if (solid(x, y, z) && (y2 === y || solid(x, y2, z))) { q = t - st * .5; break; } } o[i] = q; } return o;
   }
-  const dirty = (x0, z0, x1, z1) => { for (let b = (z0 - 24) >> 5; b <= (z1 + 24) >> 5; b++) for (let a = (x0 - 24) >> 5; a <= (x1 + 24) >> 5; a++) { const L = B.get(b * 128 + a); if (L) for (const l of L) l.g = null; } };
+  const dirty = (x0, z0, x1, z1) => { if (x0 === undefined) { for (const L of B.values()) for (const l of L) l.g = null; return; } for (let b = (z0 - 24) >> 5; b <= (z1 + 24) >> 5; b++) for (let a = (x0 - 24) >> 5; a <= (x1 + 24) >> 5; a++) { const L = B.get(b * 65536 + a); if (L) for (const l of L) l.g = null; } };
   const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   let list = [];
   // o: night 0..1, late, power, dyn: moving lights, max, vol (radius factor)
   function frame(e, F, o) {
     eye = e; n = 0; const lv = ss(.18, .5, o.night) * o.power; list.length = 0; const fx = e[0] + F[0] * 14, fz = e[2] + F[2] * 14, cap = Math.min(MX, o.max || (touch ? 72 : 176)); stat.near = 0;
-    if (lv > 0) { const L = [], C = Math.ceil(R / 32); for (let b = (e[2] >> 5) - C; b <= (e[2] >> 5) + C; b++) for (let a = (e[0] >> 5) - C; a <= (e[0] >> 5) + C; a++) { const A = B.get(b * 128 + a); if (A) for (const l of A) { const q = Math.hypot(l.x - fx, l.z - fz, Math.max(0, Math.abs(l.y - e[1]) - 30)); if (q < R - 14) { l.q = q; L.push(l); } } }
+    if (lv > 0) { const L = [], C = Math.ceil(R / 32); for (let b = (e[2] >> 5) - C; b <= (e[2] >> 5) + C; b++) for (let a = (e[0] >> 5) - C; a <= (e[0] >> 5) + C; a++) { const A = B.get(b * 65536 + a); if (A) for (const l of A) { const q = Math.hypot(l.x - fx, l.z - fz, Math.max(0, Math.abs(l.y - e[1]) - 30)); if (q < R - 14) { l.q = q; L.push(l); } } }
       L.sort((a, b) => a.q - b.q); const m = cap - Math.min(o.dyn.length, 40), lim = L.length > m ? L[m].q : R - 14; for (const l of L) { if (l.q >= lim) break; const f = 1 - ss(lim * .8, lim, l.q), t = l.k === 1 && o.late ? (l.h ?? .5) < .22 ? .8 : 0 : 1; if (t * f > .01) list.push([l, lv * f * t]); } }
     const N0 = list.length; for (const l of o.dyn) if (list.length < MX) list.push([l, (l.free ? 1 : lv) * o.power / Math.max(o.power, .001)]); stat.near = list.length;
     // depth maps for the nearest lamps that shine down, and for the headlight of the car being driven

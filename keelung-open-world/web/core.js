@@ -1,165 +1,166 @@
-// Unpacks the two downloads: heights and distances were stored as differences and byte planes, trees as one record each.
-function decodeWorld(raw, meta, x2, m2) {
-  const { W, D, H, names } = meta, N = W * D, CX = W >> 4, CZ = D >> 4, id = n => names.indexOf(n); let o = CX * CZ * 4;
-  const hdr = new Uint32Array(raw.slice(0, o).buffer), lo = raw.subarray(o, o += N), hi = raw.subarray(o, o += N), S = raw.slice(o, o += N), HG = new Uint8Array(N), HF = new Int8Array(N), up = new Int32Array(W);
-  for (let z = 0, k = 0; z < D; z++) { let a = 0; for (let x = 0; x < W; x++, k++) { const v = lo[k] | hi[k] << 8; a += v >> 1 ^ -(v & 1); const h = up[x] += a, g = h + 8 >> 4; HG[k] = g; HF[k] = Math.round((h - g * 16) * 15.875); } }
-  const X = {}, SZ = m2.sizes; let p = 0; const part = {}; for (const k in SZ) { part[k] = x2.subarray(p, p + SZ[k]); p += SZ[k] + (-SZ[k] & 3); }
-  const own = b => b.slice(), u16 = b => new Uint16Array(own(b).buffer), M = (W + 1) * (D + 1), zip = (b, n, t) => { const r = new t(n * 2), q = new Uint8Array(r.buffer); for (let i = 0; i < n; i++) { q[i * 2] = b[i]; q[i * 2 + 1] = b[n + i]; } return r; };
-  X.disp = new Int8Array(zip(part.disp, M, Uint8Array).buffer); X.eid = new Uint16Array(zip(part.eid, N, Uint8Array).buffer); X.sdf = zip(part.sdf, N, Uint8Array); for (const k of ['fac', 'line', 'curb']) X[k] = u16(part[k]); for (const k of ['tree', 'furn', 'quad', 'wall', 'door', 'room']) X[k] = own(part[k]); X.roof = { }; // no curved roofs here
-  // trees grow into blocks: leaves first, so walls and bridges replace them
-  const n0 = meta.runs, R = [0, 1, 2, 3].map(i => raw.subarray(o + i * n0, o + (i + 1) * n0)), cell = new Uint8Array(N), K = [], LV = [id('leaf_dark'), id('leaf_mid'), id('leaf_light')], TK = id('trunk'), TT = id('trunk_thin');
-  { let q = 0; for (let k = 0; k < CX * CZ; k++) { const bx = k % CX * 16, bz = (k / CX | 0) * 16; for (const e = q + hdr[k]; q < e; q++) { const w = (bz + (R[0][q] >> 4)) * W + bx + (R[0][q] & 15); if (R[1][q] - HG[w] < 26) cell[w] = 1; } } }
-  const cnt = new Uint32Array(CX * CZ), dv = new DataView(X.tree.buffer), add = (x, z, y, n, i) => { if (n < 1) return; const k = (z >> 4) * CX + (x >> 4); K.push(k, (z & 15) << 4 | x & 15, y, n, i); cnt[k]++; };
-  for (let i = 0; i < X.tree.length; i += 8) { const x = dv.getUint16(i, true) / 16, z = dv.getUint16(i + 2, true) / 16, r = X.tree[i + 4] / 30, h = X.tree[i + 5], c = X.tree[i + 6] / 20, k = X.tree[i + 7], xi = x | 0, zi = z | 0, y = HG[zi * W + xi] + 1, q = Math.ceil(r), l = LV[k < 3 ? k : 1];
-    for (let b = Math.max(0, zi - q); b <= Math.min(D - 1, zi + q); b++) for (let a = Math.max(0, xi - q); a <= Math.min(W - 1, xi + q); a++) { const m = 1 - ((a + .5 - x) ** 2 + (b + .5 - z) ** 2) / (r + .3) ** 2, w = b * W + a; if (m <= 0 || cell[w]) continue; const s = Math.sqrt(m), t = Math.round(y + h + c * .9 + s * c * .75), u = Math.max(Math.round(y + h + c * .5 - s * c * .55), HG[w] + 1); add(a, b, u, t - u, l); }
-    if (!cell[zi * W + xi]) add(xi, zi, y, h + 1, r < 3 ? TT : TK); }
-  const off = new Uint32Array(CX * CZ + 1); for (let k = 0; k < CX * CZ; k++) off[k + 1] = off[k] + hdr[k] + cnt[k]; const runs = new Uint8Array(off[CX * CZ] * 4), at = off.slice(); for (let i = 0; i < K.length; i += 5) { const p = at[K[i]]++ * 4; runs[p] = K[i + 1]; runs[p + 1] = K[i + 2]; runs[p + 2] = K[i + 3]; runs[p + 3] = K[i + 4]; }
-  { let q = 0; for (let k = 0; k < CX * CZ; k++) for (let e = hdr[k], p = at[k] * 4; e--; q++) { runs[p++] = R[0][q]; runs[p++] = R[1][q]; runs[p++] = R[2][q]; runs[p++] = R[3][q]; } }
-  return [{ HG, HF, S, runs, off }, X];
-}
-// Shared by the page and its worker: world decoding + chunk meshing.
-function makeWorld(raw, meta, x2, m2) {
-  const { W, D, H, G, names } = meta, CX = W >> 4, CZ = D >> 4, A = 256;
+// The city comes in packs of 512 x 512 m. The page keeps the ones around the player in arrays that wrap round (a position goes to its remainder), so nothing is moved when the view travels on.
+const FL = v => Math.floor(v) || 0; // whole metres, also west and north of the harbour where positions are negative
+const PACK = 512, HOME = [0, 0, 2176, 3456]; // HOME: the harbour basin, whose water lies still and belongs to the blocks; outside it the open sea is drawn in one piece
+const athome = (x, z) => x >= HOME[0] && z >= HOME[1] && x < HOME[2] && z < HOME[3];
+// names of the blocks -> numbers and kinds. 0 air, 1 opaque, 2 water, 3 cut-out cube, 4 plant (crossed quads), 5 thin post. Rooms are 'indoor' cells: air, with their own light.
+function blockTables(names) {
   const ID = {}; names.forEach((n, i) => ID[n] = i);
-  const { HG, HF, S, runs, off } = raw, TILE = 0;
-  // 0 air, 1 opaque, 2 water, 3 cut-out cube, 4 plant (crossed quads), 5 thin post. Rooms are 'indoor' cells: air, with their own light.
-  const KIND = new Uint8Array(256).fill(1);
-  KIND[0] = KIND[ID.indoor] = 0; KIND[ID.water] = 2; KIND[ID.rail] = 3; KIND[ID.reed] = KIND[ID.flower_o] = KIND[ID.flower_r] = 4; KIND[ID.post] = KIND[ID.trunk_thin] = KIND[ID.lamp] = 5;
+  const KIND = new Uint8Array(256).fill(1); KIND[0] = KIND[ID.indoor] = 0; KIND[ID.water] = 2; KIND[ID.rail] = 3; KIND[ID.reed] = KIND[ID.flower_o] = KIND[ID.flower_r] = 4; KIND[ID.post] = KIND[ID.trunk_thin] = KIND[ID.lamp] = 5;
   const LEAF = new Uint8Array(256), GLASS = new Uint8Array(256), TREE = new Uint8Array(256);
   for (const n of names) { const i = ID[n]; if (n.startsWith('leaf_')) LEAF[i] = TREE[i] = 1; if (n.startsWith('win_') || n === 'town_win' || n === 'red_glass') GLASS[i] = 1; if (/trunk/.test(n)) TREE[i] = 1; }
-  // straight walls, facades, curved roofs
-  const X = x2, DISP = X.disp, EID = X.eid, ROOF = X.roof, FAC = X.fac, WB = X.wall, wallAt = k => WB ? WB[k >> 3] >> (7 - (k & 7)) & 1 : 0, fh = k => HG[k] + HF[k] / 254;
-  const WAT = ID.water, MUD = ID.mud, GHOST = ID.ghost, wetAt = k => HG[k] === 1, was = new Map(); // was: ground as it stood before anybody touched it
-  const DECK = new Set(); if (X.deck) { const e = new Uint16Array(X.deck.buffer); for (let i = 0; i < e.length; i += 2) DECK.add(e[i + 1] * W + e[i]); }
-  const EXC = new Map(); if (X.exc) { const e = new Uint16Array(X.exc.buffer); for (let i = 0; i < e.length; i += 3) { const k = e[i + 1] * W + e[i]; (EXC.get(k) || EXC.set(k, new Uint8Array(H)).get(k))[e[i + 2]] = 1; } }
-  const edits = new Map(), cache = new Map();
-  let cap = 600;
+  return { ID, KIND, LEAF, GLASS, TREE };
+}
+// Unpacks one download: heights and distances were stored as differences and byte planes, trees as one record each, woods only as ground they stand on.
+function decodePack(meta, raw, names) {
+  const Q = PACK, N = Q * Q, NC = 1024, { ID, KIND } = blockTables(names), X0 = meta.i * Q, Z0 = meta.j * Q; let o = NC * 4;
+  const hdr = new Uint32Array(raw.slice(0, o).buffer), cb = new Uint16Array(raw.slice(o, o += NC * 2).buffer), lo = raw.subarray(o, o += N), hi = raw.subarray(o, o += N), S = raw.slice(o, o += N), HG = new Uint16Array(N), HF = new Int8Array(N), up = new Int32Array(Q);
+  for (let z = 0, k = 0; z < Q; z++) { let a = 0; for (let x = 0; x < Q; x++, k++) { const v = lo[k] | hi[k] << 8; a += v >> 1 ^ -(v & 1); const h = up[x] += a, g = h + 8 >> 4; HG[k] = g; HF[k] = Math.round((h - g * 16) * 15.875); } }
+  const n0 = meta.runs, R = [0, 1, 2, 3].map(i => raw.subarray(o + i * n0, o + (i + 1) * n0)); o += n0 * 4; const SZ = meta.sizes, part = {}; for (const k in SZ) part[k] = raw.subarray(o, o += SZ[k]);
+  const none = new Uint8Array(0), zip = (b, t) => { if (!b) return new t(0); const n = b.length >> 1, r = new t(n * 2 / t.BYTES_PER_ELEMENT), q = new Uint8Array(r.buffer); for (let i = 0; i < n; i++) { q[i * 2] = b[i]; q[i * 2 + 1] = b[n + i]; } return r; }, turn = (b, m) => { const u = zip(b, Uint16Array), n = u.length / m | 0, r = new Uint16Array(u.length); for (let c = 0; c < m; c++) for (let i = 0; i < n; i++) r[i * m + c] = u[c * n + i]; return r; };
+  const disp = zip(part.disp, Int8Array), eid = zip(part.eid, Uint16Array), sdf = zip(part.sdf, Uint8Array), wall = (part.wall || none).slice();
+  // everything below is in metres of the whole map
+  const fu = turn(part.fac, 18), fac = new Float32Array(fu.length); for (let i = 0; i < fu.length; i++) { const c = i % 18; fac[i] = c < 4 ? fu[i] / 16 - 512 + (c & 1 ? Z0 : X0) : c > 9 && c < 17 ? fu[i] / 32 : fu[i]; }
+  const loc = (b, m, n) => { const u = turn(b, m), r = new Float32Array(u.length); for (let i = 0; i < u.length; i++) { const c = i % m; r[i] = c < n ? u[i] / 64 - 24 + (c & 1 ? Z0 : X0) : u[i]; } return r; }, line = loc(part.line, 6, 4), curb = loc(part.curb, 4, 4);
+  const u16 = (b, p) => b[p] | b[p + 1] << 8, quad = [], furn = [], door = [], room = []; { const b = part.quad || none; for (let p = 0; p < b.length;) { const c = b[p], n = b[p + 1], q = [c]; p += 2; for (let i = 0; i < n; i++, p += 4) q.push(u16(b, p) / 64 - 24 + X0, u16(b, p + 2) / 64 - 24 + Z0); quad.push(q); } }
+  { const b = part.furn || none; for (let p = 0; p < b.length; p += 8) furn.push(b[p], u16(b, p + 1), u16(b, p + 3) / 16 + X0, u16(b, p + 5) / 16 + Z0, b[p + 7]); }
+  { const b = part.door || none; for (let p = 0; p < b.length; p += 9) door.push([u16(b, p) / 16 + X0, u16(b, p + 2) / 16 + Z0, u16(b, p + 4), b[p + 6], b[p + 7], b[p + 8]]); }
+  { const b = part.room || none; for (let p = 0; p < b.length; p += 19) room.push([u16(b, p), u16(b, p + 2), u16(b, p + 4), u16(b, p + 6) / 16 + X0, u16(b, p + 8) / 16 + Z0, u16(b, p + 10) / 16, u16(b, p + 12) / 16, b[p + 14], u16(b, p + 15), b[p + 17], b[p + 18]]); }
+  const cell = new Uint8Array(N), T = HG.slice(), at_ = (k, i) => ((k >> 5) * 16 + (i >> 4)) * Q + (k & 31) * 16 + (i & 15);
+  { let q = 0; for (let k = 0; k < NC; k++) for (const e = q + hdr[k]; q < e; q++) { const w = at_(k, R[0][q]), y = R[1][q] + cb[k]; if (y - HG[w] < 26) cell[w] = 1; if (KIND[R[3][q]] === 1) { const t = y + R[2][q] - 1; if (t > T[w]) T[w] = t; } } }
+  // trees grow into blocks: leaves first, so walls and bridges replace them
+  const K = [], cnt = new Uint32Array(NC), tree = [], LV = [ID.leaf_dark, ID.leaf_mid, ID.leaf_light]; let over = 0;
+  const add = (x, z, y, n, i) => { if (n < 1) return; const k = (z >> 4) * 32 + (x >> 4); let r = y - cb[k]; if (r + n > 255) n = 255 - r; if (r < 0 || n < 1) { over++; return; } K.push(k, (z & 15) << 4 | x & 15, r, n, i); cnt[k]++; if (KIND[i] === 1 && y + n - 1 > T[z * Q + x]) T[z * Q + x] = y + n - 1; };
+  const plant = (x, z, r, h, c, k, mine) => { const xi = Math.floor(x), zi = Math.floor(z), inn = xi >= 0 && zi >= 0 && xi < Q && zi < Q, y = HG[Math.max(0, Math.min(Q - 1, zi)) * Q + Math.max(0, Math.min(Q - 1, xi))] + 1, q = Math.ceil(r), l = LV[k < 3 ? k : 1]; if (mine) tree.push(x + X0, z + Z0, r, h, c, k);
+    for (let b = Math.max(0, zi - q); b <= Math.min(Q - 1, zi + q); b++) for (let a = Math.max(0, xi - q); a <= Math.min(Q - 1, xi + q); a++) { const m = 1 - ((a + .5 - x) ** 2 + (b + .5 - z) ** 2) / (r + .3) ** 2, w = b * Q + a; if (m <= 0 || cell[w]) continue; const s = Math.sqrt(m), t = Math.round(y + h + c * .9 + s * c * .75), u = Math.max(Math.round(y + h + c * .5 - s * c * .55), HG[w] + 1); add(a, b, u, t - u, l); }
+    if (inn && !cell[zi * Q + xi]) add(xi, zi, y, h + 1, r < 3 ? ID.trunk_thin : ID.trunk); };
+  { const b = part.tree || none, n = b.length / 8; for (let i = 0; i < n; i++) { const x = (b[i] | b[n + i] << 8) / 16 - 24, z = (b[n * 2 + i] | b[n * 3 + i] << 8) / 16 - 24; plant(x, z, b[n * 4 + i] / 30, b[n * 5 + i], b[n * 6 + i] / 20, b[n * 7 + i], x >= 0 && z >= 0 && x < Q && z < Q); } }
+  if (meta.wood) { // woods: one tree about every nine metres wherever the ground is forest and there is room; the same numbers every time
+    const rn = (a, b, c) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); h = Math.imul(h ^ h >>> 15, 2246822519); return ((h ^ h >>> 16) >>> 0) / 4294967296; }, soft = new Uint8Array(256); for (const n of ['forest', 'grass', 'drygrass', 'dirt', 'rock']) soft[ID[n]] = 1;
+    const nz = (x, z) => { const a = Math.floor(x / 70), b = Math.floor(z / 70), u = x / 70 - a, v = z / 70 - b; return (rn(a, b, 9) * (1 - u) + rn(a + 1, b, 9) * u) * (1 - v) + (rn(a, b + 1, 9) * (1 - u) + rn(a + 1, b + 1, 9) * u) * v; };
+    for (const [id, sp, r0, r1, room_] of [[ID.forest, 8.8, 4.1, 5, 2.2], [ID.bush, 6.6, 2.3, 3.1, 1.6]]) { if (id === undefined) continue; const rs = sp * .87; for (let r = Math.floor(Z0 / rs) - 1; r <= (Z0 + Q) / rs + 1; r++) for (let c = Math.floor(X0 / sp) - 1; c <= (X0 + Q) / sp + 1; c++) {
+      const x = (c + (r & 1) * .5) * sp + (rn(c, r, 1) - .5) * sp * .56 - X0, z = r * rs + (rn(c, r, 2) - .5) * sp * .56 - Z0; if (x < 0 || z < 0 || x >= Q || z >= Q || S[(z | 0) * Q + (x | 0)] !== id || cell[(z | 0) * Q + (x | 0)]) continue;
+      let near = 9; for (let a = 0; a < 8 && near > room_; a++) for (let d = 1; d < 6; d += 1.2) { const u = x + Math.cos(a * .7854) * d | 0, v = z + Math.sin(a * .7854) * d | 0; if (u < 0 || v < 0 || u >= Q || v >= Q) break; const w = v * Q + u; if (cell[w] || !soft[S[w]] && S[w] !== ID.bush) { near = Math.min(near, d); break; } } if (near < room_) continue;
+      const q = nz(x + X0, z + Z0), f = rn(c, r, 3), rr = Math.min(r0 + (r1 - r0) * rn(c, r, 4), near + 1.6); plant(x, z, rr, sp > 8 ? 2 + (rn(c, r, 5) * 3 | 0) : 2, rr * (.75 + .2 * rn(c, r, 6)), f < .55 - .3 * q ? 0 : f < .85 - .3 * q ? 1 : 2, 1); } } }
+  const off = new Uint32Array(NC + 1); for (let k = 0; k < NC; k++) off[k + 1] = off[k] + hdr[k] + cnt[k]; const runs = new Uint8Array(off[NC] * 4), at = off.slice(); for (let i = 0; i < K.length; i += 5) { const p = at[K[i]]++ * 4; runs[p] = K[i + 1]; runs[p + 1] = K[i + 2]; runs[p + 2] = K[i + 3]; runs[p + 3] = K[i + 4]; }
+  { let q = 0; for (let k = 0; k < NC; k++) for (let e = hdr[k], p = at[k] * 4; e--; q++) { runs[p++] = R[0][q]; runs[p++] = R[1][q]; runs[p++] = R[2][q]; runs[p++] = R[3][q]; } }
+  return { i: meta.i, j: meta.j, HG, HF, S, T, disp, eid, sdf, wall, runs, off, cb, fac, line, curb, quad, furn, door, room, tree: new Float32Array(tree), lamps: meta.lamps || [], signs: meta.signs || [] };
+}
+// Shared by the page and its worker: the loaded part of the city and its blocks.
+function makeWorld(meta, dim) {
+  const { W, D } = dim, { names } = meta, H = 1000, A = 256, XM = W - 1, ZM = D - 1, SW = W / PACK, SD = D / PACK, N = W * D, T_ = blockTables(names), { ID, KIND } = T_;
+  const HG = new Uint16Array(N).fill(1), HF = new Int8Array(N), S = new Uint8Array(N).fill(ID.mud), T = new Uint16Array(N).fill(1), EID = new Uint16Array(N), DISP = new Int8Array(N * 2), WB = new Uint8Array(N >> 3), SDF = dim.sdf ? new Uint8Array(N * 2) : null;
+  const slots = new Array(SW * SD).fill(null), packs = () => slots.filter(Boolean), WAT = ID.water, edits = new Map(), cache = new Map(), pc = new Map(), was = new Map(); // was: ground as it stood before anybody touched it
+  const k_ = (x, z) => (Math.floor(z) & ZM) * W + (Math.floor(x) & XM), slot = (i, j) => (j & SD - 1) * SW + (i & SW - 1), packAt = (i, j) => { const p = slots[slot(i, j)]; return p !== null && p.i === i && p.j === j ? p : null; }, pack = (x, z) => packAt(Math.floor(x) >> 9, Math.floor(z) >> 9), has = (x, z) => pack(x, z) !== null;
+  const wallAt = k => WB[k >> 3] >> (7 - (k & 7)) & 1, fh = k => HG[k] + HF[k] / 254, ck = (cx, cz) => cz * 65536 + cx, lampB = new Map(), LMP = new Set(); let cap = 600;
+  function relamp() { lampB.clear(); LMP.clear(); for (const p of slots) if (p) for (const l of p.lamps) { LMP.add(k_(l[0], l[2])); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = ck((l[0] >> 5) + a, (l[2] >> 5) + b); (lampB.get(q) || lampB.set(q, []).get(q)).push(l); } } }
+  // a pack moves in: its rows are copied to their places, the lists stay with it
+  function put(P) {
+    const q = slot(P.i, P.j); if (slots[q]) drop(slots[q].i, slots[q].j, 1); const x0 = (P.i * PACK) & XM, z0 = (P.j * PACK) & ZM, B = PACK; slots[q] = P;
+    for (let z = 0; z < B; z++) { const a = z * B, b = (z0 + z) * W + x0; HG.set(P.HG.subarray(a, a + B), b); HF.set(P.HF.subarray(a, a + B), b); S.set(P.S.subarray(a, a + B), b); T.set(P.T.subarray(a, a + B), b); EID.set(P.eid.subarray(a, a + B), b); DISP.set(P.disp.subarray(a * 2, (a + B) * 2), b * 2); WB.set(P.wall.subarray(a >> 3, a + B >> 3), b >> 3); if (SDF) SDF.set(P.sdf.subarray(a * 2, (a + B) * 2), b * 2); }
+    P.HG = P.HF = P.S = P.T = P.eid = P.disp = P.wall = P.sdf = null; lx = 1e9; if (P.lamps.length) relamp();
+  }
+  function drop(i, j, quick) {
+    const P = packAt(i, j); if (!P) return; slots[slot(i, j)] = null; for (let b = 0; b < 32; b++) for (let a = 0; a < 32; a++) { const k = ck(i * 32 + a, j * 32 + b); cache.delete(k); pc.delete(k); edits.delete(k); }
+    const x0 = (i * PACK) & XM, z0 = (j * PACK) & ZM; for (const k of was.keys()) { const x = k % W, z = k / W | 0; if (x >= x0 && z >= z0 && x < x0 + PACK && z < z0 + PACK) was.delete(k); }
+    if (!quick) for (let z = z0; z < z0 + PACK; z++) { const b = z * W + x0, e = b + PACK; HG.fill(1, b, e); HF.fill(0, b, e); S.fill(ID.mud, b, e); T.fill(1, b, e); EID.fill(0, b, e); DISP.fill(0, b * 2, e * 2); WB.fill(0, b >> 3, e >> 3); } lx = 1e9; if (P.lamps.length) relamp();
+  }
+  // 16 x 16 columns as blocks; y0 is the height of the first layer, everything under it is stone, everything over the last is air
   function chunk(cx, cz) {
-    if (cx < 0 || cz < 0 || cx >= CX || cz >= CZ) return null;
-    const k = cz * CX + cx; let c = cache.get(k);
-    if (c) return c;
-    c = new Uint8Array(A * H);
+    const k = ck(cx, cz); let c = cache.get(k); if (c) return c; const P = packAt(cx >> 5, cz >> 5); if (!P) return null;
+    const q = (cz & 31) << 5 | cx & 31, cb = P.cb[q], ed = edits.get(k), b0 = ((cz * 16) & ZM) * W + ((cx * 16) & XM); let lo = 9999, hi = 6; for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) { const w = b0 + z * W + x, h = HG[w]; if (h < lo) lo = h; if (T[w] > hi) hi = T[w]; if (h > hi) hi = h; }
+    for (let p = P.off[q] * 4, e = P.off[q + 1] * 4; p < e; p += 4) { const t = cb + P.runs[p + 1] + P.runs[p + 2]; if (t > hi) hi = t; } if (ed) for (const i of ed.keys()) { const y = i >> 8; if (y > hi) hi = y; if (y < lo) lo = y; }
+    const y0 = Math.max(0, lo - 9), h_ = hi + 5 - y0; c = new Uint8Array(A * h_); c.y0 = y0; c.h = h_;
     for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
-      const w = (cz * 16 + z) * W + cx * 16 + x, h = HG[w], i = z << 4 | x;
-      const wl = wallAt(w) ? ID.concrete : ID.dirt; for (let y = 0; y < h; y++) c[y * A + i] = y > h - 6 && wl !== ID.dirt ? wl : y > h - 3 ? ID.dirt : ID.stone;
-      c[h * A + i] = S[w]; if (wetAt(w)) for (let y = 2; y < 6; y++) c[y * A + i] = WAT;
+      const w = b0 + z * W + x, h = HG[w] - y0, i = z << 4 | x, wl = wallAt(w) ? ID.concrete : ID.dirt; for (let y = 0; y < h; y++) c[y * A + i] = y > h - 6 && wl !== ID.dirt ? wl : y > h - 3 ? ID.dirt : ID.stone;
+      c[h * A + i] = S[w]; if (HG[w] === 1) for (let y = Math.max(0, 2 - y0); y < 6 - y0; y++) c[y * A + i] = WAT;
     }
-    for (let p = off[k] * 4, e = off[k + 1] * 4; p < e; p += 4) {
-      const i = runs[p], y0 = runs[p + 1], n = runs[p + 2], id = runs[p + 3];
-      for (let y = y0; y < y0 + n; y++) c[y * A + i] = id;
-    }
-    const ed = edits.get(k); if (ed) for (const [i, id] of ed) c[i] = id;
+    for (let p = P.off[q] * 4, e = P.off[q + 1] * 4; p < e; p += 4) { const i = P.runs[p], a = cb + P.runs[p + 1] - y0, n = P.runs[p + 2], id = P.runs[p + 3]; for (let y = Math.max(0, a); y < a + n; y++) c[y * A + i] = id; }
+    if (ed) for (const [i, id] of ed) c[i - y0 * A] = id;
     if (cache.size > cap) { let n = cap >> 2; for (const q of cache.keys()) { cache.delete(q); if (!--n) break; } }
-    lk = -1; cache.set(k, c); return c;
+    lx = 1e9; cache.set(k, c); return c;
   }
-  const pc = new Map(); // the untouched world, used to judge what a building stood on
-  function orig(x, y, z) {
-    const k = (z >> 4) * CX + (x >> 4); let c = pc.get(k); if (!c) { c = new Uint8Array(A * H); for (let p = off[k] * 4, e = off[k + 1] * 4; p < e; p += 4) for (let q = runs[p + 1]; q < runs[p + 1] + runs[p + 2]; q++) c[q * A + runs[p]] = runs[p + 3]; if (pc.size > 60) pc.clear(); pc.set(k, c); } return c[y * A + ((z & 15) << 4 | x & 15)];
-  }
-  let lk = -1, lc = null;
+  // the untouched world, used to judge what a building stood on: a list of [column, from, to, id] for the chunk
+  function orig(x, y, z) { const cx = x >> 4, cz = z >> 4, k = ck(cx, cz); let m = pc.get(k); if (!m) { m = new Map(); const P = packAt(cx >> 5, cz >> 5); if (P) { const q = (cz & 31) << 5 | cx & 31; for (let p = P.off[q] * 4, e = P.off[q + 1] * 4; p < e; p += 4) { const a = P.cb[q] + P.runs[p + 1]; (m.get(P.runs[p]) || m.set(P.runs[p], []).get(P.runs[p])).push(a, a + P.runs[p + 2], P.runs[p + 3]); } } if (pc.size > 200) pc.clear(); pc.set(k, m); } const L = m.get((z & 15) << 4 | x & 15); let v = 0; if (L) for (let i = 0; i < L.length; i += 3) if (y >= L[i] && y < L[i + 1]) v = L[i + 2]; return v; }
+  let lx = 1e9, lz = 0, lc = null;
   function get(x, y, z) {
-    if (x < 0 || z < 0 || x >= W || z >= D || y >= H) return 0;
-    if (y < 0) return ID.stone;
-    const k = (z >> 4) * CX + (x >> 4);
-    if (k !== lk) { lc = chunk(x >> 4, z >> 4); lk = k; }
-    return lc[y * A + ((z & 15) << 4 | x & 15)];
+    const a = x >> 4, b = z >> 4; if (a !== lx || b !== lz) { lc = chunk(a, b); lx = a; lz = b; } if (lc === null) return 0;
+    y -= lc.y0; return y < 0 ? ID.stone : y >= lc.h ? 0 : lc[y * A + ((z & 15) << 4 | x & 15)];
   }
-  // highest opaque block per column: used for sky light and sun shadows
-  const T = new Uint8Array(W * D);
-  function tops() {
-    T.set(HG);
-    for (let k = 0; k < CX * CZ; k++) {
-      const bx = (k % CX) * 16, bz = (k / CX | 0) * 16;
-      for (let p = off[k] * 4, e = off[k + 1] * 4; p < e; p += 4) if (KIND[runs[p + 3]] === 1) {
-        const i = runs[p], w = (bz + (i >> 4)) * W + bx + (i & 15), t = runs[p + 1] + runs[p + 2] - 1;
-        if (t > T[w]) T[w] = t;
-      }
-    }
+  function write(x, y, z, id) { // one block; the chunk is built again when it grows out of its layers
+    const a = x >> 4, b = z >> 4, k = ck(a, b), i = (z & 15) << 4 | x & 15; let e = edits.get(k); if (!e) edits.set(k, e = new Map()); let c = chunk(a, b); if (!c) return null; e.set(y * A + i, id); if (y < c.y0 || y >= c.h + c.y0) { cache.delete(k); lx = 1e9; c = chunk(a, b); } else c[(y - c.y0) * A + i] = id; return c;
   }
-  tops();
-  function put(x, y, z, id) {
-    const k = (z >> 4) * CX + (x >> 4), i = y * A + ((z & 15) << 4 | x & 15);
-    let e = edits.get(k); if (!e) edits.set(k, e = new Map());
-    e.set(i, id); const c = chunk(x >> 4, z >> 4); c[i] = id; return c;
-  }
-  const retop = (c, x, z) => { let t = H - 1; const i = (z & 15) << 4 | x & 15; while (t > 0 && KIND[c[t * A + i]] !== 1) t--; T[z * W + x] = t; };
-  function set(x, y, z, id) {
-    if (x < 0 || z < 0 || x >= W || z >= D || y < 1 || y >= H) return;
-    retop(put(x, y, z, id), x, z);
-  }
+  const retop = (x, z) => { const c = chunk(x >> 4, z >> 4); if (!c) return; let t = c.h - 1; const i = (z & 15) << 4 | x & 15; while (t > 0 && KIND[c[t * A + i]] !== 1) t--; T[k_(x, z)] = t + c.y0; };
+  function set(x, y, z, id) { if (!has(x, z) || y < 1 || y >= H) return; write(x, y, z, id); retop(x, z); }
   // list = [x,y,z,id, ...]; ground = [x,z,height,id, ...]
   function apply(list, ground) {
-    for (let i = 0; i < ground.length; i += 4) { const x = ground[i], z = ground[i + 1], w = z * W + x; const h0 = HG[w]; if (!was.has(w)) was.set(w, [HG[w], HF[w], S[w]]); HG[w] = ground[i + 2]; HF[w] = 0; S[w] = ground[i + 3]; const c = chunk(x >> 4, z >> 4), q = (z & 15) << 4 | x & 15, e = edits.get((z >> 4) * CX + (x >> 4)); for (let y = h0 + 1; y <= HG[w]; y++) e?.delete(y * A + q); for (let y = HG[w] + 1; y <= h0; y++) { c[y * A + q] = 0; e?.delete(y * A + q); } c[HG[w] * A + q] = S[w]; for (let y = 0; y < HG[w]; y++) c[y * A + q] = y > HG[w] - 3 ? ID.dirt : ID.stone; retop(c, x, z); }
-    const seen = new Set(); for (let i = 0; i < list.length; i += 4) { put(list[i], list[i + 1], list[i + 2], list[i + 3]); seen.add(list[i + 2] * W + list[i]); }
-    for (const k of seen) { const x = k % W, z = k / W | 0; retop(chunk(x >> 4, z >> 4), x, z); }
-    lk = -1;
+    const seen = new Map();
+    for (let i = 0; i < ground.length; i += 4) { const x = ground[i], z = ground[i + 1]; if (!has(x, z)) continue; const w = k_(x, z), h0 = HG[w], h1 = ground[i + 2], q = (z & 15) << 4 | x & 15, ek = ck(x >> 4, z >> 4); if (!was.has(w)) was.set(w, [HG[w], HF[w], S[w]]); HG[w] = h1; HF[w] = 0; S[w] = ground[i + 3]; let e = edits.get(ek); if (!e) edits.set(ek, e = new Map()); for (let y = h0 + 1; y <= h1; y++) e.delete(y * A + q); for (let y = h1 + 1; y <= h0; y++) e.set(y * A + q, 0); cache.delete(ek); seen.set(w, [x, z]); } lx = 1e9;
+    for (let i = 0; i < list.length; i += 4) { const x = list[i], z = list[i + 2]; if (!has(x, z)) continue; write(x, list[i + 1], z, list[i + 3]); seen.set(k_(x, z), [x, z]); }
+    lx = 1e9; for (const [x, z] of seen.values()) retop(x, z); lx = 1e9;
   }
-  function restore() { for (const [k, v] of was) { HG[k] = v[0]; HF[k] = v[1]; S[k] = v[2]; } was.clear(); edits.clear(); cache.clear(); lk = -1; tops(); }
-  return { W, D, H, G, ID, KIND, LEAF, GLASS, TREE, HG, HF, fh, wallAt, DECK, S, hg0: k => was.has(k) ? was.get(k)[0] : HG[k], T, X, GHOST, DISP, EID, ROOF, FAC, EXC, orig, chunk, get, set, apply, restore, edits, cache, setCap: n => cap = n, runs, off, CX, CZ };
+  function restore() { const L = []; for (const [k, e] of edits) { const cz = Math.round(k / 65536), cx = k - cz * 65536; for (const i of new Set([...e.keys()].map(i => i & 255))) L.push([cx * 16 + (i & 15), cz * 16 + (i >> 4)]); } for (const [k, v] of was) { HG[k] = v[0]; HF[k] = v[1]; S[k] = v[2]; } was.clear(); edits.clear(); cache.clear(); lx = 1e9; for (const [x, z] of L) { const w = k_(x, z), c = chunk(x >> 4, z >> 4); if (c) { T[w] = 0; retop(x, z); } } }
+  return { W, D, H, G: meta.G, XM, ZM, ...T_, HG, HF, fh, wallAt, S, hg0: k => was.has(k) ? was.get(k)[0] : HG[k], T, SDF, GHOST: ID.ghost, DISP, EID, slots, packs, packAt, pack, has, k: k_, put, drop, lampB, LMP, lk: (x, z) => ck(x >> 5, z >> 5), orig, chunk, get, set, apply, restore, edits, cache, setCap: n => cap = n };
 }
 
 function makeMesher(w, meta, LAY, SUN) {
-  const { W, D, H, ID, KIND, T, GLASS, get } = w, GH = w.GHOST, N = 16, P = N + 2;
-  const grid = new Uint8Array(P * P * (H + 2)), sunC = new Uint8Array(grid.length), skyC = new Uint8Array(grid.length), lampC = new Uint8Array(grid.length);
-  const lampB = new Map();
-  for (const l of meta.lamps) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) {
-    const k = ((l[0] >> 5) + a) + ',' + ((l[2] >> 5) + b); (lampB.get(k) || lampB.set(k, []).get(k)).push(l);
-  }
+  const { H, ID, KIND, T, GLASS, get, has, k: k_, lampB } = w, GH = w.GHOST, N = 16, P = N + 2;
+  let NY = 320, grid = new Uint8Array(P * P * (NY + 2)), sunC = new Uint8Array(grid.length), skyC = new Uint8Array(grid.length), lampC = new Uint8Array(grid.length);
   const dx = SUN[0], dy = SUN[1], dz = SUN[2];
   let buf = new Uint8Array(1 << 20), cut = new Uint8Array(1 << 16), wat = new Uint8Array(1 << 16), nb = 0, nc = 0, nw = 0;
   const KC = KIND.slice(), IN = ID.indoor; KC[IN] = 1; let K = KC, openN = false;
   const AOF = [.52, .70, .86, 1];
   // face tables: axis d, sign, u axis, v axis (0=x 1=y 2=z); order keeps triangles counter-clockwise
   const F = [[0, 1, 2, 1], [0, -1, 2, 1], [1, 1, 0, 2], [1, -1, 0, 2], [2, 1, 0, 1], [2, -1, 0, 1]];
-  const mask = new Float64Array(P * (H + 2)), vs = new Uint8Array(P * (H + 2) * 12);
+  let mask = new Float64Array(P * (NY + 2)), vs = new Uint8Array(P * (NY + 2) * 12);
   return function mesh(s, X0, Z0, open) {
     K = open ? KIND : KC; openN = !!open;
-    const HN = H / s | 0, gi = (x, y, z) => ((y + 1) * P + z + 1) * P + x + 1;
-    grid.fill(0); sunC.fill(255); skyC.fill(255); lampC.fill(255); nb = nc = nw = 0;
-    let ymax = 0;
+    // lowest and highest thing in the node, in blocks of this detail level
+    let low_ = 99999, high = 6; for (let z = -1; z <= N; z++) for (let x = -1; x <= N; x++) { const bx = X0 + x * s, bz = Z0 + z * s; if (!has(bx, bz)) continue; const k0 = k_(bx, bz); for (let q = 0; q < s; q++) for (let p = 0; p < s; p++) { const k = k0 + q * w.W + p; if (w.HG[k] < low_) low_ = w.HG[k]; if (T[k] > high) high = T[k]; } }
+    if (low_ > 9999) low_ = 0; const Y0 = Math.max(0, (low_ / s | 0) - 2), HN = Math.min(254, ((high + 11) / s | 0) + 2 - Y0), gi = (x, y, z) => ((y + 1) * P + z + 1) * P + x + 1; if (HN > NY) { NY = HN; grid = new Uint8Array(P * P * (NY + 2)); sunC = new Uint8Array(grid.length); skyC = new Uint8Array(grid.length); lampC = new Uint8Array(grid.length); mask = new Float64Array(P * (NY + 2)); vs = new Uint8Array(P * (NY + 2) * 12); }
+    { const e = P * P * (HN + 2); grid.fill(0, 0, e); sunC.fill(255, 0, e); skyC.fill(255, 0, e); lampC.fill(255, 0, e); } nb = nc = nw = 0;
+    let ymax = 0; const calm = !athome(X0, Z0);
     if (s === 1) {
       for (let z = -1; z <= N; z++) for (let x = -1; x <= N; x++) {
-        const wx = X0 + x, wz = Z0 + z; if (wx < 0 || wz < 0 || wx >= W || wz >= D) continue;
-        const c = w.chunk(wx >> 4, wz >> 4), i = (wz & 15) << 4 | wx & 15;
-        for (let y = 0, e = Math.max(T[wz * W + wx], w.HG[wz * W + wx] + 4, 6) + 6; y < H && y < e; y++) { const v = c[y * 256 + i]; if (v && v !== GH) { grid[gi(x, y, z)] = v; if (y > ymax) ymax = y; } }
+        const wx = X0 + x, wz = Z0 + z, c = w.chunk(wx >> 4, wz >> 4); if (!c) continue; const i = (wz & 15) << 4 | wx & 15, k = k_(wx, wz);
+        for (let y = 0, e = Math.min(HN - 1, Math.max(T[k], w.HG[k] + 4, 6) + 6 - Y0), o = Y0 - c.y0; y < e; y++) { const q = y + o, v = q < 0 ? ID.stone : q < c.h ? c[q * 256 + i] : 0; if (v && v !== GH) { grid[gi(x, y, z)] = v; if (y > ymax) ymax = y; } }
       }
     } else {
       const half = s * s * s / 2, third = s * s * s / 3;
-      for (let z = -1; z <= N; z++) for (let x = -1; x <= N; x++) { const bx = X0 + x * s, bz = Z0 + z * s; if (bx < 0 || bz < 0 || bx >= W || bz >= D) continue; let hi = 5, lo = 255; for (let q = 0; q < s; q++) for (let p = 0; p < s; p++) { const k = (bz + q) * W + bx + p; if (T[k] > hi) hi = T[k]; if (w.HG[k] < lo) lo = w.HG[k]; } hi = Math.min(HN - 1, (hi + 1) / s | 0); lo = Math.max(0, (lo / s | 0) - 1); for (let y = 0; y < lo; y++) grid[gi(x, y, z)] = ID.stone;
+      for (let z = -1; z <= N; z++) for (let x = -1; x <= N; x++) { const bx = X0 + x * s, bz = Z0 + z * s; if (!has(bx, bz)) continue; let hi = 5, lo = 99999; const k0 = k_(bx, bz); for (let q = 0; q < s; q++) for (let p = 0; p < s; p++) { const k = k0 + q * w.W + p; if (T[k] > hi) hi = T[k]; if (w.HG[k] < lo) lo = w.HG[k]; } hi = Math.min(HN - 1, ((hi + 1) / s | 0) - Y0); lo = Math.max(0, (lo / s | 0) - 1 - Y0); for (let y = 0; y < lo; y++) grid[gi(x, y, z)] = ID.stone;
        for (let y = lo; y <= hi; y++) {
         let n = 0, lf = 0, wt = 0, id = 0, alt = 0, low = 0;
         for (let yy = s - 1; yy >= 0; yy--) for (let zz = 0; zz < s; zz++) for (let xx = 0; xx < s; xx++) {
-          const v = get(bx + xx, y * s + yy, bz + zz), k = v === GH ? 0 : KC[v];
+          const v = get(bx + xx, (y + Y0) * s + yy, bz + zz), k = v === GH ? 0 : KC[v];
           if (k === 2) wt++; else if (k === 1) { n++; if (w.LEAF[v]) lf++; if (v === ID.concrete || v === ID.steel_dark || v === IN || v >= ID.floor_terrazzo && v <= ID.stair) alt = v; else if (v === ID.dirt || v === ID.stone) low = v; else if (!id) id = v; }
         }
         const v = n >= half || (lf && n >= third) ? (id || alt || low) : wt + n >= half && wt ? ID.water : 0;
         if (v) { grid[gi(x, y, z)] = v; if (y > ymax) ymax = y; }
       } }
     }
-    const lamps = lampB.get((X0 + 8 * s >> 5) + ',' + (Z0 + 8 * s >> 5)) || [];
+    const lamps = lampB.get(w.lk(X0 + 8 * s, Z0 + 8 * s)) || [];
     const opq = i => K[grid[i]] === 1;
     let gv = 0;
     function sun(x, y, z, i) {
       let v = sunC[i]; if (v !== 255) return v;
-      let px = X0 + (x + .5) * s, py = (y + .5) * s, pz = Z0 + (z + .5) * s; v = 15; let room = s === 1 && grid[i] === IN; // daylight enters rooms only through glass
+      let px = X0 + (x + .5) * s, py = (y + Y0 + .5) * s, pz = Z0 + (z + .5) * s; v = 15; let room = s === 1 && grid[i] === IN; // daylight enters rooms only through glass
       for (let k = 0; k < 70; k++) {
         px += dx; py += dy; pz += dz; if (py >= H) break;
-        const ix = px | 0, iz = pz | 0; if (ix < 0 || iz < 0 || ix >= W || iz >= D) break;
+        const ix = Math.floor(px), iz = Math.floor(pz);
         if (room) { gv = get(ix, py | 0, iz); if (GLASS[gv]) room = false; else if (gv === 0) { v = 0; break; } }
-        if (T[iz * W + ix] >= py && (s > 1 ? k > 0 : KIND[(gv = get(ix, py | 0, iz))] === 1 && !GLASS[gv])) { v = 0; break; }
+        if (T[k_(ix, iz)] >= py && (s > 1 ? k > 0 : KIND[(gv = get(ix, py | 0, iz))] === 1 && !GLASS[gv])) { v = 0; break; }
       }
       return sunC[i] = v;
     }
     function sky(x, y, z, i) {
       let v = skyC[i]; if (v !== 255) return v;
-      const wx = X0 + ((x + .5) * s | 0), wz = Z0 + ((z + .5) * s | 0), wy = (y + .5) * s; let n = 0;
-      const t = (a, b) => { const q = wx + a, r = wz + b; return q < 0 || r < 0 || q >= W || r >= D || T[r * W + q] < wy ? 1 : 0; };
+      const wx = X0 + ((x + .5) * s | 0), wz = Z0 + ((z + .5) * s | 0), wy = (y + Y0 + .5) * s; let n = 0;
+      const t = (a, b) => T[k_(wx + a, wz + b)] < wy ? 1 : 0;
       n = 3 * t(0, 0) + t(3, 0) + t(-3, 0) + t(0, 3) + t(0, -3) + t(7, 0) + t(-7, 0) + t(0, 7) + t(0, -7);
       return skyC[i] = 13 + Math.round(18 * n / 11);
     }
     function lamp(x, y, z, i) {
       let v = lampC[i]; if (v !== 255) return v; v = 0;
-      const wx = X0 + (x + .5) * s, wy = (y + .5) * s, wz = Z0 + (z + .5) * s;
+      const wx = X0 + (x + .5) * s, wy = (y + Y0 + .5) * s, wz = Z0 + (z + .5) * s;
       for (const l of lamps) { const d = Math.hypot(wx - l[0] - .5, wy - l[1] - .5, wz - l[2] - .5); if (d < 13) v = Math.max(v, 15 * Math.pow(1 - d / 13, 1.4)); }
       return lampC[i] = Math.round(v);
     }
@@ -176,7 +177,7 @@ function makeMesher(w, meta, LAY, SUN) {
           const i = gi(c[0], c[1], c[2]), id = grid[i]; if (!id) continue;
           const kd = K[id]; if (kd > 3 || kd === 0) continue;
           const j = i + dstep, nk = K[grid[j]], ind = openN && grid[j] === IN;
-          if (kd === 2) { if (f !== 2 || nk === 2 || nk === 1) continue; }
+          if (kd === 2) { if (f !== 2 || nk === 2 || nk === 1 || calm && (c[1] + Y0) * s < 7) continue; }
           else if (kd === 3) { if (nk === 1 || grid[j] === id || d === 1) continue; }
           else if (nk === 1 && !(openN && GLASS[grid[j]] && !GLASS[id])) {
             // skirt at node borders hides cracks between detail levels
@@ -247,6 +248,6 @@ function makeMesher(w, meta, LAY, SUN) {
       }
     }
     const res = new Uint8Array(nb + nc + nw); res.set(buf.subarray(0, nb)); res.set(cut.subarray(0, nc), nb); res.set(wat.subarray(0, nw), nb + nc);
-    return { data: res, no: nb >> 5, nc: nc >> 5, nw: nw >> 5, top: (ymax + 1) * s };
+    return { data: res, no: nb >> 5, nc: nc >> 5, nw: nw >> 5, top: (ymax + 1 + Y0) * s, y0: Y0 * s };
   };
 }
