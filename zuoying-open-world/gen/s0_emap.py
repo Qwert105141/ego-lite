@@ -1,11 +1,20 @@
-"""Road surface, building outlines and viaduct decks traced from the national e-map (NLSC EMAPX99 and EMAP16, 1/4 m cells). West of OX the sheets are blank but for the shoreline."""
+"""Road surface, building outlines and viaduct decks traced from the national e-map (NLSC EMAPX99 and EMAP16, 1/4 m cells), one sheet at a time: s0_emap.py I J; s0_emap.py join puts the sheets together."""
 from common import *
 import pickle
 from PIL import Image
 from scipy import ndimage as nd
 from rasterio.features import shapes
 Image.MAX_IMAGE_PIXELS = None
-KQ = 4; OX = 2690; rd_ = lambda n: np.asarray(Image.open(f'{GEO}/{n}.png').crop((OX * KQ, 0, W * KQ, D * KQ)).convert('RGB')).astype('i2'); a = rd_('EMAPX99'); b = rd_('EMAP16')
+import sys, glob, collections
+if sys.argv[1] == 'join':
+    R = collections.defaultdict(list); cut = unary_union([LineString([(i * BW, -50), (i * BW, D + 50)]) for i in range(1, W // BW)] + [LineString([(-50, j * BD), (W + 50, j * BD)]) for j in range(1, D // BD)]).buffer(.3); shapely.prepare(cut)
+    for f in sorted(glob.glob(f'{GEO}/raw/s0_*.pkl')):
+        for k, v in pickle.load(open(f, 'rb')).items(): R[k] += v if isinstance(v, list) else polys(v)
+    for k in R:      # what the sheet border cut in two is one piece again
+        a_ = [p for p in R[k] if cut.intersects(p)]; R[k] = [p for p in R[k] if not cut.intersects(p)] + polys(unary_union([p.buffer(.08, join_style='mitre') for p in a_]).buffer(-.08, join_style='mitre')); print(k, len(R[k]), 'joined', len(a_), round(sum(p.area for p in R[k])))
+    pickle.dump({k: v if k == 'build' else unary_union(v) for k, v in R.items()}, open(f'{GEO}/s0.pkl', 'wb')); sys.exit()
+BI, BJ = int(sys.argv[1]), int(sys.argv[2]); X0, Z0 = BI * BW - BPAD, BJ * BD - BPAD; CORE = box(BI * BW, BJ * BD, BI * BW + BW, BJ * BD + BD)
+KQ = 4; rd_ = lambda n: np.asarray(Image.open(f'{GEO}/raw/{n}_{BI}_{BJ}.png').convert('RGB')).astype('i2'); a = rd_('EMAPX99'); b = rd_('EMAP16')
 COL = dict(build=(233, 226, 233), bridge=(255, 213, 213), water=(165, 220, 242), canal=(152, 214, 252), green=(207, 231, 192), white=(255, 255, 255), route=(255, 235, 180), school=(249, 245, 236), parking=(220, 220, 220), orange=(255, 230, 197), sport=(240, 224, 255)); N_ = list(COL)
 cls = np.full(a.shape[:2], 255, 'u1'); best = np.full(a.shape[:2], 22, 'i2')
 for i, c in enumerate(COL.values()):
@@ -35,12 +44,9 @@ def clean(m, keep, hole):   # drop specks, close pinholes left by lettering
 bld = clean(nd.uniform_filter((lab == 1).astype('f4'), 5) > .5, 8, 16); brg = clean(lab == 2, 30, 30); rd = clean((nd.median_filter((lab == 20).astype('u1'), 5) > 0) & ~bld, 25, 12) & ~bld
 def vec(m, tol):
     o = []
-    for g, v in shapes(m.astype('u1'), mask=m, transform=(1 / KQ, 0, OX, 0, 1 / KQ, 0)):
-        p = shapely.geometry.shape(g).simplify(tol).buffer(0); o += [q for q in polys(p) if q.area > 6]
+    for g, v in shapes(m.astype('u1'), mask=m, transform=(1 / KQ, 0, X0, 0, 1 / KQ, Z0)):
+        p = shapely.geometry.shape(g).simplify(tol).buffer(0).intersection(CORE); o += [q for q in polys(p) if q.area > 6]
     return o
 grd = {n: unary_union(vec(clean(lab == N_.index(n) + 1, 60, 20), .5)) for n in ('school', 'parking', 'sport')}; print({n: round(p.area) for n, p in grd.items()})
 R = dict(**grd, build=vec(bld, .42), road=unary_union(vec(rd, .35)), bridge=unary_union(vec(brg, .35)), green=unary_union(vec(clean(lab == N_.index('green') + 1, 40, 20), .5)), water=unary_union(vec(clean(np.isin(lab, (3, 4)), 40, 20), .5)))
-# shoreline of the sea and the harbour basin west of OX, 1 m cells; the white labels of the blank sheet are filled
-c_ = np.asarray(Image.open(f'{GEO}/EMAPX99.png').crop((0, 0, OX * KQ, D * KQ)).resize((OX, D), Image.BOX).convert('RGB')).astype('i2'); w_ = (c_[..., 2] - c_[..., 0]) > 30; w_[:, :384] = 1; w_ = nd.binary_closing(np.pad(w_, 9, mode='edge'), iterations=2)[9:-9, 9:-9]; w_ = clean(np.repeat(np.repeat(w_, 1, 0), 1, 1), 4, 20)
-R['shore'] = unary_union([shapely.geometry.shape(g).simplify(1.2).buffer(0) for g, v in shapes(w_.astype('u1'), mask=w_)]); print('shore', R['shore'].geom_type, round(R['shore'].area))
-pickle.dump(R, open(f'{GEO}/s0.pkl', 'wb')); ar = np.array([p.area for p in R['build']]); print('buildings', len(ar), 'percentiles', np.percentile(ar, [5, 25, 50, 75, 95, 99]).round(), 'total', ar.sum().round(), 'road', round(R['road'].area), 'bridge', round(R['bridge'].area))
+pickle.dump(R, open(f'{GEO}/raw/s0_{BI}_{BJ}.pkl', 'wb')); print('sheet', BI, BJ, 'buildings', len(R['build']), 'road', round(R['road'].area), 'bridge', round(R['bridge'].area))

@@ -1,20 +1,22 @@
-"""Water, vegetation and bare-earth height from the e-map sheet, the DEM and the orthophoto. Blank military land gets filler instead of pixels."""
+"""Bare-earth height of the whole window (4 m samples): the coastal plain is laid flat, the hills keep their height. Military land becomes a closed green belt."""
 from common import *
-from PIL import Image
 from scipy import ndimage as nd
-import pickle
-Image.MAX_IMAGE_PIXELS = None
-im = np.asarray(Image.open(f'{GEO}/PHOTO2025_1.png').convert('RGB')).astype('f4').copy(); E0 = pickle.load(open(f'{GEO}/s0.pkl', 'rb')); wat = load('water')
-pools = unary_union([r['g'] for r in wat if r['class'] in ('swimming_pool', 'basin')]).buffer(2)
-inland = [p for p in polys(E0['water'].buffer(.6).buffer(-.6)) if p.area > 120 and p.intersection(pools).area < .4 * p.area and p.centroid.x > 3400]
-sea = unary_union([E0['shore'].intersection(box(0, 0, 2690, D)), *inland]).buffer(.3).buffer(-.3); water = ras(sea); pickle.dump(sea, open(f'{GEO}/sea.pkl', 'wb'))
-rng = np.random.default_rng(3); mil = ras(MIL) & ~water; n_ = nd.gaussian_filter(rng.random((D // 8 + 1, W // 8 + 1)), 2.2); n_ = nd.zoom((n_ - n_.mean()) / n_.std(), 8, order=1)[:D, :W]; wood = mil & (n_ > .15); im[mil] = (150, 148, 142); im[wood] = (66, 92, 60)
-Image.fromarray(im.astype('u1')).save(f'{GEO}/P1.png'); R_, G_, B_ = im[..., 0], im[..., 1], im[..., 2]; lum = im.mean(-1); blur = nd.gaussian_filter
-g1, r1, b1 = blur(G_, 1.2), blur(R_, 1.2), blur(B_, 1.2)
-veg = (g1 - r1 > 4) & (g1 - b1 > -9) & (2 * g1 - r1 - b1 > .5) & (blur(lum, 1.2) < 136) & ~water; veg = nd.binary_opening(veg, iterations=1); veg = nd.binary_closing(veg, iterations=2); veg &= nd.uniform_filter(veg.astype('f4'), 5) > .5; veg |= wood
-dem = np.load(f'{GEO}/dem.npy'); dem = np.where(dem < -5, 0, dem); low = nd.zoom(dem, .1, order=1); low = nd.gaussian_filter(nd.grey_opening(low, size=(4, 4)), .8); e = nd.zoom(low, (D / low.shape[0], W / low.shape[1]), order=1)[:D, :W]
-# the plain is a few metres of gentle terrace and is laid flat; two coral-limestone hills rise from it: Guishan inside the old town and the foot of Banpingshan in the north-east
-hill = np.zeros((D, W), 'f4'); hill[1180:1830, 3560:4140] = 1; hill[:470, 4990:] = 1; hill = nd.gaussian_filter(hill, 22); g = np.interp(e, [0, 17, 24, 36, 48, 114], [0, 0, 9, 28, 50, 112]) * np.clip(hill * 1.6 - .3, 0, 1)
-print('forest', veg.sum(), 'water', water.sum(), 'hill cells', (g > 1).sum(), 'top', g.max())
-np.savez_compressed(f'{GEO}/s1.npz', water=water, veg=veg, e=g.astype('f4'), lum=lum.astype('f4'), mil=mil)
-v = np.stack([np.clip(g * 4, 0, 255), veg * 160, water * 200], -1).astype('uint8'); v[mil] = v[mil] // 2 + 60; Image.fromarray(v).resize((W // 3, D // 3)).save(f'{GEO}/s1.png')
+HILLS = [('wood', '半屏山自然風景區', 150, 30), ('wood', '壽山國家自然公園(大小龜山園區)', 45, 16)]
+def military():
+    o = []
+    for r in load('land_use'):
+        if r['subtype'] == 'military' and r['class'] not in ('military_hospital',) and r['name'] != '國防部南部地區法律服務中心' or (r['name'] or '') in ('海軍左營高爾夫球場', '海軍大操場'): o.append(r['g'].buffer(0))
+    u = unary_union(o).buffer(8).buffer(-8); keep = [r['g'].buffer(0) for r in load('land_use') if r['class'] == 'military_hospital']
+    return unary_union([Polygon(p.exterior) for p in polys(u) if p.area > 3000]).difference(unary_union(keep))
+def heights():
+    """callable: metres above the plain at points (n, 2)"""
+    from scipy.ndimage import map_coordinates
+    a = np.load(f'{GEO}/ground4.npy'); return lambda p: map_coordinates(a, [(p[:, 1] - 2) / 4, (p[:, 0] - 2) / 4], order=1, mode='nearest')
+if __name__ == '__main__':
+    dem = np.load(f'{GEO}/dem4.npy').astype('f4'); dem[(dem < -5) | (dem > 400)] = 0
+    low = nd.zoom(dem, .4, order=1); low = nd.gaussian_filter(nd.grey_opening(low, size=(4, 4)), .9); e = nd.zoom(low, (dem.shape[0] / low.shape[0], dem.shape[1] / low.shape[1]), order=1); h, w = e.shape
+    m = np.zeros((h, w), 'f4'); r4 = lambda g: ras(shapely.affinity.scale(g, .25, .25, origin=(0, 0)), w=w, d=h)
+    for c, n, b, s in HILLS: m = np.maximum(m, nd.gaussian_filter(np.where(r4(unary_union([r['g'] for r in load('land') if r['class'] == c and r['name'] == n]).buffer(b)), 1, 0).astype('f4'), s / 4))
+    park = unary_union([r['g'] for r in load('land_use') if r['name'] == '高雄都會公園']).convex_hull.buffer(-30); m = np.maximum(m, nd.gaussian_filter(r4(park).astype('f4'), 12)); m = np.maximum(m, nd.gaussian_filter(r4(box(-200, 9400, 3250, 12400)).astype('f4'), 14))
+    g = np.interp(e, [0, 19, 26, 38, 60, 400], [0, 0, 6, 20, 43, 383]) * np.clip(m * 1.5 - .25, 0, 1); g = nd.gaussian_filter(g, 1.5); g[g < .15] = 0; np.save(f'{GEO}/ground4.npy', g.astype('f4'))
+    M = military().intersection(AREA); pickle.dump(M, open(f'{GEO}/mil.pkl', 'wb')); print('hill cells', (g > 1).sum() * 16, 'top', g.max(), 'closed land', round(M.area))
