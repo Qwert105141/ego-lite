@@ -183,6 +183,7 @@ const GLS = (() => {
     float e=1.;vec2 hu=1./vec2(textureSize(hgt,0));vec2 hp=(p+.5)*hu;float hx=texture(hgt,hp+vec2(e*hu.x,0.)).r-texture(hgt,hp-vec2(e*hu.x,0.)).r,hz=texture(hgt,hp+vec2(0.,e*hu.y)).r-texture(hgt,hp-vec2(0.,e*hu.y)).r;vec3 n=normalize(vec3(-hx,2.*e,-hz));if(ind)n=vec3(0,1,0);
     vec3 alb;float ro=.9,me=0.,ht=.5;vec3 tn=vec3(0.);float far=smoothstep(110.,190.,ds);
     vec3 mc=pow(texture(mac,p/gs).rgb,vec3(2.2));
+    if(!ind&&dkb(p)){int A=int(texelFetch(idm,hc%sz,0).r);if(A==CONCID||A==QUAYID)mc=vec3(.066,.076,.079)*(.9+.2*n2(p*.09));else if(A==hrd.z)mc=length(p-vec2(816.,6620.))<20.?vec3(.26,.28,.30):vec3(.105,.122,.135);}
     if(far<1.){
       vec2 wq=ind?p:p+(vec2(n2(p*1.3),n2(p*1.3+19.))-.5)*.16;ivec2 c=ivec2(floor(wq));vec2 f=fract(wq);vec3 wx=vec3(.5*(1.-f.x)*(1.-f.x),.75-(f.x-.5)*(f.x-.5),.5*f.x*f.x),wz=vec3(.5*(1.-f.y)*(1.-f.y),.75-(f.y-.5)*(f.y-.5),.5*f.y*f.y);
       int ids[9];float ws[9];int k=0;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ids[k]=int(texelFetch(idm,(c+ivec2(i,j))%sz,0).r);ws[k]=wx[i+1]*wz[j+1];k++;}
@@ -206,7 +207,6 @@ const GLS = (() => {
       if(!ind){float m1=fb(p*.045),m2=fb(p*.31+3.);alb*=.86+.20*m1+.12*m2;if(A==spc.y)alb*=mix(vec3(1.),vec3(1.12,1.0,.74),smoothstep(.45,.75,m1)*.8);}
       alb=mix(alb,mc*1.02,far);
     }else alb=mc;
-    if(far>0.&&!ind&&dkb(p)){int A=int(texelFetch(idm,hc%sz,0).r);if(A==CONCID||A==QUAYID)alb=mix(alb,vec3(.066,.076,.079)*(.9+.2*n2(p*.09)),far);else if(A==hrd.z)alb=mix(alb,length(p-vec2(816.,6620.))<20.?vec3(.26,.28,.30):vec3(.105,.122,.135),far);}
     tn*=1.-smoothstep(25.,90.,ds);vec3 nn=normalize(n+vec3(tn.x,0.,tn.y));vec3 c;
     if(ind)c=litIn(wp,alb,nn,vd,ro,me,l.r*.0,.96);
     else{float s=shadow(wp,n,smoothstep(.25,.75,l.r));float pd=0.,mk=0.,film=0.;if(wet>.002){wetg(p,W.y,n,ds,ht,alb,nn,ro,pd,mk,film);}
