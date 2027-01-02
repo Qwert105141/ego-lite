@@ -17,7 +17,7 @@ PL = dict(
   bridgeN=[B_(392, 306), B_(664, 612)], statue=B_(714, 655), pavN=B_(678, 532), pavS=B_(590, 618), gateN=B_(385, 300),
   hall=C_(580, 262), gateB=C_(628, 170), gateF=C_(493, 420), court=[C_(545, 135), C_(712, 215), C_(575, 470), C_(408, 385)], axisEnd=C_(395, 610), paifang=C_(254, 665), wallM=C_(388, 626),
   zigN=[C_(842, 590), C_(868, 556), C_(886, 590), C_(906, 556), C_(926, 590), C_(946, 556), C_(985, 566)],
-  cityGate=(3848.6, 1318.9), eastGate=(3887., 1882.5))
+  cityGate=(3848.6, 1318.9), eastGate=(3887., 1882.5), southGate=(3488., 2181.))
 _ln = lambda p, w, c='flat', j='mitre': LineString(p).buffer(w, cap_style=c, join_style=j)
 DECKS = dict(   # walkway polygons by paving
   tilepave=unary_union([Point(PL['dragonTower']).buffer(9.6, 6), Point(PL['tigerTower']).buffer(9.2, 6), _ln([PL['dragonTower'], D_(516, 500), PL['tigerTower']], 4.2), _ln([PL['dragonHead'], PL['dragonTower']], 3.4, 'square'), _ln([PL['tigerHead'], PL['tigerTower']], 3.4, 'square'),
@@ -33,5 +33,4 @@ def rect(c, ry, w, d): s, k = math.sin(ry), math.cos(ry); return Polygon([(c[0] 
 TOWH = [4.7, 4.1, 3.9, 3.7, 3.5, 3.3, 3.0]      # storey heights of the twin towers
 # the old city: north wall with its gate, east wall polygon comes from the map
 NWALL = [_ln([(3814, 1325), (3846.5, 1319.4)], 2.3), _ln([(3855.5, 1317.6), (3885, 1313.4), (3930, 1311.4), (3967, 1314)], 2.3)]
-GATES = [('cityGate', '拱辰門', .12, 7), ('eastGate', '鳳儀門', 1.38, 7)]
-STN = unary_union([Polygon([(5655, 428), (5735, 392), (5812, 388), (5800, 440), (5775, 495), (5748, 524), (5700, 480)]), Polygon([(5745, 522), (5805, 522), (5800, 560), (5745, 606), (5650, 706), (5560, 724), (5540, 690), (5600, 650), (5660, 620)]), Polygon([(5540, 560), (5575, 585), (5625, 640), (5600, 668), (5540, 690)])])
+GATES = [('cityGate', '拱辰門', .12, 7), ('eastGate', '鳳儀門', 1.38, 7), ('southGate', '啟文門', .30, 7)]

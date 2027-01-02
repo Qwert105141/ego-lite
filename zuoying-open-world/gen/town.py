@@ -190,5 +190,9 @@ def join():
     T = STRtree([b['p'] for b in B]); i, j = T.query(np.array([b['p'] for b in B]), predicate='intersects'); k = i < j; bad = set()
     for a, b in zip(i[k], j[k]):      # two blocks may disagree about a house on their common line
         if B[a]['p'].intersection(B[b]['p']).area > .35 * min(B[a]['a'], B[b]['a']): bad.add(b if B[a]['a'] >= B[b]['a'] else a)
-    B = [b for q, b in enumerate(B) if q not in bad]; pickle.dump(B, open(f'{GEO}/town.pkl', 'wb')); say('buildings', len(B), 'doubles', len(bad), collections.Counter(b['k'] for b in B), 'area', round(sum(b['a'] for b in B)), 'END')
+    B = [b for q, b in enumerate(B) if q not in bad]; g = np.load(f'{GEO}/G_g.npy', mmap_mode='r')
+    for b in B:      # one level for the whole house, whichever sheet it is drawn on
+        x0, z0, x1, z1 = b['p'].bounds; x0, z0 = max(0, int(x0)), max(0, int(z0)); a = g[z0:min(D, int(z1) + 1), x0:min(W, int(x1) + 1)]; b['base'] = 0
+        if a.size and a.max() > .3: m = ras(b['p'], w=a.shape[1], d=a.shape[0], x0=x0, z0=z0); b['base'] = max(0, int(round(float(np.percentile(a[m] if m.any() else a, 35)))))
+    pickle.dump(B, open(f'{GEO}/town.pkl', 'wb')); say('buildings', len(B), 'doubles', len(bad), collections.Counter(b['k'] for b in B), 'area', round(sum(b['a'] for b in B)), 'END')
 if __name__ == '__main__': join() if sys.argv[1] == 'join' else block(int(sys.argv[1]), int(sys.argv[2]))

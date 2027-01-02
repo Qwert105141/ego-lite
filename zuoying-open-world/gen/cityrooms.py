@@ -51,11 +51,24 @@ CITY = [ # x, z, name, wall, window, floors: (room, floor finish, kind), points 
  (4044, 451, '蓮潭電台', 'white', 'win_blue', [('大廳', 'marble', 'front'), ('播音室', 'floor_carpet', 'radio'), ('編輯部', 'floor_carpet', 'office')], [(1, 'dj', .5, .2, '播音台：換音樂')]),
  (4720, 1616, '翠華二手車行', 'steel_blue', 'win_teal', [('展場', 'floor_terrazzo', 'show'), ('辦公室', 'floor_carpet', 'office')], [(0, 'cars', .5, .5, '車行：試開一輛車')]),
  (3534, 760, '左營生鮮超市', 'town_green', 'win_teal', [('賣場', 'floor_terrazzo', 'konbini'), ('倉庫', 'concrete', 'store')], [(0, 'food', .5, .5, '超市：買熱食')])]
+NOLD = len(CITY)      # the houses below are chosen near a place of the new map (given in its own frame)
+CITY += [(x_ - OX, z_ - OZ, *r_) for x_, z_, *r_ in [
+ (7335, 3300, '楠梓站前便利店', 'town_white', 'win_teal', [('賣場', 'floor_terrazzo', 'konbini'), ('倉庫', 'concrete', 'store')], [(0, 'food', .5, .5, '便利店：買熱食'), (0, 'atm', .07, .5, '提款機')]),
+ (6480, 3990, '後勁改裝車廠', 'steel_red', 'win_dark', [('改裝車間', 'concrete', 'mod'), ('展示間', 'floor_terrazzo', 'show')], [(0, 'garage', .5, .5, '改裝車廠：把車開到這裡')]),
+ (7180, 3600, '楠梓街分局', 'town_white', 'win_blue', [('報案大廳', 'floor_terrazzo', 'police'), ('拘留室', 'concrete', 'jailf'), ('刑事組', 'floor_carpet', 'office')], [(0, 'police', .4, .36, '報案台：繳清罰款'), (1, 'cells', .5, .5, '拘留室')]),
+ (5230, 4700, '後勁溪綜合醫院', 'white', 'win_teal', [('急診室', 'floor_terrazzo', 'emerg'), ('病房', 'floor_terrazzo', 'ward'), ('手術與檢驗', 'wall_tile', 'med')], [(0, 'med', .5, .5, '急診：治療')]),
+ (6960, 3330, '都會獵具行', 'brick_red', 'win_dark', [('賣場', 'floor_wood', 'gunshop'), ('彈藥倉', 'concrete', 'smuggle')], [(0, 'shopw', .78, .66, '都會獵具行：買武器'), (1, 'ammo', .5, .5, '彈藥箱：補滿彈藥與護甲')]),
+ (4950, 3350, '德民拳擊健身房', 'brick_pink', 'win_dark', [('拳擊場', 'floor_gym', 'boxing'), ('重訓區', 'floor_gym', 'gym')], [(0, 'gym', .2, .5, '拳擊場：鍛鍊體力')]),
+ (3930, 3010, '藍田服飾', 'town_brown', 'win_teal', [('男裝與街頭', 'floor_wood', 'wear'), ('試衣間', 'floor_carpet', 'wear')], [(0, 'wardrobe', .5, .5, '服飾店：換裝')]),
+ (6700, 3700, '後勁老街海產樓', 'town_beige', 'win_warm', [('用餐區', 'floor_wood', 'seafood'), ('宴會廳', 'floor_carpet', 'banquet')], [(0, 'food', .5, .5, '海產樓：吃一頓')]),
+ (4300, 4760, '右昌商業銀行', 'granite', 'win_dark', [('營業大廳', 'marble', 'bankhall'), ('地下金庫（示意層）', 'steel_dark', 'vault'), ('行員辦公室', 'floor_carpet', 'office')], [(0, 'atm', .06, .5, '提款機'), (1, 'vault', .5, .42, '金庫：開始搬運')]),
+ (7550, 2900, '楠梓二手車行', 'steel_blue', 'win_teal', [('展場', 'floor_terrazzo', 'show'), ('辦公室', 'floor_carpet', 'office')], [(0, 'cars', .5, .5, '車行：試開一輛車')]),
+ (3560, 3320, '高雄大學旁旅店', 'cream', 'win_curtain', [('大廳', 'marble', 'front'), ('客房 2F', 'floor_carpet', 'hotel'), ('客房 3F', 'floor_carpet', 'hotel')], [(1, 'bed', .5, .3, '客房：休息'), (0, 'info', .5, .36, '櫃台：旅遊資訊')]),
+ (4600, 3900, '加昌遊藝場', 'steel_blue', 'win_curtain', [('夾娃娃機與撞球', 'floor_carpet', 'arcade'), ('大型電玩', 'floor_carpet', 'arcade2')], [(0, 'claw', .5, .16, '夾娃娃機：投幣 50'), (1, 'arcade', .5, .84, '街機：打一局')]),
+ (5420, 10020, '裕誠 KTV', 'steel_dark', 'win_curtain', [('大廳', 'marble', 'front'), ('歡唱包廂 A', 'floor_carpet', 'ktv'), ('歡唱包廂 B', 'floor_carpet', 'ktv')], [(1, 'ktv', .5, .5, '包廂：點一首歌')]),
+ (5068, 6044, '世運便利店', 'town_green', 'win_teal', [('賣場', 'floor_terrazzo', 'konbini'), ('倉庫', 'concrete', 'store')], [(0, 'food', .5, .5, '便利店：買熱食')]),
+ (6150, 9900, '新莊仔夜總會', 'steel_dark', 'win_curtain', [('舞池', 'floor_wood', 'club'), ('貴賓包廂', 'floor_carpet', 'vip')], [(0, 'dj', .12, .5, 'DJ 台：換音樂'), (0, 'bar', .5, .22, '吧台：喝一杯')])]]
 THEME = {}
-for c_ in CITY:
-    q = [(math.hypot(b['p'].centroid.x - c_[0], b['p'].centroid.y - c_[1]), i) for i, b in enumerate(B) if not b['n']]; d_, i_ = min(q)
-    if d_ < 6: THEME[i_] = c_
-    else: say('no block for', c_[2])
 ATT = {'atm': ('atm',), 'bar': ('bar',), 'dj': ('djbooth',), 'claw': ('claw',), 'arcade': ('arcade',), 'slot': ('slot',), 'bed': ('dbed',), 'police': ('reception',), 'info': ('reception',), 'vault': ('gold',), 'med': ('reception', 'medbed'), 'shopw': ('cashier',), 'ammo': ('ammo',), 'food': ('cashier', 'fishtank', 'roundt'), 'wardrobe': ('mirror', 'clothes'), 'stash': ('cash',), 'gym': ('weights', 'ring'), 'ktv': ('karaoke',), 'cells': ('jail',), 'job': ('desk',)}
 OFF = {'gold': 1.7, 'dbed': 1.35, 'ring': 3.4, 'karaoke': 1.6, 'jail': 2.0, 'reception': 1.3, 'bar': 1.3, 'desk': 1.3, 'roundt': 1.9, 'djbooth': 1.3}
 # ---- the real public halls get rooms in the same way; what is inside is invented, the outlines are not
@@ -82,8 +95,6 @@ ZONES.update({
 F_T, F_C, F_W = 'floor_terrazzo', 'floor_carpet', 'floor_wood'
 FIT.update({'plat': [], 'altar': [('one', 'pedestal', .5, .12, 0), ('wall', 'lantern', 'n', 3), ('one', 'reception', .5, .3, PI_ / 2), ('grid', 'stool', 2.6, 2.4, 0), ('wall', 'picture', 'ew', 3.4, .02), ('wall', 'cabinet', 's', 3)], 'craft': [('grid', 'gondola', 2.6, 3.4, 0), ('wall', 'produce', 'n', 2.4), ('one', 'cashier', .85, .8, PI_), ('wall', 'shelf', 'e', 2.2), ('wall', 'poster', 's', 4, .02)]})
 HALLS = {
- '高鐵左營站': ('高鐵左營站', 'steel_white', 'win_teal', [('月台層（示意）', F_T, 'plat'), ('售票與候車大廳', F_T, 'stn'), ('站內商店街', 'marble', 'mall1'), ('站務辦公室', F_C, 'pier3')], dict(fh=6, roof='roof_pv', per=5, ww=4.2, typ=2, wy=(.6, 4.6), doors_every=30)),
- '台鐵新左營站': ('臺鐵新左營站', 'wall_gray', 'win_blue', [('月台層（示意）', F_T, 'plat'), ('穿堂層售票處', F_T, 'stn'), ('候車室', F_T, 'waitl')], dict(fh=6, roof='roof_white', per=5, ww=3.8, typ=2, wy=(.8, 4.4), doors_every=30)),
  '彩虹市集': ('彩虹市集', 'white', 'win_blue', [('商店街', 'marble', 'mall1'), ('服飾與生活', F_T, 'mall2'), ('餐廳', F_W, 'mall3'), ('影城', F_C, 'mall4')], dict(fh=5, roof='roof_white', per=6, ww=4.6, wy=(.8, 3.8), doors_every=26)),
  '高雄物產館-蓮潭旗艦店': ('高雄物產館 蓮潭旗艦店', 'stonebeige', 'win_teal', [('農特產賣場', F_T, 'craft'), ('展售與餐飲', F_W, 'foodct')], dict(fh=5, roof='roof_gray', per=5, ww=4.2, typ=2, wy=(.5, 4), doors_every=24)),
  '左營區公所': ('左營區公所', 'wall_tile', 'win_dark', [('洽公大廳', F_T, 'busw'), ('民政與戶政', F_C, 'office'), ('社會課', F_C, 'office'), ('禮堂', F_W, 'meetf')], dict(roof='roof_gray', per=4, ww=2.6, doors_every=24)),
@@ -176,12 +187,12 @@ def themed(b, c):
         else: say('spot stays', name, s_[0], [f[0] for f in mine if abs(f[1] - s_[2]) < .5][:5])
     LM['furn'] += keep_
     for d in LM['doors'][n0:]:
-        if name in ('黑潮改裝車廠', '翠華二手車行'):      # a wide opening for cars
+        if name[-2:] in ('車廠', '車行'):      # a wide opening for cars
             nx, nz = math.cos(d[3]), math.sin(d[3])
             for q in np.arange(-2.6, 2.61, .4):
                 for w_ in np.arange(-2.6, 1.2, .4):
                     x, z = int(d[0] - nz * q + nx * w_), int(d[1] + nx * q + nz * w_)
                     if BID[z, x]: V[z, x, y0:y0 + 4] = ID['indoor']
-    if name in ('黑潮改裝車廠', '翠華二手車行'): del LM['doors'][n0:]
+    if name[-2:] in ('車廠', '車行'): del LM['doors'][n0:]
     LM['doors'] += ind_
     named[name] = [(p.centroid.x, p.centroid.y, y0, h, p)]; return r
