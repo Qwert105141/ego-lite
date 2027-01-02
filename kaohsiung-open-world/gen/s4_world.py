@@ -18,7 +18,7 @@ if ZID == 'z6': BW += [LineString([(98, 1322), (358, 1290), (852, 1925)]).buffer
 BW = [b.intersection(WIN) for b in BW]; PON = [b.intersection(WIN) for b in PON]
 W_ = [r['g'] for r in load('water') if r['g'].area > 0 and r['class'] not in ('swimming_pool', 'basin', 'pond', 'bay') and r['name'] != '戲水區']
 raw = unary_union([g.intersection(WIN) for g in W_]); S_ = network()
-if ZID == 'z8': import navy_plan as NP; raw = WIN.difference(NP.LAND_); BW = [NP.MOLE]; PON = []
+if ZID == 'z8': import navy_plan as NP; raw = WIN.difference(NP.LAND_); BW = []; PON = []
 # service roads on a dyke or causeway: solid ground, not a bridge
 for s in S_:
     if not s['foot'] and not any(s['lv']):

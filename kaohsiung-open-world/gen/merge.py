@@ -10,10 +10,10 @@ from zones import *
 Image.MAX_IMAGE_PIXELS = None
 G_, OUT = os.environ['KH_GEO'], os.environ['KH_OUT']; SX, SZ, PG, WW = 2048, 1024, 512, 16384
 ORDER = [*LIGHT, 'z14', 'z13', 'z12', 'z11', 'z10', 'z9', 'z7', 'z8', 'z6', 'z5', 'z4', 'z3', 'z2', 'z1']             # later ones win where two overlap
-KEEP = 'z1'                                                          # the flight platform exists once
+KEEP = 'z8'                                                          # the flight platform exists once: as the air field of the offshore base
 def load(z):
     a = json.load(open(f'{OUT}/{z}-world.json')); b = json.load(open(f'{OUT}/{z}-extra.json')); g = lambda q: gzip.decompress(base64.b64decode(''.join(q[1:]))); return a[0], np.frombuffer(g(a), 'u1'), b[0], np.frombuffer(g(b), 'u1')
-B0x, B0z, B1x, B1z = 2048, 1024, 2048 + 10752, 1024 + 13824            # the box that holds all windows, on page borders
+B0x, B0z, B1x, B1z = 0, 1024, 12800, 1024 + 13824            # the box that holds all windows, on page borders
 W, D = B1x - B0x, B1z - B0z
 H16 = np.full((D, W), 16, 'u2'); names = load('z1')[0]['names']; ID = {n: i for i, n in enumerate(names)}
 S = np.full((D, W), ID['mud'], 'u1'); EID = np.zeros((D, W), 'i4'); DSP = np.zeros((D + 1, W + 1, 2), 'i1'); SDF = np.full((D, W, 2), 255, 'u1'); WAL = np.zeros((D, W), bool); OWN = np.zeros((D >> 4, W >> 4), 'i1'); RUN = {}; TOPC = np.zeros((D, W, 3), 'u1')
@@ -57,7 +57,11 @@ for z in ORDER:
     M = (zw + 1) * (zd + 1); disp = np.stack([P['disp'][:M], P['disp'][M:]], -1).view('i1').reshape(zd + 1, zw + 1, 2); eid = sum(P['eid'][i * N:(i + 1) * N].astype('i4') << 8 * i for i in range(len(P['eid']) // N)).reshape(zd, zw); sdf = np.stack([P['sdf'][:N], P['sdf'][N:]], -1).reshape(zd, zw, 2); wal = np.unpackbits(P['wall'])[:N].reshape(zd, zw).astype(bool)
     u2 = lambda k, c: P[k].view('<u2').reshape(-1, c).astype('i4').copy(); inZ1 = (lambda x, zc: (x >= 1280) & (zc >= 1488)) if z == 'z7' else (lambda x, zc: np.zeros(np.shape(x), bool))
     bad = lambda x, zc, m_=0: (in_plat(x, zc, ox, oz, m_) if plat else np.zeros(np.shape(x), bool)) | inZ1(np.asarray(x) + x0, np.asarray(zc) + z0)   # local metres
-    ch_off = np.concatenate([[0], np.cumsum(hdr)]); pm = np.zeros((zd, zw), bool)
+    ch_off = np.concatenate([[0], np.cumsum(hdr)]); pm = np.zeros((zd, zw), bool); up = lambda x, zc: 0
+    if z == 'z8':      # the base was built as if on a quay: now every column of its decks goes up, with all that stands on it or hangs in it
+        import navy_plan as NP; q_ = np.load(f'{G_}/z8/s4a.npz'); LF = np.where(q_['water'], 0., NP.lift(zw, zd)); del q_; h = (h + np.round(LF * 16)).astype('u2'); LI = np.round(LF).astype(int)
+        k_ = np.repeat(np.arange(cx * cz), hdr); R = R.copy(); R[:, 1] = R[:, 1] + LI[(k_ // cx) * 16 + (R[:, 0] >> 4), (k_ % cx) * 16 + (R[:, 0] & 15)]
+        up = lambda x, zc: int(LI[int(min(zd - 1, max(0, zc))), int(min(zw - 1, max(0, x)))])
     if plat: pm[max(0, 8 + oz):154 + oz + 1, max(0, 556 + ox):1310 + ox + 1] = 1; h[pm] = 16; s[pm] = ID['mud']; eid[pm] = 0; wal[pm] = 0; sdf[pm] = 255; disp = disp.copy(); disp[:-1, :-1][pm] = 0
     keep = np.ones((zd, zw), bool)
     if z == 'z7': keep[1488 - z0:, 1280 - x0:] = 0
@@ -70,9 +74,12 @@ for z in ORDER:
         q = R[ch_off[k]:ch_off[k + 1]]
         if plat and len(q) and pm[r * 16:r * 16 + 16, c * 16:c * 16 + 16].any(): q = q[~pm[r * 16 + (q[:, 0].astype(int) >> 4), c * 16 + (q[:, 0].astype(int) & 15)]]
         RUN[gr, gc] = q
-    F = u2('fac', 18); HID.append(unseen(F, top_) if z in LIGHT else np.zeros(len(F), bool)); z in LIGHT and print(z, 'walls', len(F), 'hidden', round(HID[-1].mean(), 2)); F[:, [0, 2]] += X * 16; F[:, [1, 3]] += Z * 16; FAC.append(F); nfac += len(F)
+    F = u2('fac', 18); HID.append(unseen(F, top_) if z in LIGHT else np.zeros(len(F), bool)); z in LIGHT and print(z, 'walls', len(F), 'hidden', round(HID[-1].mean(), 2)); 
+    if z == 'z8':      # a wall belongs to the column on its inner side: the higher of the two
+        for f_ in F: a_, b_ = (f_[0] + f_[2]) / 32, (f_[1] + f_[3]) / 32; f_[4] += max(up(a_ + i_, b_ + j_) for i_, j_ in ((.6, 0), (-.6, 0), (0, .6), (0, -.6)))
+    F[:, [0, 2]] += X * 16; F[:, [1, 3]] += Z * 16; FAC.append(F); nfac += len(F)
     t = P['tree'].reshape(-1, 8); tx, tz = t[:, 0:2].copy().view('<u2')[:, 0] / 16, t[:, 2:4].copy().view('<u2')[:, 0] / 16; ok = ~bad(tx, tz); TREE.append(np.concatenate([np.stack([tx + X, tz + Z], 1)[ok], t[ok, 4:].astype(float)], 1))
-    f = P['furn'].reshape(-1, 7); fx, fz = f[:, 2:4].copy().view('<u2')[:, 0] / 16, f[:, 4:6].copy().view('<u2')[:, 0] / 16; ok = ~bad(fx, fz); FURN.append(np.stack([f[:, 0], f[:, 1], fx + X, fz + Z, f[:, 6]], 1)[ok])
+    f = P['furn'].reshape(-1, 7); fx, fz = f[:, 2:4].copy().view('<u2')[:, 0] / 16, f[:, 4:6].copy().view('<u2')[:, 0] / 16; ok = ~bad(fx, fz); fy_ = f[:, 1].astype(int) + np.array([up(a_, b_) for a_, b_ in zip(fx, fz)], int) if z == 'z8' else f[:, 1]; FURN.append(np.stack([f[:, 0], fy_, fx + X, fz + Z, f[:, 6]], 1)[ok])
     l = u2('line', 6); ok = ~bad((l[:, 0] + l[:, 2]) / 32, (l[:, 1] + l[:, 3]) / 32); l = l[ok]; l[:, [0, 2]] += X * 16; l[:, [1, 3]] += Z * 16; LINE.append(l)
     c = u2('curb', 4); ok = ~bad((c[:, 0] + c[:, 2]) / 32, (c[:, 1] + c[:, 3]) / 32); c = c[ok]; c[:, [0, 2]] += X * 16; c[:, [1, 3]] += Z * 16; CURB.append(c)
     q = P['quad'].tobytes(); i = 0
@@ -82,27 +89,27 @@ for z in ORDER:
     d = P['door'].reshape(-1, 8).astype(int).tolist()
     for r in d:
         x, zc = (r[0] | int(r[1]) << 8) / 16, (r[2] | int(r[3]) << 8) / 16
-        if not bad(x, zc): DOOR.append([x + X, zc + Z, *r[4:]])
+        if not bad(x, zc): DOOR.append([x + X, zc + Z, r[4] + up(x, zc), *r[5:]])
     rn = [rt_id(n) for n in m2['rt']]; r_ = P['room'].reshape(-1, 16)
     for r in r_.copy():
         q = r.view('<u2'); x, zc = q[2] / 16, q[3] / 16
-        if not bad(x, zc): ROOM.append([rn[r[0]], rn[r[1]], int(q[1]), x + X, zc + Z, q[4] / 16, q[5] / 16, *map(int, r[12:16])])
+        if not bad(x, zc): ROOM.append([rn[r[0]], rn[r[1]], int(q[1]), x + X, zc + Z, q[4] / 16, q[5] / 16, int(r[12]), int(r[13]) + up(x, zc), int(r[14]), int(r[15])])
     rib = P['rib'].view('<u2').reshape(-1, 8).astype(float) / [16, 16, 64, 16, 16, 64, 64, 1]
     base['port']['ribs'] += [[round(a + X, 2), round(b + Z, 2), c, round(d_ + X, 2), round(e + Z, 2), f_, g, int(i)] for a, b, c, d_, e, f_, g, i in rib.tolist() if not bad((a + d_) / 2, (b + e) / 2)]
     R2 = lambda v, n=2: round(float(v), n)
-    base['lamps'] += [[q[0] + X, q[1], q[2] + Z] for q in m['lamps'] if not bad(q[0], q[2])]
+    base['lamps'] += [[q[0] + X, q[1] + up(q[0], q[2]), q[2] + Z] for q in m['lamps'] if not bad(q[0], q[2])]
     for q in m['signs']:
-        if not bad(q['p'][0], q['p'][2]): base['signs'].append({**q, 'p': [R2(q['p'][0] + X), q['p'][1], R2(q['p'][2] + Z)]})
+        if not bad(q['p'][0], q['p'][2]): base['signs'].append({**q, 'p': [R2(q['p'][0] + X), q['p'][1] + up(q['p'][0], q['p'][2]), R2(q['p'][2] + Z)]})
     for q in m['marks']:
-        if z not in LIGHT and not bad(q['x'], q['z'], 14): base['marks'].append({**q, 'x': q['x'] + X, 'z': q['z'] + Z, 'q': PART_OF.get(z, z)})
+        if z not in LIGHT and not bad(q['x'], q['z'], 14): base['marks'].append({**q, 'x': q['x'] + X, 'z': q['z'] + Z, 'y': q['y'] + up(q['x'], q['z']), 'q': PART_OF.get(z, z)})
     base['courts'] += [{**q, 'x': R2(q['x'] + X), 'z': R2(q['z'] + Z)} for q in m2['courts'] if not bad(q['x'], q['z'])]; bi = 1000 * int(z[1])
-    base['lifts'] += [[rn[q[0]], R2(q[1] + X), R2(q[2] + Z), *q[3:]] for q in m2['lifts'] if not bad(q[1], q[2])]
+    base['lifts'] += [[rn[q[0]], R2(q[1] + X), R2(q[2] + Z), q[3], q[4] + up(q[1], q[2]), *q[5:]] for q in m2['lifts'] if not bad(q[1], q[2])]
     a0 = len(base['roads']['n']); nd_ = m2['roads']['n']; base['roads']['n'] += [[R2(q[0] + X, 1), R2(q[1] + Z, 1), *q[2:]] for q in nd_]; dead = [bool(bad(q[0], q[1])) for q in nd_]; base['roads']['e'] += [[q[0] + a0, q[1] + a0, *q[2:]] for q in m2['roads']['e'] if not dead[q[0]] and not dead[q[1]]]
     p_ = m2['port']; pt = base['port']; gy = lambda x, zc: R2(h[int(np.clip(zc, 0, zd - 1)), int(np.clip(x, 0, zw - 1))] / 16 + 1)
     pt['cranes'] += [[R2(q[0] + X), R2(q[1] + Z), *q[2:], gy(q[0], q[1])] for q in p_['cranes']]; pt['rtg'] += [[R2(q[0] + X), R2(q[1] + Z), *q[2:], gy(q[0], q[1])] for q in p_['rtg']]
     for k in ('ships', 'yards'): pt[k] += [{**q, 'x': R2(q['x'] + X), 'z': R2(q['z'] + Z)} for q in p_[k] if not inZ1(q['x'] + x0, q['z'] + z0)]
     pt['roofs'] += [[R2(q[0] + X), R2(q[1] + Z), *q[2:]] for q in p_['roofs'] if not bad(q[0], q[1])]; pt['boats'] += [[R2(q[0] + X), R2(q[1] + Z), *q[2:]] for q in p_['boats'] if not inZ1(q[0] + x0, q[1] + z0)]; pt['pods'] += [[R2(q[0] + X), R2(q[1] + Z)] for q in p_['pods'] if not inZ1(q[0] + x0, q[1] + z0)]; pt['jibs'] += [[q[0] + X, q[1] + Z, q[2]] for q in p_['jibs']]
-    pt['models'] += [[q[0], R2(q[1] + X), max(q[2], gy(q[1], q[3])) if q[0] in ('lred', 'lgreen') else q[2], R2(q[3] + Z), *q[4:]] for q in p_['models'] if not bad(q[1], q[3])]
+    pt['models'] += [[q[0], R2(q[1] + X), max(q[2], gy(q[1], q[3])) if q[0] in ('lred', 'lgreen') else q[2] + (0 if q[0].startswith('pf') else up(q[1], q[3])), R2(q[3] + Z), *q[4:]] for q in p_['models'] if not bad(q[1], q[3])]
     pt['tram'] += [[R2(v + (Z if i & 1 else X), 1) for i, v in enumerate(q)] for q in p_['tram']]
     if p_['bridge'] and 'x' in p_['bridge']: q = p_['bridge']; pt['bridge'] = {**q, 'x': q['x'] + X, 'z': q['z'] + Z, 'c': [v + (Z if i & 1 else X) for i, v in enumerate(q['c'])]}
     T = p_['pts']; sh = lambda q: q and [R2(q[0] + X), R2(q[1] + Z)]
@@ -112,7 +119,7 @@ for z in ORDER:
         if k in T: pt['pts'][k] = [T[k][0] + X, T[k][1] + Z, *T[k][2:]]
     for k in ('heli', 'silos'):
         if k in T: pt['pts'][k] = [[a + X, b + Z] for a, b in T[k]]
-    if 'console' in T: pt['pts']['console'] = [[a + X, b, c + Z, k] for a, b, c, k in T['console']]
+    if 'console' in T: pt['pts']['console'] = [[a + X, b + up(a, c), c + Z, k] for a, b, c, k in T['console']]
     if z == KEEP: base['off'] = [ox + X, oz + Z]
     base['zones'][z] = [nm, X, Z, zw, zd]; print(z, 'joined', flush=True)
 from inland import INLAND

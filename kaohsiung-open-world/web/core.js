@@ -1,5 +1,6 @@
 // The world is one square of 16384 x 16384 m, kept in pages of 512 m that come and go with the player. A cell has the number k = z * 16384 + x everywhere.
 // Shared by the page and its workers: unpacking a page, the paged world, chunk meshing.
+const XA = -45600, XB = 35200, ZA = -30200, ZB = 50600; // how far anybody can go: the square is the detailed port, around it lie the open sea and the coast (outer.js)
 const PAGE = 512, WW = 16384, PW = 32, NWALL = 131072; // NWALL: how many walls can be in memory at once
 function kinds(names) {
   const ID = {}; names.forEach((n, i) => ID[n] = i);
@@ -62,10 +63,12 @@ function makeWorld(meta) {
   // where no page is loaded the 16 m grid answers: ground, roofs and sea are roughly right everywhere
   const cg = meta.cg, ct = meta.ct, cs = meta.cs, ci = k => (k >> 18) << 10 | k >> 4 & 1023, NIL = null, pg = Array(NP).fill(NIL), pH = Array(NP).fill(NIL), pF = Array(NP).fill(NIL), pS = Array(NP).fill(NIL), pT = Array(NP).fill(NIL), pE = Array(NP).fill(NIL), pD = Array(NP).fill(NIL), pW = Array(NP).fill(NIL);
   const pi = k => k >> 23 << 5 | k >> 9 & 31, pc = k => k >> 5 & 0x3FE00 | k & 511;
-  const HG = k => { const p = pH[k >> 23 << 5 | k >> 9 & 31]; return p ? p[k >> 5 & 0x3FE00 | k & 511] : cg ? cg[ci(k)] : 1; };
+  // a cell of the square is z * W + x; a place outside of it gets a number below zero that only the outer map can read. X.out is that map, on the page; the workers never leave the square
+  const key = (x, z) => { x = Math.floor(x); z = Math.floor(z); return x >= 0 && z >= 0 && x < W && z < D ? z * W + x : X.out ? X.out.key(x, z) : 0; }, off = k => X.out && (k < 0 || !cs[ci(k)]) && X.out.owns(k);
+  const HG = k => { const p = pH[k >> 23 << 5 | k >> 9 & 31]; return p ? p[k >> 5 & 0x3FE00 | k & 511] : off(k) ? X.out.hg(k) : cg ? cg[ci(k)] : 1; };
   const HF = k => { const p = pF[k >> 23 << 5 | k >> 9 & 31]; return p ? p[k >> 5 & 0x3FE00 | k & 511] : 0; };
-  const S = k => { const p = pS[k >> 23 << 5 | k >> 9 & 31]; return p ? p[k >> 5 & 0x3FE00 | k & 511] : cs && cs[ci(k)] ? cs[ci(k)] === 2 ? ID.asphalt : PAV : MUD; };
-  const T = k => { const p = pT[k >> 23 << 5 | k >> 9 & 31]; return p ? p[k >> 5 & 0x3FE00 | k & 511] : ct ? Math.max(ct[ci(k)], cg[ci(k)]) : 1; }; // highest opaque block per column: used for sky light and sun shadows
+  const S = k => { const p = pS[k >> 23 << 5 | k >> 9 & 31]; return p ? p[k >> 5 & 0x3FE00 | k & 511] : off(k) ? X.out.hg(k) > 5 ? ID.grass : MUD : cs && cs[ci(k)] ? cs[ci(k)] === 2 ? ID.asphalt : PAV : MUD; };
+  const T = k => { const p = pT[k >> 23 << 5 | k >> 9 & 31]; return p ? p[k >> 5 & 0x3FE00 | k & 511] : off(k) ? X.out.hg(k) : ct ? Math.max(ct[ci(k)], cg[ci(k)]) : 1; }; // highest opaque block per column: used for sky light and sun shadows
   const EID = k => { const i = k >> 23 << 5 | k >> 9 & 31, p = pE[i], v = p ? p[k >> 5 & 0x3FE00 | k & 511] : 0; return v && v + pg[i].fb; };
   const DX = k => { const p = pD[k >> 23 << 5 | k >> 9 & 31]; return p ? p[(k >> 5 & 0x3FE00 | k & 511) * 2] : 0; }, DZ = k => { const p = pD[k >> 23 << 5 | k >> 9 & 31]; return p ? p[(k >> 5 & 0x3FE00 | k & 511) * 2 + 1] : 0; };
   const wallAt = k => { const p = pW[k >> 23 << 5 | k >> 9 & 31]; if (!p) return 0; const c = k >> 5 & 0x3FE00 | k & 511; return p[c >> 3] >> (7 - (c & 7)) & 1; };
@@ -85,7 +88,7 @@ function makeWorld(meta) {
     const k = cz * CX + cx; let c = cache.get(k); if (c) return c;
     c = new Uint8Array(A * H); const p = pg[(cz >> 5) * PW + (cx >> 5)];
     for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
-      const w = (cz * 16 + z) * W + cx * 16 + x, h = HG(w), i = z << 4 | x, wl = wallAt(w) ? ID.concrete : ID.dirt;
+      const w = (cz * 16 + z) * W + cx * 16 + x, h = Math.floor(HG(w)), i = z << 4 | x, wl = wallAt(w) ? ID.concrete : ID.dirt;
       for (let y = 0; y < h; y++) c[y * A + i] = y > h - 6 && wl !== ID.dirt ? wl : y > h - 3 ? ID.dirt : ID.stone;
       c[h * A + i] = S(w); if (wetAt(w)) for (let y = 2; y < 6; y++) c[y * A + i] = WAT; if (!p) for (let y = h + 1, t = Math.min(H - 1, T(w)); y <= t; y++) c[y * A + i] = ID.wall_gray;
     }
@@ -99,8 +102,8 @@ function makeWorld(meta) {
     const cx = x >> 4, cz = z >> 4, k = cz * CX + cx; let c = oc.get(k); if (!c) { c = new Uint8Array(A * H); const p = pg[(cz >> 5) * PW + (cx >> 5)]; if (p) { const j = (cz & 31) * 32 + (cx & 31), R = p.runs; for (let a = p.off[j] * 4, e = p.off[j + 1] * 4; a < e; a += 4) for (let q = R[a + 1]; q < R[a + 1] + R[a + 2]; q++) c[q * A + R[a]] = R[a + 3]; } if (oc.size > 60) oc.clear(); oc.set(k, c); } return c[y * A + ((z & 15) << 4 | x & 15)];
   }
   function get(x, y, z) {
-    if (x < 0 || z < 0 || x >= W || z >= D || y >= H) return 0;
-    if (y < 0) return ID.stone;
+    if (y >= H) return 0; if (y < 0) return ID.stone;
+    if (x < 0 || z < 0 || x >= W || z >= D) { if (!X.out) return 0; const h = X.out.hg(X.out.key(x, z)); return y < h ? ID.dirt : h < 5 && y < 6 ? WAT : 0; }
     const k = (z >> 4) * CX + (x >> 4);
     if (k !== lk) { lc = chunk(x >> 4, z >> 4); lk = k; }
     return lc[y * A + ((z & 15) << 4 | x & 15)];
@@ -123,7 +126,7 @@ function makeWorld(meta) {
     lk = -1;
   }
   function restore() { for (const [k, v] of was) { const p = pi(k), c = pc(k); if (!pg[p]) continue; pH[p][c] = v[0]; pF[p][c] = v[1]; pS[p][c] = v[2]; } const cols = new Set(was.keys()); for (const [q, e] of edits) { const x = q % CX * 16, z = (q / CX | 0) * 16; for (const j of e.keys()) cols.add((z + (j >> 4 & 15)) * W + x + (j & 15)); } was.clear(); edits.clear(); cache.clear(); lk = -1; for (const k of cols) { const x = k % W, z = k / W | 0; if (pg[pi(k)]) retop(chunk(x >> 4, z >> 4), x, z); } }
-  return { W, D, H, G, ID, KIND, LEAF, GLASS, TREE, HG, HF, fh, wallAt, DECK, S, hg0: k => was.has(k) ? was.get(k)[0] : HG(k), T, X, GHOST, DX, DZ, EID, ROOF, FAC, FDX, FDZ, LN, EXC, orig, chunk, get, set, apply, restore, edits, cache, setCap: n => cap = n, CX, CZ, pages: pg, addPage, dropPage, has: (x, z) => !!pg[(z >> 9) * PW + (x >> 9)], live: (x, z) => !!pg[(z >> 9) * PW + (x >> 9)] || !meta.pages || !((z >> 9) * PW + (x >> 9) in meta.pages) }; // live: heights here are exact
+  return { W, D, H, G, key, ID, KIND, LEAF, GLASS, TREE, HG, HF, fh, wallAt, DECK, S, hg0: k => was.has(k) ? was.get(k)[0] : HG(k), T, X, GHOST, DX, DZ, EID, ROOF, FAC, FDX, FDZ, LN, EXC, orig, chunk, get, set, apply, restore, edits, cache, setCap: n => cap = n, CX, CZ, pages: pg, addPage, dropPage, has: (x, z) => !!pg[(z >> 9) * PW + (x >> 9)], live: (x, z) => !!pg[(z >> 9) * PW + (x >> 9)] || !meta.pages || !((z >> 9) * PW + (x >> 9) in meta.pages) }; // live: heights here are exact
 }
 
 function makeMesher(w, meta, LAY, SUN) {

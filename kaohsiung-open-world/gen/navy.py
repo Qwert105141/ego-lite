@@ -122,12 +122,22 @@ def bunker():
     for nm, x, z, a, b in (('核彈發射管制室', 182., 1320., 16., 20.), ('發射鑰匙保險庫', 206., 1308., 8., 8.), ('值班寢室', 206., 1332., 8., 8.), ('防爆通道', 209., 1320., 13., 3.)): LM['rooms'].append((bi, nm, 0, x, z, a, b, 0., y, 5, 1))
     LM['points']['console'] = [[178, 2, 1320, 'nuke'], [350, 12, 1311, 'space']]; LM['halls'].append((bi, 190., 1320., 2, 1)); WB[z0 - 1:z1 + 1, x0 - 1:x1 + 1] = 1
     building(box(258, 1330, 268, 1340), 5, 'concrete', 'win_dark', roof='roof_gray', typ=0, base=0)
+ZB = dict(C=(158, 325, 412, 591), A=(429, 325, 692, 591), D=(709, 325, 972, 591), E=(989, 325, 1212, 591), D2=(1229, 325, 1451, 591), F=(158, 609, 412, 857), F2=(429, 609, 692, 857), H2=(709, 609, 972, 857), G=(989, 609, 1212, 857), H3=(1229, 609, 1451, 857))
+def board(x, z, t, c, a=0.):
+    """a board on two posts that names a zone; it reads from both sides. a = the way it looks, 0 is south"""
+    w = 1.25 * len(t) + .6; nx, nz = math.sin(a), math.cos(a); model('board8', x, z, 8, PI_ - a, 1.); V[int(z), int(x), 8:10] = np.where(V[int(z), int(x), 8:10] == 0, ID['ghost'], V[int(z), int(x), 8:10])
+    for sg in (1, -1): LM['signs'].append(dict(t=t, p=[round(x + nx * sg * .22, 2), 12.0, round(z + nz * sg * .22, 2)], a=round(math.degrees(math.atan2(nx * sg, nz * sg)), 1), w=8.6, h=1.5, c='#ffffff', b=c, v=0))
+def gbox(x0, z0, x1, z1, h, y=8): fill(box(x0, z0, x1, z1), y, y + h, 'ghost')
 def navy():
-    G_ = '鐵錨島'; ground = ~water & ~road & ~cut & ~tun & ~plat & ~bw; S[ground] = ID['grass']; NOTREE[ground] = 0
-    for p, n in ((box(884, 200, 1500, 278), 'apron'), (box(420, 326, 700, 594), 'grass'), (box(1466, 278, 1500, 900), 'quay'), (box(100, 872, 1500, 900), 'quay'), (box(100, 276, 1500, 292), 'concrete'), (box(100, 895, 522, 1082), 'quay'), (unary_union(NP.PIERS), 'quay'), (NP.CAUSE, 'quay'), (box(174, 684, 410, 852), 'asphalt'), (box(174, 624, 410, 684), 'apron'), (box(425, 676, 540, 850), 'apron'), (box(712, 612, 970, 850), 'apron'), (box(1240, 612, 1450, 860), 'apron'), (box(990, 612, 1210, 852), 'concrete'), (box(448, 404, 672, 548), 'tilepave'), (box(724, 420, 966, 580), 'drygrass'), (box(170, 330, 262, 480), 'concrete'), (box(990, 330, 1210, 582), 'paver'), (box(284, 340, 412, 520), 'grass'), (box(1250, 520, 1336, 590), 'concrete'),
+    G_ = '鐵錨平台'; ground = ~water & ~road & ~cut & ~tun & ~plat & ~bw; S[ground] = ID['apron']; NOTREE[ground] = 1      # steel and concrete decks: nothing grows here but what stands in tubs
+    for p, n in ((box(884, 140, 1500, 278), 'apron'), (box(430, 326, 692, 594), 'paver'), (box(1466, 278, 1500, 900), 'quay'), (box(100, 872, 1500, 900), 'quay'), (box(100, 276, 1500, 292), 'concrete'), (box(100, 895, 522, 1082), 'quay'), (unary_union(NP.PIERS), 'quay'), (NP.CAUSE, 'quay'), (box(174, 684, 410, 852), 'asphalt'), (box(174, 624, 410, 684), 'apron'), (box(425, 676, 540, 850), 'apron'), (box(712, 612, 970, 850), 'concrete'), (box(1240, 612, 1450, 860), 'apron'), (box(990, 612, 1210, 852), 'concrete'), (box(448, 404, 672, 548), 'tilepave'), (box(724, 420, 966, 580), 'concrete'), (box(170, 330, 262, 480), 'concrete'), (box(990, 330, 1210, 582), 'paver'), (box(284, 340, 412, 520), 'concrete'), (box(1250, 520, 1336, 590), 'concrete'),
         (box(470, 1290, 650, 1492), 'apron'), (box(440, 1550, 690, 1740), 'concrete'), (box(176, 1520, 300, 1660), 'apron'), (box(150, 1286, 420, 1350), 'concrete'), (LineString([(262, 1590), (400, 1590), (400, 1440), (500, 1440)]).buffer(9, join_style='round'), 'ballast'), (box(640, 1286, 730, 1340), 'concrete')): lay(p, n)
     walk = unary_union([q_['g'].buffer(q_['w'] / 2 + 2.6, cap_style='flat') for q_ in K['S'] if not any(q_['lv'])]); lay(walk, 'paver')
     for a, b, c_, d in ((553, 320, 567, 350), (556, 374, 564, 404), (798, 320, 812, 340), (926, 320, 934, 340), (1036, 320, 1044, 340), (1148, 320, 1156, 336), (1084, 330, 1100, 590), (1148, 372, 1156, 398), (556, 548, 564, 600), (1286, 551, 1294, 600), (206, 516, 214, 600), (484, 600, 492, 636), (630, 600, 638, 632), (630, 652, 638, 690), (560, 676, 566, 850), (540, 640, 590, 648), (326, 320, 332, 520), (368, 320, 374, 350), (410, 1275, 416, 1500), (346, 1322, 352, 1500), (262, 1586, 300, 1594)): lay(box(a, b, c_, d), 'paver')
+    for (x0_, z0_, x1_, z1_), col in zip(ZB.values(), ('track_red', 'court_blue', 'court_green', 'track_blue', 'court_green', 'asphalt', 'asphalt', 'asphalt', 'road_red', 'asphalt')): r_ = box(x0_, z0_, x1_, z1_); lay(r_.difference(r_.buffer(-1.6)), col)
+    lay(box(748, 1350, 776, 1540), 'asphalt'); lay(box(1690, 700, 1850, 860), 'apron'); lay(box(1700, 1440, 1820, 1560), 'steel_dark'); lay(box(108, 900, 360, 1074), 'concrete'); lay(box(120, 1350, 420, 1760).difference(box(176, 1520, 300, 1660)), 'concrete')
+    V[140:280, 884:887, 8] = 0; S[148:176, 874:1484] = ID['runway']; S[161:163, 880:1470] = np.where((np.arange(880, 1470) // 12) % 2 == 0, ID['runway_w'], ID['runway'])[None]; S[184:192, 870:1486] = ID['asphalt']
+    for x_ in range(1452, 1478, 4): S[150:174, x_:x_ + 2] = ID['runway_w']
     q_ = (dw < 2.5) & ground; S[q_] = ID['quay']; S[ras(NP.DOCK)] = ID['concrete']; WB[ras(NP.DOCK.buffer(2))] = 1; NOTREE[ras(NP.DOCK.buffer(3))] = 1
     # ---- headquarters and the buildings around the parade ground
     LOB = (('reception', .47, .47, 9, .75, -PI_ / 2), ('seat', .15, .35, 5, .3, 0), ('seat', .6, .85, 5, .3, 0), ('trophy', .1, .9, 14, .1, PI_ / 2), ('flags', .4, .6, 12, .9, -PI_ / 2), ('plant', .05, .95, 11, .92, 0), ('pictureL', .15, .85, 16, .06, PI_ / 2), ('gate', .5, .5, 9, .25, PI_ / 2), ('warmap', .3, .3, 9, .55, 0), ('warmap', .7, .7, 9, .55, 0), ('sofa', .1, .2, 5, .68, PI_ / 2), ('coffee', .1, .2, 5, .58, 0), ('sofa', .8, .9, 5, .68, PI_ / 2), ('coffee', .8, .9, 5, .58, 0), ('trophy', .1, .9, 14, .94, -PI_ / 2), ('info', .42, .42, 9, .4, 0), ('info', .58, .58, 9, .4, 0), ('clock', .5, .5, 9, .97, -PI_ / 2))
@@ -165,7 +175,7 @@ def navy():
     hall8('防空指揮所', (178, 498, 248, 516), 2, 4, 'concrete', 'win_dark', [OPS[:-1], corr(('雷達室', 'radio'), ('值班寢室', 'bunk'), ('機房', 'server'), ('辦公室', 'office'))], ['防空管制室', '勤務樓層'], bw_=None)
     IG = (('missilec', .12, .88, 7, .3, 0), ('ammobox', .1, .9, 3, .62, 0), ('bombcart', .15, .85, 6, .8, 0))
     for i in range(6):
-        x, z = 290 + i % 3 * 42, 350 + i // 3 * 80; hall8(f'彈藥庫 {i + 1}', (x, z, x + 28, z + 16), 1, 5, 'concrete', 'win_dark', [IG], ['彈藥儲存間'], roof='roof_green', roofk='v', rise=.4, bw_=None, typ=0); lay(box(x - 6, z - 7, x + 34, z + 24), 'grass')
+        x, z = 290 + i % 3 * 42, 350 + i // 3 * 80; hall8(f'彈藥庫 {i + 1}', (x, z, x + 28, z + 16), 1, 5, 'concrete', 'win_dark', [IG], ['彈藥儲存間'], roof='roof_green', roofk='v', rise=.4, bw_=None, typ=0); lay(box(x - 6, z - 7, x + 34, z + 24), 'asphalt')
     # ---- launch site
     hall8('發射管制中心', (300, 1300, 400, 1322), 3, 5, 'white', 'win_teal', [LOB + (('drone', .2, .8, 20, .42, 0),), (('bigscreen', .08, .92, 7, .06, PI_ / 2), ('launchc', .08, .92, 4.4, .3, -PI_ / 2), ('launchc', .08, .92, 4.4, .5, -PI_ / 2), ('radarc', .08, .92, 3.4, .68, -PI_ / 2), ('server', .05, .95, 4, .93, -PI_ / 2)), corr(('會議室', 'meet'), ('貴賓觀景室', 'lounge'), ('氣象室', 'radio'), ('辦公室', 'office'))], ['展示大廳', '火箭發射管制室', '觀景樓層'])
     hall8('火箭組裝廠', (196, 1560, 256, 1616), 1, 60, 'steel_white', 'win_blue', [(('workb', .06, .94, 7, .05, PI_ / 2), ('toolcart', .1, .9, 8, .2, 0), ('crate', .1, .9, 9, .85, 0), ('rstage', .2, .85, 22, .24, 0), ('rstage', .2, .85, 22, .78, 0), ('panel', .08, .92, 9, .95, -PI_ / 2), ('forklift', .8, .8, 9, .7, 0))], ['火箭組裝間'], roof='roof_white', bw_=None, wy=(12, 54), per=12, ww=3)
@@ -185,10 +195,10 @@ def navy():
     model('radarrot', 240, 380, 8, 0, 1.6, (3, 12)); model('radarrot', 236, 440, 8, 2, 1.2, (2, 9)); model('lattice', 180, 420, 8, 0, 1., (3, 44)); model('lattice', 1190, 570, 8, 0, .8, (3, 34)); model('wtower', 1196, 590, 8, 0, 1., (4, 26)); model('wtower', 440, 580, 8, 0, 1., (4, 26))
     for i in range(7): model('flagp', 512 + i * 16, 408, 8, 0, 1.)
     model('anchor', 560, 562, 8, 0, 1., (5, 6)); building(box(540, 398, 580, 404), 2, 'marble', 'win_dark', roof='roof_white', typ=0, parapet=0, base=0); S[ras(cyl(560, 562, 14)) & (BID == 0)] = ID['marble']
-    for x in range(456, 672, 24): model('hedge8', x + 6, 552, 8, PI_ / 2, 1.)
+    for x in range(460, 672, 21): x - 560 and [model('planter8', x, z, 8, PI_ / 2, 1., (1, 2)) for z in (398, 556)]
     # ---- running track with a pitch in the middle, assault course, shooting range
     c = Point(1344, 425); ring = LineString([(1344, 425 - 42), (1344, 425 + 42)]); S[ras(ring.buffer(46)) & ground] = ID['track_red']; S[ras(ring.buffer(36)) & ground] = ID['turf_a']; NOTREE[ras(ring.buffer(48))] = 1
-    fill(box(724, 420, 726, 582), 8, 12, 'concrete'); fill(box(726, 578, 966, 582), 8, 14, 'concrete')
+    fill(box(724, 420, 726, 582), 8, 12, 'concrete'); fill(box(964, 420, 966, 582), 8, 12, 'concrete'); fill(box(726, 578, 966, 582), 8, 14, 'concrete'); lay(box(726, 556, 964, 578), 'ballast'); [lay(box(731 + i * 18, 434, 740 + i * 18, 556), 'asphalt') for i in range(13) if 740 + i * 18 < 964]; [fill(box(726, z, 964, z + 1), 13, 15, 'plank') for z in (466, 508)]; [fill(box(x, z, x + 1, z + 1), 8, 15, 'post') for z in (466, 508) for x in range(726, 966, 34)]
     for i in range(12): model('target', 740 + i * 18, 572 - (i % 4) * 34, 8, 0, 1.); 
     for i in range(12): fill(box(732 + i * 18, 424, 733 + i * 18, 432), 8, 10, 'plank'); 
     fill(box(730, 422, 960, 433), 12, 13, 'roof_green')
@@ -220,7 +230,7 @@ def navy():
     # ---- aircraft carrier: a deck to walk and take off from
     c = np.array([1540., 452.]); u = np.array([0., -1.]); ghostbox(c, u, 296, 36, 3, 18); m, sub, a_, b_ = cellmask(Polygon([(1505, 306), (1575, 306), (1575, 560), (1565, 602), (1515, 602), (1505, 580)])); t = V[sub][..., 17:20]; t[m] = ID['ghost']; V[sub][..., 17:20] = t; ghostbox(np.array([1569., 440.]), u, 34, 9, 20, 40); NOTREE[sub] |= m
     LM['ships'].append(dict(n='鐵錨號航空母艦', k='cv', x=1540, z=452, a=0, L=300, B=70, d=20, c='#8d979c')); LM['points']['deck'] = [1532, 560, 20, 0]
-    V[446:456, 1492:1506, 19] = ID['steel_dark']; [V.__setitem__((z, x, slice(8, 19)), ID['steel_dark']) for z in (446, 455) for x in (1492, 1499)]; V[446, 1492:1504, 20] = V[455, 1492:1504, 20] = ID['rail']; V[446:456, 1492, 20] = ID['rail']; LM['lifts'].append(['航空母艦', 1496.5, 451., 0., 8, 12, 2]); LM['furn'] += [('lift', 8, 1495.6, 451., 0.), ('lift', 20, 1494., 451., 0.)]
+    up_ = lambda x: 20 if x >= 1500 else 14; [V.__setitem__((slice(446, 456), x, up_(x) - 1), ID['steel_dark']) for x in range(1492, 1506)]; [V.__setitem__((z, x, slice(8, 13)), ID['steel_dark']) for z in (446, 455) for x in (1492, 1499)]; [V.__setitem__((z, x, up_(x)), ID['rail']) for z in (446, 455) for x in range(1492, 1504)]; V[446:456, 1492, 14] = ID['rail']; LM['lifts'].append(['航空母艦', 1496.5, 451., 0., 8, 6, 2]); LM['furn'] += [('lift', 8, 1495.6, 451., 0.), ('lift', 14, 1494., 451., 0.)]      # the ship does not go up with the deck beside it
     LM['rooms'].append(('航空母艦', '飛行甲板', 0, 1540., 452., 38., 150., 0., 20, 9, 2)); LM['rooms'].append(('航空母艦', '碼頭', 0, 1496., 451., 4., 4., 0., 8, 9, 1))
     # ---- ways up to the decks of the moored ships
     for x, z, dk, sx in ((700, 1000, 12, -1), (726, 1000, 11, 1), (900, 1000, 11, -1), (1100, 1000, 13, -1), (1126, 1000, 13, 1)): gangway(x, z, dk, sx)
@@ -236,10 +246,103 @@ def navy():
         m = np.s_[int(z) - r:int(z) + r + 1, int(x) - r:int(x) + r + 1]
         if (road[m] | water[m] | (BID[m] > 0) | cut[m]).any() or V[m][..., 8:].any(): return
         TREE[m] = 1; S[m] = ID['grass']
-    for x in range(168, 1450, 17): plant(x, 588); plant(x, 612); plant(x, 306)
-    for x in (438, 684, 716, 966, 996, 1206, 1236): [plant(x, z) for z in list(range(332, 580, 15)) + list(range(624, 850, 15))]
-    for x, z in rng.uniform((290, 530), (412, 584), (26, 2)): plant(x, z)
-    for x, z in np.r_[rng.uniform((130, 1360), (290, 1490), (40, 2)), rng.uniform((180, 1690), (420, 1790), (60, 2)), rng.uniform((180, 1812), (700, 1832), (30, 2)), rng.uniform((744, 1340), (770, 1740), (26, 2))]: plant(x, z)
+    for x in (996, 1206): [plant(x, z) for z in range(332, 580, 15)]
+    for x in range(1010, 1200, 20): plant(x, 588)
+    outfit(row)
+def outfit(row):
+    """what makes a working platform out of the decks: one set of things for every zone"""
+    ang = lambda nx, nz: math.atan2(nx, -nz)
+    for (k, t, c), (x, z, a) in zip((('A', 'A 指揮情報區', '#1f5f9a'), ('B', 'B 航空作業區', '#b8860b'), ('C', 'C 防空彈藥區', '#a8322a'), ('D', 'D 軍械射擊區', '#2f7d4f'), ('D2', 'D 訓練警備區', '#2f7d4f'), ('E', 'E 生活醫療區', '#2f6fa8'), ('F', 'F 陸戰車輛區', '#5b5f3a'), ('F2', 'F 後勤研製區', '#5b5f3a'), ('H2', 'H 造艦工場區', '#3c4f63'), ('G', 'G 動力油料區', '#8a3f1f'), ('H3', 'H 乾塢維修區', '#3c4f63'), ('H', 'H 港勤碼頭區', '#3c4f63'), ('I', 'I 飛彈發射區', '#7a2f5c'), ('J', 'J 海巡前進站', '#1f6f8a'), ('K', 'K 能源採收平台', '#a85a1f'), ('W', 'H 水雷魚雷整備場', '#3c4f63')),
+        ((445, 590, 0.), (905, 272, PI_), (400, 590, 0.), (722, 590, 0.), (1244, 590, 0.), (1112, 590, 0.), (190, 612, PI_), (560, 612, PI_), (860, 612, PI_), (1074, 612, PI_), (1244, 612, PI_), (812, 878, PI_), (300, 1262, PI_), (1712, 764, -PI_ / 2), (1762, 1552, 0.), (292, 905, PI_))): board(x, z, t, c, a)
+    # ---- C: gun pits, shelters with munitions on trolleys, crates
+    for x, z in ((280, 560), (330, 560), (380, 560), (124, 420), (124, 520)): model('aagun8', x, z, 8, ang(-1, 0) if x < 200 else ang(0, 1), 1., (4, 3))
+    for x in (286, 322, 358): model('shelter8', x, 490, 8, 0, 1.); gbox(x - 5, 487, x + 5, 493, 2)
+    for x, z in ((392, 480), (400, 480), (392, 490), (400, 500), (276, 480), (276, 492)): model('crate8', x, z, 8, 0, 1., (2, 3))
+    # ---- A: dishes behind headquarters, seats for the parade, benches
+    for x, z, a_ in ((648, 346, .5), (668, 352, .9), (652, 372, .2), (462, 346, -.6), (462, 372, -.3)): model('dish8', x, z, 8, a_, 1., (3, 6))
+    for x in (478, 508, 612, 642): model('stand8', x, 402, 8, PI_, .8); gbox(x - 9, 399, x + 9, 405, 2)
+    for z in range(420, 545, 24): model('bench8', 442, z, 8, PI_ / 2, 1.); model('bench8', 680, z, 8, -PI_ / 2, 1.)
+    row(('v:M1A2T 戰車', 'v:CM-11 勇虎'), 462, 572, 2, 26, 0, PI_); row(('v:M109A7 自走砲', 'v:海馬士 M142（國軍）'), 622, 572, 2, 26, 0, PI_)
+    # ---- D2: assault course on the west side, a roofless house for close combat on the east side, stands and floodlights
+    model('climb8', 1262, 346, 8, 0, 1.); gbox(1257, 341, 1267, 351, 9); [model('rope8', 1262, z, 8, 0, 1.) for z in (366, 378)]; model('beam8', 1262, 394, 8, 0, 1.)
+    for i, z in enumerate((410, 420, 430)): fill(box(1246, z, 1278, z + 1), 8, 9 + i % 2, 'plank')
+    model('tyre8', 1262, 446, 8, 0, 1.); [fill(box(x, 458, x + 1, 480), 8, 9, 'plank') for x in (1250, 1256, 1262, 1268, 1274)]; model('climb8', 1262, 498, 8, PI_, 1.); gbox(1257, 493, 1267, 503, 9)
+    kx, kz = 1400, 352; fill(box(kx, kz, kx + 48, kz + 128), 8, 11, 'wall_sand'); fill(box(kx + 1, kz + 1, kx + 47, kz + 127), 8, 11, 'indoor'); S[kz:kz + 128, kx:kx + 48] = ID['floor_terrazzo']; NOTREE[kz:kz + 128, kx:kx + 48] = 1
+    for i in range(1, 8): z = kz + i * 16; V[z, kx + 1:kx + 47, 8:11] = ID['plank']; [V.__setitem__((z, slice(kx + o, kx + o + 2), slice(8, 11)), ID['indoor']) for o in ((7, 30) if i % 2 else (17, 40))]
+    for i in range(8):
+        for o in ((16, 32) if i % 2 else (22,)): V[kz + i * 16 + 1:kz + i * 16 + 16, kx + o, 8:11] = ID['plank']; q = kz + i * 16 + (4 if i % 3 else 10); V[q:q + 2, kx + o, 8:11] = ID['indoor']
+    V[kz + 127, kx + 22:kx + 25, 8:11] = V[kz, kx + 22:kx + 25, 8:11] = ID['indoor']
+    for i, (x, z) in enumerate(((1406, 358), (1440, 374), (1412, 392), (1436, 408), (1408, 424), (1428, 440), (1442, 456), (1410, 472))): LM['furn'].append((('crate', 'barrel', 'ammobox', 'box')[i % 4], 8, float(x), float(z), i * .7))
+    for z in (388, 462): model('stand8', 1290, z, 8, ang(1, 0), .9); gbox(1288, z - 10, 1292, z + 10, 2)
+    for x, z in ((1292, 340), (1396, 340), (1292, 512), (1396, 512), (450, 410), (670, 410), (450, 544), (670, 544), (900, 192), (1060, 192), (1220, 192), (1380, 192), (190, 690), (400, 690), (190, 850), (400, 850), (730, 700), (960, 850), (1246, 700), (1440, 700), (470, 1290), (650, 1290), (470, 1500), (650, 1500), (1700, 710), (1840, 710), (1700, 850), (1840, 850), (1710, 1450), (1810, 1450), (140, 910), (340, 910), (340, 1070), (140, 1070), (730, 872), (1060, 872)): model('flood8', x, z, 8, 0, 1., (1, 12))
+    # ---- E: courts, seats
+    for x, z in ((1152, 540),): lay(box(x - 15, z - 9, x + 15, z + 9), 'court_green'); model('hoop8', x - 14.4, z, 8, ang(1, 0), 1., (1, 3)); model('hoop8', x + 14.4, z, 8, ang(-1, 0), 1., (1, 3))
+    for z in range(350, 580, 26): model('planter8', 1092, z, 8, 0, 1., (1, 2)); model('bench8', 1089, z + 12, 8, -PI_ / 2, 1.); model('bench8', 1095, z + 12, 8, PI_ / 2, 1.)
+    # ---- F: filling station, washing ramp, shelters over the heavy vehicles; stores, drone field, aerial range, solar field
+    model('fuelst8', 346, 652, 8, 0, 1.); gbox(340, 650, 352, 654, 2); model('shelter8', 388, 636, 8, 0, 1.2); model('crate8', 400, 660, 8, 0, 1., (2, 3)); model('crate8', 392, 660, 8, .2, 1., (2, 3))
+    for x in range(190, 400, 42): model('shelter8', x + 8, 706, 8, 0, 1.6)
+    for x, z in ((600, 740), (634, 740), (668, 740)): model('dpad8', x, z, 8, 0, 1.)
+    for x, z, a_ in ((604, 776, .4), (634, 780, -.3), (664, 776, .8)): model('dish8', x, z, 8, a_, 1.3, (4, 8))
+    for z in range(804, 850, 9): [model('solar8', x, z, 8, 0, 1.) for x in range(594, 680, 15)]
+    gbox(588, 800, 676, 801, 2)
+    for x, z in ((552, 690), (560, 690), (552, 702), (560, 714), (552, 740), (552, 752), (562, 790), (552, 800)): model('crate8', x, z, 8, 0, 1., (2, 3))
+    # ---- H2: blocks of a hull on trestles, plates and pipes, a second big gantry
+    for x, z, a_ in ((744, 720, 0), (780, 720, 0), (816, 720, 0), (744, 790, 0), (780, 790, 0)): model('hull8', x, z, 8, a_, 1.); gbox(x - 11, z - 8, x + 11, z + 8, 9)
+    model('gantry60', 780, 756, 8, 0, 1.); [ghostbox(np.array([780. + s_ * 26, 756.]), np.array([0., 1.]), 14, 3, 8, 34) for s_ in (-1, 1)]
+    for x, z in ((846, 720), (846, 736), (846, 752), (846, 780), (846, 796)): model('plate8', x, z, 8, 0, 1.); gbox(x - 6, z - 3, x + 6, z + 3, 1)
+    for x, z in ((890, 800), (920, 800), (950, 800), (890, 826), (920, 826)): model('pipe8', x, z, 8, 0, 1.); gbox(x - 7, z - 4, x + 7, z + 4, 2)
+    # ---- G: pipe bridges between the tanks, pumps
+    for x in (1053, 1115): model('prack8', x, 766, 8, PI_ / 2, 1.); gbox(x - 2, 732, x + 2, 734, 4); gbox(x - 2, 798, x + 2, 800, 4)
+    for x in (1010, 1040, 1160, 1190): model('pump8', x, 690, 8, 0, 1., (2, 2))
+    # ---- H3: propellers, anchors with their chains, scaffolds beside the dock
+    for x, z in ((1256, 680), (1256, 700), (1276, 690)): model('prop8', x, z, 8, 0, 1., (3, 4))
+    for x, z in ((1256, 730), (1276, 730)): model('chain8', x, z, 8, 0, 1., (3, 1))
+    model('hull8', 1300, 780, 8, 0, 1.); gbox(1289, 772, 1311, 788, 9); model('hull8', 1262, 780, 8, 0, 1.); gbox(1251, 772, 1273, 788, 9); [model('plate8', x, 820, 8, 0, 1.) for x in (1256, 1276, 1296, 1316)]; gbox(1250, 817, 1322, 823, 1)
+    model('crane8', 1346, 700, 8, 1.2, 1., (3, 20)); model('crane8', 1440, 740, 8, -1.4, 1., (3, 20))
+    # ---- W: mines on cradles, torpedo racks, depth charges, crates; a crane over the low yard
+    for z in range(924, 1066, 20): model('mine8', 140, z, 8, 0, 1.); gbox(133, z - 2, 147, z + 2, 2); model('torp8', 176, z, 8, 0, 1.); gbox(171, z - 2, 181, z + 2, 2)
+    for z in (930, 950, 1010, 1030, 1050): model('crate8', 220, z, 8, 0, 1., (2, 3)); model('crate8', 232, z + 4, 8, .1, 1., (2, 3))
+    for z in (934, 1030): model('shelter8', 262, z, 8, 0, 1.4)
+    model('crane8', 340, 950, 8, ang(1, .3), 1., (3, 20)); model('crane8', 340, 1020, 8, ang(1, -.3), 1., (3, 20))
+    # ---- quays: goods, cranes of the offshore kind
+    for x in range(240, 690, 56): model('crate8', x, 884, 8, 0, 1., (2, 3)); model('pallet8', x + 9, 886, 8, .2, 1.)
+    for x, z in ((860, 886), (1060, 886)): model('crane8', x, z, 8, ang(.2, 1), 1., (3, 20))
+    for x in range(560, 1340, 90): model('buoy8', x + 20, 893, 8, 0, 1., (2, 3))
+    # ---- I: a shore battery of anti-ship missiles in the east, tanks for the rockets, a wall against the blast
+    for i in range(5): z = 1366 + i * 38; model('asm8', 763, z, 8, ang(1, 0), 1., (5, 5)); fill(box(752, z + 17, 774, z + 19), 8, 11, 'concrete')
+    for x, z in ((660, 1380), (672, 1380), (684, 1380), (660, 1396), (672, 1396), (684, 1396)): model('tankv8', x, z, 8, 0, 1., (4, 16))
+    for x, z in ((320, 1380), (344, 1380), (320, 1460), (344, 1460), (230, 1400), (254, 1400)): model('stack8', x, z, 8, 0, 1.); gbox(x - 6, z - 3, x + 6, z + 3, 5)
+    for x in range(330, 420, 15): [model('solar8', x, z, 8, 0, 1.) for z in (1680, 1690, 1700)]
+    for x, z in ((170, 1390), (170, 1430), (170, 1470)): model('shelter8', x, z, 8, 0, 1.3)
+    row(('v:雷霆 2000 多管火箭', 'v:海馬士 M142（國軍）'), 330, 1560, 4, 22, 0, PI_)
+    # ---- J: the coast guard station
+    hall8('海巡前進站', (1712, 716, 1772, 734), 3, 4, 'white', 'win_blue', [(('reception', .47, .47, 9, .75, -PI_ / 2), ('seat', .15, .35, 5, .3, 0), ('seat', .6, .85, 5, .3, 0), ('flags', .4, .6, 12, .9, -PI_ / 2), ('warmap', .7, .7, 9, .55, 0), ('uniform', .08, .3, 3, .93, -PI_ / 2), ('tvwallL', .2, .8, 18, .06, PI_ / 2)), dict(step=9., rooms=(('勤務指揮中心', 'radio'), ('登檢裝備室', 'store'), ('偵訊室', 'office'), ('海圖室', 'meet'), ('證物庫', 'evid'), ('洗手間', 'wc'))), dict(step=9., rooms=(('待命寢室', 'bunk'), ('站長室', 'chief'), ('交誼廳', 'lounge'), ('浴室', 'bath')))], ['受理大廳', '勤務指揮樓層', '待命樓層'])
+    hall8('海巡艇庫', (1790, 716, 1834, 744), 1, 9, 'steel_white', 'win_dark', [(('workb', .06, .94, 5, .93, -PI_ / 2), ('toolcart', .1, .9, 9, .2, 0), ('engine', .2, .8, 15, .5, 0), ('shelf', .1, .9, 6, .05, PI_ / 2))], ['艇庫'], roof='roof_blue', roofk='g', bw_=None, wy=(4, 6.4))
+    model('helo8', 1736, 820, 8, 0, 1.); model('radarrot', 1786, 712, 8, 0, 1.4, (2, 9)); model('lattice', 1842, 720, 8, 0, .8, (3, 34)); model('davit8', 1838, 800, 8, ang(1, 0), 1., (3, 5)); model('davit8', 1838, 826, 8, ang(1, 0), 1., (3, 5)); model('crane8', 1800, 846, 8, ang(0, 1), 1., (3, 20)); [model('crate8', x, 760, 8, 0, 1., (2, 3)) for x in (1806, 1816, 1826)]; model('a:S-70C 反潛直升機', 1736, 820, 8, PI_ / 2, 1., (3, 4))
+    # ---- K: the gas platform
+    hall8('能源平台控制樓', (1706, 1446, 1744, 1464), 3, 4, 'steel_white', 'win_teal', [(('panel', .08, .92, 3, .94, -PI_ / 2), ('radarc', .1, .9, 3.2, .4, -PI_ / 2), ('uniform', .1, .9, 4, .08, PI_ / 2)), dict(step=8., rooms=(('工作人員寢室', 'bunk'), ('餐廳', 'lounge'), ('浴室', 'bath'), ('洗衣房', 'laundry'))), dict(step=8., rooms=(('中央控制室', 'radio'), ('會議室', 'meet'), ('辦公室', 'office')))], ['設備層', '生活層', '控制層'])
+    model('derrick8', 1784, 1500, 8, 0, 1.); gbox(1776, 1492, 1792, 1508, 14); model('flare8', 1812, 1448, 8, ang(1, -1), 1., (2, 20))
+    for x, z in ((1726, 1492), (1726, 1524), (1754, 1524)): model('proc8', x, z, 8, 0, 1.); gbox(x - 9, z - 6, x + 9, z + 6, 11)
+    for x in (1758, 1770): model('tankv8', x, 1478, 8, 0, 1., (4, 16))
+    model('crane8', 1796, 1548, 8, ang(-.3, 1), 1., (3, 20)); model('helo8', 1790, 1470, 8, 0, .8)
+    # ---- L: the four towers of the outer air defence
+    for p in NP.TOWERS: x0, z0 = int(p.bounds[0]), int(p.bounds[1]); building(box(x0 + 9, z0 + 9, x0 + 23, z0 + 23), 9, 'concrete', 'win_dark', roof='steel_dark', typ=2, per=3.4, ww=1.8, fh=4, wy=(1.6, 2.6), base=0); model('ciws8', x0 + 16, z0 + 16, 8 + 8, 0, 1.); model('mast', x0 + 21, z0 + 11, 8 + 8, 0, .8); model('aagun8', x0 + 5, z0 + 26, 8, ang(-1, 0), .8, (3, 3)); model('crate8', x0 + 27, z0 + 5, 8, 0, 1., (2, 3))
+    # ---- rails on every high edge, and the steel under it: a frame of piles and braces each sixteen metres
+    L_ = NP.lift(W, D); hi = ~water & ~plat & (L_ > 5.9); edge = hi & nd.binary_dilation(water); gap = lambda x, z: any(a <= x <= b and c <= z <= d for a, b, c, d in ((1488, 1502, 444, 457), (1486, 1504, 764, 796), *((p.bounds[0], p.bounds[2], 894, 902) for p in NP.PIERS), (1742, 1768, 850, 864), (1750, 1770, 1552, 1564), (530, 540, 900, 1060), (700, 1330, 896, 902)))
+    for z, x in zip(*np.nonzero(edge)):
+        if not gap(x, z) and not road[z, x] and V[z, x, 8] == 0: V[z, x, 8] = ID['rail']
+    n = 0
+    for p in polys(NP.LAND_.union(box(140, 140, 886, 278))):
+        C_ = np.array(p.exterior.coords); C_ = C_[::-1] if p.exterior.is_ccw else C_
+        for a, b in zip(C_[:-1], C_[1:]):
+            d = b - a; l = float(np.hypot(*d))
+            if l < 9: continue
+            d = d / l; nx, nz = -d[1], d[0]; k = max(1, round(l / 16))
+            for i in range(k):
+                q = a + d * l * (i + .5) / k; zi, xi = int(q[1] - nz * 2), int(q[0] - nx * 2)
+                if L_[min(D - 1, max(0, zi)), min(W - 1, max(0, xi))] < 5.9: continue
+                LM['models'].append(['pfedge', round(float(q[0]), 2), 14., round(float(q[1]), 2), round(math.atan2(nx, -nz), 4), 1.]); n += 1
+    say('edge frames', n)
 def fence(p, gaps=()):
     r = p.exterior
     for s in np.arange(0, r.length, .5):

@@ -56,7 +56,8 @@ o_ = out & (fg > 0); cg[o_] = np.clip(np.where(fg > 200, 200 + (fg - 200) * 4, f
 # ---- the ground from far away
 tint = json.load(open(os.path.join(os.path.dirname(__file__), 'tint.json'))); tt = np.array([tint[n] for n in names] + [[120, 120, 110]] * (256 - len(names)), 'f4'); m4_ = lambda A: A.reshape(D // 4, 4, W // 4, 4, -1).mean((1, 3)); G4 = np.zeros((D // 4, W // 4, 3), 'f4')
 for k in range(0, D, 512): G4[k // 4:(k + 512) // 4] = (tt[S[k:k + 512]] ** 2.2).reshape(128, 4, W // 4, 4, 3).mean((1, 3))
-G4 **= 1 / 2.2; wat4 = (HG <= 4).reshape(D // 4, 4, W // 4, 4).mean((1, 3)) > .5
+G4 **= 1 / 2.2; zb_ = base['zones']['z8']; ya, xa = (zb_[2] - B0z) // 4, (zb_[1] - B0x) // 4; yb, xb = ya + zb_[4] // 4, xa + zb_[3] // 4; dk_ = np.isin(S[ya * 4:yb * 4, xa * 4:xb * 4], [ID['apron'], ID['quay']]).reshape(yb - ya, 4, xb - xa, 4).mean((1, 3))[..., None]; G4[ya:yb, xa:xb] = G4[ya:yb, xa:xb] * (1 - dk_) + np.array([104, 109, 110]) * dk_      # coated steel, not paving
+wat4 = (HG <= 4).reshape(D // 4, 4, W // 4, 4).mean((1, 3)) > .5
 k = np.zeros((D // 4, W // 4), bool)
 for z, (nm, x, zz, w, d) in base['zones'].items(): k[(zz - B0z) // 4:(zz + d - B0z) // 4, (x - B0x) // 4:(x + w - B0x) // 4] = 1
 rgb = f5[3].astype(int) | f5[4].astype(int) << 8; C = np.stack([(rgb >> 11) * 8.2, (rgb >> 5 & 63) * 4.05, (rgb & 31) * 8.2], -1); yy = (np.arange(D // 4) * 4 + B0z - SZ - fh['z0']) / 32 - .5; xx = (np.arange(W // 4) * 4 + B0x - SX - fh['x0']) / 32 - .5; g2 = np.meshgrid(yy, xx, indexing='ij'); O = np.stack([nd.map_coordinates(C[..., c], g2, order=1, mode='nearest') for c in range(3)], -1)

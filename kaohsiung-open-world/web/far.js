@@ -6,8 +6,8 @@ const FAR = (() => {
   const rgb = k => { const v = lo[k] | hi[k] << 8; return [(v >> 11) * 8.2, (v >> 5 & 63) * 4.05, (v & 31) * 8.2]; };
   function init(world) {
     const meta = APP.meta, d = meta.far; f = meta.fr; B = meta.box; w = world; ({ nx, nz, q: Q } = f); const n = nx * nz; [gr, bh, bf, lo, hi] = [0, 1, 2, 3, 4].map(i => d.subarray(i * n, (i + 1) * n)); head = { map: meta.map, marks: meta.marks };
-    const m = new Map(); for (let i = 0; i < nz; i++) for (let j = 0; j < nx; j++) { if (!G(i, j)) continue; const x = f.x0 + j * Q, z = f.z0 + i * Q; if (x >= B[0] && x < B[2] && z >= B[1] && z < B[3]) continue; const k = (i >> 5) * 64 + (j >> 5); (m.get(k) || m.set(k, []).get(k)).push(i, j); }
-    ch = [...m].map(([k, L]) => ({ k, L, x: f.x0 + ((k % 64) + .5) * 32 * Q, z: f.z0 + ((k / 64 | 0) + .5) * 32 * Q })); plain();
+    const m = new Map(); if (!OUT.on) for (let i = 0; i < nz; i++) for (let j = 0; j < nx; j++) { if (!G(i, j)) continue; const x = f.x0 + j * Q, z = f.z0 + i * Q; if (x >= B[0] && x < B[2] && z >= B[1] && z < B[3]) continue; const k = (i >> 5) * 64 + (j >> 5); (m.get(k) || m.set(k, []).get(k)).push(i, j); }
+    ch = [...m].map(([k, L]) => ({ k, L, x: f.x0 + ((k % 64) + .5) * 32 * Q, z: f.z0 + ((k / 64 | 0) + .5) * 32 * Q })); if (!OUT.on) plain();
   }
   const rnd = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
   function corner(i, j) { const x = f.x0 + j * Q, z = f.z0 + i * Q; if (x >= B[0] && x <= B[2] && z >= B[1] && z <= B[3]) { const g = w.HG(Math.min(B[3] - 1, z) * w.W + Math.min(B[2] - 1, x)); if (g > 5) return g + .7; } let s = 0, n = 0; for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const v = G(i + a, j + b); if (v) { s += yv(v); n++; } } return n ? s / n - .04 : 8; }
@@ -28,6 +28,6 @@ const FAR = (() => {
   function coarse(c) { const b = new MB(4096), L = c.P; for (let q = 0; q < L.length; q += 4) { const x = L[q], z = L[q + 1], s = L[q + 2], k = L[q + 3], col = rgb(k), A = [x, yy(x, z), z], B_ = [x + s, yy(x + s, z), z], C = [x + s, yy(x + s, z + s), z + s], F = [x, yy(x, z + s), z + s]; b.col(col); b.quad(A, F, C, B_); if (s > 200) continue;
       for (let t = 0; t < 4; t++) { const px = x + (t & 1 ? .74 : .26) * s, pz = z + (t & 2 ? .74 : .26) * s, v = K_(px, pz), d = v < 0 ? 0 : bf[v] / 255, H = v < 0 ? 0 : bh[v]; if (d < .08 || H < 2.5) continue; const e = Math.sqrt(d) * 52, g = yy(px, pz); b.col(rgb(v).map((c, u) => Math.min(255, (c * .6 + [150, 147, 140][u] * .4) * (.86 + rnd(px, pz, t) * .3))), 6); b.box(px, g - 1, pz, e * (.7 + rnd(pz, px, t) * .3), H * (.6 + rnd(px, t, pz) * .7) + 1, e * (.7 + rnd(t, px, pz) * .3), 0, 31); } }
     return b.done(); }
-  function scene(view, ent) { let budget = 1; for (const c of ch) { let m = c.m?.[E.style]; if (!m) { if (!budget) continue; budget--; (c.m ||= [])[E.style] = m = E.model('z-far' + c.k, () => c.P ? coarse(c) : mesh(c)); } ent(m, I16, c.x, 30, c.z, c.r || 790, null, { noShadow: 1, sun: 1, sky: 1, lit: 0 }); } }
+  function scene(view, ent) { OUT.scene(view, ent); let budget = 1; for (const c of ch) { let m = c.m?.[E.style]; if (!m) { if (!budget) continue; budget--; (c.m ||= [])[E.style] = m = E.model('z-far' + c.k, () => c.P ? coarse(c) : mesh(c)); } ent(m, I16, c.x, 30, c.z, c.r || 790, null, { noShadow: 1, sun: 1, sky: 1, lit: 0 }); } }
   return { init, scene, I: I16, get head() { return head; }, get chunks() { return ch.length; } };
 })();

@@ -9,7 +9,7 @@ const ZONE = (() => {
     z5: { n: '洲際貨櫃中心・第七貨櫃中心', s: '洲際、第七貨櫃中心', x: 6592, z: 12320, W: 3840, D: 2240, at: '第七貨櫃中心' },
     z6: { n: '洲際二期北端・外海防波堤', s: '洲際外堤', x: 5664, z: 10368, W: 1568, D: 1952, at: '洲際二期散裝倉' },
     z7: { n: '西子灣・第一港口防波堤', s: '西子灣、一港口外堤', x: 2496, z: 1520, W: 1344, D: 2400, at: '西子灣風景區' },
-    z8: { n: '鐵錨島海軍基地（虛構）', s: '鐵錨島海軍基地', x: 3616, z: 10368, W: 2048, D: 1952, at: '基地司令部' },
+    z8: { n: '鐵錨海上平台・海軍基地（虛構）', s: '鐵錨海上平台', x: 256, z: 6144, W: 2048, D: 1952, at: '基地司令部' },
     z10: { n: '小港市區・小港商港區', s: '小港', x: 9984, z: 8960, W: 1312, D: 1024, at: '小港第一市場' },
     z11: { n: '鳳鼻頭・大林火力發電廠', s: '鳳鼻頭、大林電廠', x: 10432, z: 12320, W: 864, D: 1440, at: '大林火力發電廠' },
     z12: { n: '中鋼・台船・臨海工業區', s: '中鋼、臨海工業區', x: 11296, z: 10112, W: 1504, D: 2624, at: '中國鋼鐵' },
@@ -28,5 +28,5 @@ const ZONE = (() => {
   return { T, first, at, style: h.includes('real') ? 1 : h.includes('voxel') ? 0 : null, get id() { return id; }, get Z() { return T[id]; },
     // follow the player; true when another district begins (60 m of grace, so that a border does not flicker)
     follow(x, y) { const k = at(x, y); if (k === id || deep(T[id], x, y) > -60 && deep(T[k], x, y) < 60) return false; id = k; return true; }, set(k) { if (T[k]) id = k; },
-    inside: (x, y) => x >= 2300 && y >= 1300 && x < 12600 && y < 14700 };
+    inside: (x, y) => x > -44800 && y > -29600 && x < 34400 && y < 49800 };
 })();

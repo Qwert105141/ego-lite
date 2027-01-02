@@ -46,9 +46,5 @@ def network():
         rb = False
         lv = [0 if rb else level(r, (a[0] + b[0]) / 2) for a, b in zip(pts[:-1], pts[1:])]
         segs.append(dict(r=r, id=r['id'], name=r['name'], c=c, s=s, w=w, ow=ow, pts=pts, lv=lv, foot=c in FOOT, g=g, rb=rb))
-    if ZID == 'z6':       # the invented sea bridge from the naval base lands on the nearest real junction
-        from navy_plan import BRIDGE
-        a, b = BRIDGE; k, e = min(((p[1], p[2]) for q in segs if not q['foot'] for p in q['pts'] if p[1]), key=lambda t: math.dist(t[1], b)); d = (e[0] - a[0], e[1] - a[1]); m = [(a[0] + d[0] * t, a[1] + d[1] * t) for t in (0, .25, .5, .75)]
-        segs.append(seg_('bridge', '鐵錨大橋', 'primary', 14, m + [e], [2] * 4, ['bw', None, None, None, k]))
     return segs
 def crop(g): return g.intersection(box(-20, -20, W + 20, D + 20))
