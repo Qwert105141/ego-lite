@@ -1,0 +1,3 @@
+#!/bin/bash
+# px.sh port "px,py px,py": what is under these points of the last picture
+P=$1; M=10 ./h.sh $P "(()=>{const w=APP.world,nm=APP.meta.names,V=GAME.V,c=E.cam,W=innerWidth,H=innerHeight,o=[];for(const s of '$2'.split(' ')){const [a,b]=s.split(',').map(Number),u=(a/W*2-1)*c.tx,v=(1-b/H*2)*c.ty,d=[0,1,2].map(i=>c.F[i]+c.R[i]*u+c.U[i]*v),l=Math.hypot(...d),e=[V.x,V.y,V.z],r=d.map(q=>q/l);let t=0,hit=null;while(t<900){t+=.25;const x=e[0]+r[0]*t,y=e[1]+r[1]*t,z=e[2]+r[2]*t,k=w.key(x,z);if(y<=w.T(k)+1){const id=w.get(x,Math.floor(y),z);if(id||y<w.HG(k)+1){hit=[s,x|0,y.toFixed(1),z|0,nm[id],'top',w.T(k),nm[w.get(x,w.T(k),z)],'ground',w.HG(k),nm[w.S(k)],'eid',w.EID(k)];break}}}o.push(hit?hit.join(' '):s+' none')}return o.join('\n')})()"

@@ -22,7 +22,7 @@ const GLS = (() => {
     float nl=max(dot(n,sund),0.),nv=max(dot(n,-vd),.02);vec3 h=normalize(sund-vd);float nh=max(dot(n,h),0.),vh=max(dot(-vd,h),0.);float a=ro*ro+.004,a2=a*a,d=nh*nh*(a2-1.)+1.;
     vec3 F0=mix(vec3(.04),alb,me);float sp=min(a2/(3.1416*d*d)*.25/(max(vh*vh,.1)*(ro+.5)),mix(18.,.9,smoothstep(.12,.45,ro)));vec3 df=alb*(1.-me);
     vec3 c=sunc*nl*sv*(df+F0*sp);c+=df*amb*mix(.50,1.,n.y*.5+.5)*sk;c+=df*sunc*vec3(.11,.105,.085)*(.7-.45*n.y)*sk*sk;
-    vec3 r=reflect(vd,n);vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);c+=skyE(vec3(r.x,abs(r.y)+.02,r.z))*F*sk*(1.-ro*.85)*evk;
+    vec3 r=reflect(vd,n);vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);vec3 en=skyE(vec3(r.x,abs(r.y)+.02,r.z));en=mix(en,mix(hor,amb*1.1+sunc*.10,.5),me*clamp(.30+ro,0.,.85)); /* dull metal mirrors the whole bright sky, not just its darkest blue spot */ c+=en*F*sk*(1.-ro*.85)*evk;
     vec3 ls;gt=smoothstep(0.,.06,la);vec3 ll=loc(p,n,vd,ro,ls);c+=df*(vec3(1.9,1.25,.62)*la*night*1.3*(Ln>0?mix(.16,1.,smoothstep(30.,72.,length(p))):1.)+extra(p,n)*2.2+ll)+F0*ls;return c;}
   vec3 litIn(vec3 p,vec3 alb,vec3 n,vec3 vd,float ro,float me,float su,float ao){
     vec3 L=vec3(.86,.84,.79)*(1.-.10*night)*(n.y>.5?1.:n.y<-.5?.62:.80+.08*n.x);lin_=1.;vec3 ls;vec3 c=alb*(L*ao+sunc*max(dot(n,sund),0.)*su*.55*(1.-night)+extra(p,n)*2.2+loc(p,n,vd,ro,ls));c+=ls*.04;
@@ -132,6 +132,20 @@ const GLS = (() => {
         if(ty!=2&&ty!=5&&!inn){float sl=min(lyy,fh-lyy);if(sl<.02&&y>.1)rv*=.72;}
       }
       if(ty==6){float by=fract(y/3.);if(by<.06)rv*=.55;}
+      // a large plain wall is a shed: columns, a plinth, high windows, roller doors and downpipes instead of a blank face
+      if(ty==0&&!inn&&!ind&&h>3.6&&h<19.&&L>6.5&&W.y+0.>7.5&&!(W.x<2330.&&W.z>6130.&&W.z<8110.)){
+        float nb=max(floor(L/6.2+.5),1.),bw=L/nb,k=clamp(floor(u/bw),0.,nb-1.),lu=u-(k+.5)*bw,ed=bw*.5-abs(lu),r0=h2(vec2(k+3.,sd*61.)),r1=h2(vec2(floor(L*7.),sd*29.));bool col=ed<.20,tall=h>5.6;vec2 g=vec2(1e3);float gw=0.,gh=0.,dp=.12;int wt=0;
+        if(!col){if(r0<(tall?.34:.22)&&y<(tall?3.7:2.6)){gw=min(bw*.38,tall?2.1:1.4);gh=(tall?3.5:2.45)*.5;g=vec2(lu,y-gh);wt=1;dp=.22;}
+          else if(tall&&y>h-2.7){gw=bw*.5-.55;gh=.55;g=vec2(lu,y-(h-2.0));wt=2;}
+          else if(r0>.45&&y<3.2&&y>.8){gw=min(bw*.26,1.3);gh=.55;g=vec2(lu,y-1.9);wt=2;}}
+        vec2 hs=vec2(gw,gh);
+        if(wt>0&&abs(g.x)<gw&&abs(g.y)<gh){vec2 q=g+V.xy/V.z*dp;vec2 e=hs-abs(q);if(min(e.x,e.y)<0.){vec2 tt=(sign(V.xy)*hs-g)/(V.xy/V.z+sign(V.xy)*1e-4);n=tt.x<tt.y?-sign(V.x)*T:vec3(0.,-sign(V.y),0.);rv=.6;sk*=.7;T=tt.x<tt.y?vec3(0.):T;}
+          else if(wt==1){float s=sin(q.y*38.)*(1.-smoothstep(30.,80.,ds));id=-3;gc=mix(mix(vec3(.46,.50,.53),vec3(.24,.36,.46),step(.5,r1)),vec3(.30,.40,.33),step(.78,r1))*(.80+.16*s)*(.82+.3*fb(vec2(q.x*2.,q.y*.5)+k));if(min(e.x,e.y)<.07)gc=vec3(.20);if(abs(e.y-.16+step(0.,q.y)*99.)<.04)gc=vec3(.62,.50,.08);sk*=.85;}
+          else{float mu=min(min(e.x,e.y),min(abs(mod(q.x+gw,gw*.5)-.0),abs(q.y)*1.+.0));if(mu<.035+.0006*ds)id=-2;else{glass=true;float lt=step(.62,h2(vec2(k,sd*17.)))*night;gc=mix(vec3(.045,.055,.058),vec3(.11,.12,.115),n2(vec2(u*.8,y*1.7)))*(amb+vec3(.25))+vec3(1.1,.9,.6)*lt*.7;}}}
+        else if(wt>0&&abs(g.x)<gw+.14&&abs(g.y)<gh+.14){rv=1.07;stain*=.5;}
+        if(wt!=1&&wt!=2||abs(g.x)>gw||abs(g.y)>gh){if(col){rv=1.08;n=normalize(n+T*smoothstep(.05,.20,bw*.5-ed<0.?0.:.20-ed)*0.);}else if(ed<.28)rv=.70;if(y<.55)rv*=.80;else if(y<.60)rv*=.62;if(h-y<.30)rv*=1.05;else if(h-y<.36)rv*=.66;if(wt==2&&g.y<-gh)stain=max(stain,smoothstep(1.6,0.,-g.y-gh)*step(abs(g.x),gw)*fb(vec2(u*5.,W.y*.35)));
+          float pu=bw*.5-abs(lu)-.46;if(mod(k+step(0.,lu),3.)<.5&&abs(pu)<.065){id=-3;gc=vec3(.34,.35,.34)*(.7+.5*smoothstep(-.065,.065,pu*sign(lu)));if(fract(y/2.4)<.03)gc*=.6;}else if(mod(k+step(0.,lu),3.)<.5&&abs(pu)<.11)rv*=.72;}
+      }
       if(!inn){float top=smoothstep(1.2,0.,h-y);stain=max(stain,top*fb(vec2(u*2.2,W.y*.25))*.8);float g0=smoothstep(1.1,0.,y);stain=max(stain,g0*(.25+.5*n2(vec2(u*1.7,W.y*3.))));}
       if(inn&&(id>=0||shut)){id=-1;shut=false;}
     } else if(ind&&n.y<-.5&&cls<.9){id=CEILID;} else if(cls>.4&&cls<.6){ // free-standing glazing
@@ -178,10 +192,10 @@ const GLS = (() => {
       if(B>=0&&wd<.22){vec3 a2,t2;float r2,m2,h_;smp(p,B,a2,t2,r2,m2,h_);float t=smoothstep(-.16,.16,wd+(ht-h_)*.12);alb=mix(a2,alb,t);tn=mix(t2,tn,t);ro=mix(r2,ro,t);
       }
       if(!ind&&(A==CONCID||A==QUAYID)&&dkb(p)){vec3 a0=alb;float w_=wd<.22&&B>=0&&B!=CONCID&&B!=QUAYID?smoothstep(-.16,.16,wd):1.;deck(p,A,alb,tn,ro,me);alb=mix(a0,alb,w_);}
-      if(A==spc.x&&!ind){float ed=(texture(sdf,p/gs).r-.50196)*5.3125;float du=smoothstep(1.1,.10,ed)*(.30+.70*n2(p*2.1));alb=mix(alb,vec3(.165,.150,.125),du*.42);
+      if(A==spc.x&&!ind){float ed=(texture(sdf,p/gs).r-.50196)*5.3125;
         alb*=.90+.13*fb(p*.052+17.)+.10*n2(p*.9+3.);
         vec2 g=floor(p/29.),q=p-(g+.5)*29.-(vec2(h2(g),h2(g+3.7))-.5)*20.;float r=length(q);if(ed>1.05&&r<.6&&h2(g+9.)>.35){float mh=smoothstep(.345,.33,r),rg=smoothstep(.43,.42,r)*(1.-mh);float pn=step(.42,fract((q.x+q.y)*8.))*step(.42,fract((q.x-q.y)*8.));alb=mix(alb,vec3(.075,.073,.070)*(.75+.7*pn),mh);alb=mix(alb,vec3(.20,.195,.185),rg);ro=mix(ro,.5,mh);tn*=1.-max(mh,rg);}
-        {float tk=exp(-pow((ed-1.05)/.26,2.))+exp(-pow((ed-2.15)/.20,2.));tk*=.55+.45*n2(p*vec2(.23,.19)+5.);alb*=1.-.15*tk;ro=mix(ro,ro*.80,tk);tn*=1.-.45*tk;} // polished by tyres
+        {float tk=exp(-pow((ed-1.05)/.26,2.))+exp(-pow((ed-2.15)/.20,2.));tk*=.55+.45*n2(p*vec2(.23,.19)+5.);alb*=1.-.07*tk;ro=mix(ro,ro*.86,tk);tn*=1.-.30*tk;} // polished by tyres
         {vec2 c=floor(p/13.),q=p-(c+.5)*13.;float r=h2(c+41.);if(r>.62&&ed>.6){float an=floor(h2(c+7.)*4.)*.7854;q=mat2(cos(an),-sin(an),sin(an),cos(an))*q;vec2 hs=vec2(.7+1.6*h2(c+3.),.45+.7*h2(c+5.));vec2 e=abs(q-(vec2(h2(c+1.),h2(c+2.))-.5)*5.)-hs;float d=max(e.x,e.y);float in_=smoothstep(.02,-.02,d);alb=mix(alb,alb*(.66+.22*r),in_);alb*=1.-.45*smoothstep(.05,.0,abs(d));}} // trenches filled again
         {vec2 c=floor(p/7.),q=p-(c+.25+.5*vec2(h2(c+11.),h2(c+12.)))*7.;float r=length(q*vec2(1.,1.3))+.25*(n2(p*4.)-.5);float o_=smoothstep(.36,.10,r)*step(.72,h2(c+13.));alb*=1.-.55*o_;ro=mix(ro,.34,o_*.8);}} // oil under parked engines
       if(!ind&&hd(A)&&!dkb(p)){float l1=abs(n2(p*.21+vec2(n2(p*.07)*3.,0.)+60.)-.5),l2=abs(n2(p*.17+vec2(0.,n2(p*.05)*4.)+90.)-.5);float sk=(smoothstep(.016,.004,l1)+smoothstep(.013,.003,l2))*smoothstep(.45,.75,n2(p*.045+20.))*(.35+.65*n2(p*vec2(9.,9.)));alb*=1.-.34*min(sk,1.);float st=smoothstep(.52,.95,fb(p*.33+44.));alb*=1.-.13*st;ro=mix(ro,ro*.86,st);} // rubber of turning forklifts and lorries, old stains

@@ -62,7 +62,7 @@ const DATA = (() => {
   const OFF_ = ZONE.T; for (const c of C) for (const m of c.m) { const q = m[2], z = OFF_[q.z || 'z1']; if (q.rings) q.rings = q.rings.map(r => [r[0] + z.x, r[1], r[2] + z.z]); if (m[0] === 'sail') q.via = q.via.map(v => [v[0], v[1] + z.x, v[2] + z.z]); }
   // where the game modes play in each part of the port, and the view behind the title
   const PL = {
-    z1: { at: '駁二藝術特區', hold: '駁二藝術特區', road: '高雄港旅運中心', wreck: '高雄展覽館', cam: [2560, 980, 430, 150] },
+    z1: { at: '駁二藝術特區', st: [6440, 3560, 3.9], hold: '駁二藝術特區', road: '高雄港旅運中心', wreck: '高雄展覽館', cam: [2560, 980, 430, 150] },
     z2: { at: '夢時代', hold: '夢時代', road: '經貿園區輕軌站', wreck: '前鎮科技產業園區', cam: [3300, 1020, 420, 150] },
     z3: { at: '前鎮漁港', hold: '前鎮魚市場', road: '國道 1 號終點', wreck: '第三貨櫃中心', cam: [2500, 1500, 460, 150] },
     z4: { at: '高雄港塔台', hold: '紅毛港文化園區', road: '紅毛港文化園區', wreck: '第六貨櫃中心', cam: [1900, 900, 480, 160] },

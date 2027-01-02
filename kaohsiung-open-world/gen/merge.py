@@ -247,6 +247,8 @@ for r in _new_d:      # no tree grows through a new piece of deck
 print('trees under new decks', _t0 - len(TREE), flush=True)
 N_, E_ = np.array([q[:2] for q in base['roads']['n']]), base['roads']['e']
 used = sorted({i for e in E_ for i in e[:2]}); ren = {i: k for k, i in enumerate(used)}; base['roads'] = dict(n=[base['roads']['n'][i] for i in used], e=[[ren[e[0]], ren[e[1]], *e[2:]] for e in E_]); print('road nodes', len(used), 'edges', len(E_))
+from repave import repave
+print('footways on squares', repave(S, ID), flush=True)
 # ---- pages
 HG = ((H16.astype('i4') + 8) >> 4).astype('u1'); pages = {}; plain = lambda b: gzip.compress(b, 9, mtime=0); tr = [(q, int(HG[int(q[1]) - B0z, int(q[0]) - B0x]) + 1) for q in TREE]; tp = defaultdict(list); ftp = defaultdict(list)
 for q, y in tr:
@@ -278,5 +280,7 @@ for f in os.listdir(OUT):
 tot = 0
 for (a, b), v in packs.items(): f = f'{OUT}/p-{a}-{b}.json'; json.dump(v, open(f, 'w'), separators=(',', ':')); tot += os.path.getsize(f)
 base['pages'] = index; print('pages', len(index), 'packs', len(packs), 'MB', round(tot / 1e6, 2), 'biggest', max(os.path.getsize(f'{OUT}/p-{a}-{b}.json') for a, b in packs), 'max facades in a page', mf, flush=True)
+import straight, tempfile
+_zf = tempfile.NamedTemporaryFile('w', suffix='.json'); json.dump([dict(zones=base['zones'])], _zf); _zf.flush(); straight.run(OUT, _zf.name)
 np.save(f'{G_}/merged_tree.npy', TREE); np.savez(f'{G_}/merged.npz', H16=H16, S=S, EID=EID > 0, TOPC=TOPC); np.save(f'{G_}/merged_fac.npy', FAC)
 pickle.dump((base, RUN, DOOR, ROOM, (B0x, B0z, B1x, B1z)), open(f'{G_}/merged.pkl', 'wb'))

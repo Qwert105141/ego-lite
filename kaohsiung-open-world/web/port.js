@@ -168,7 +168,7 @@ const BASE = (() => {
 
   // ---------- what can be used where the player stands
   function find() {
-    const ct = CITY.find(); if (ct) return ct; const nv = NAVY.find(); if (nv) return nv; if (P.veh || P.fly || ride || P.y > 16) return null; let b = null, bd = 1e9; for (const p of piers) { const d = H_(P.x - p.x, P.z - p.z); if (d < 26 && d < bd) { bd = d; b = { t: 'pier', p, n: p.n }; } } for (const p of stops) for (const q of p.p) { const d = H_(P.x - q[0], P.z - q[1]); if (d < 17 && d < bd) { bd = d; b = { t: 'stop', p, q, n: '輕軌' + p.n + '站' }; } }
+    const ct = CITY.find(); if (ct) return ct; const nv = NAVY.find() || OPS.find(); if (nv) return nv; if (P.veh || P.fly || ride || P.y > 16) return null; let b = null, bd = 1e9; for (const p of piers) { const d = H_(P.x - p.x, P.z - p.z); if (d < 26 && d < bd) { bd = d; b = { t: 'pier', p, n: p.n }; } } for (const p of stops) for (const q of p.p) { const d = H_(P.x - q[0], P.z - q[1]); if (d < 17 && d < bd) { bd = d; b = { t: 'stop', p, q, n: '輕軌' + p.n + '站' }; } }
     if (br) { const d = H_(P.x - br.sp[0], P.z - br.sp[1]); if (d < 16 && d < bd) { bd = d; b = { t: 'bridge', n: '大港橋' }; } } for (const i of IT) if (i.cr) { const u = (P.x - i.x) * S(i.a) - (P.z - i.z) * C(i.a), v = (P.x - i.x) * C(i.a) + (P.z - i.z) * S(i.a); if (Math.abs(v) < 12 && u < 8 && u > -34) { const d = 14; if (d < bd) { bd = d; b = { t: 'crane', i, n: '橋式起重機' }; } } } return b;
   }
   const near = () => near_ ? 1 : 0;
