@@ -237,10 +237,10 @@ const GAME = (() => {
   const hop = k => { ZONE.set(k); visit(mark(ZONE.T[k].at)); };
   let warnT = 0, zT = 0;
   // the edge of the map lies out at sea and in the hills; districts have no edge, their names just change
-  function border(dt) {
+  let seaN = ''; function border(dt) {
     warnT -= dt; const v = P.veh, up = P.fly || v?.A && !v.gr, o = v || P, sea = up || v?.V?.boat || o.x < 2050 || o.z < 1026 || o.x > 12798 || o.z > 14846, x0 = sea ? XA + 400 : 2062, x1 = sea ? XB - 400 : 12786, z0 = sea ? ZA + 400 : 1038, z1 = sea ? ZB - 400 : 14834, x = cl(o.x, x0, x1), z = cl(o.z, z0, z1);
     if (x !== o.x || z !== o.z) { o.x = x; o.z = z; if (v?.A && !v.gr) v.yaw = wrap(v.yaw + wrap(Math.atan2(7000 - x, z - 8000) - v.yaw) * Math.min(1, dt * 1.6)); if (warnT < 0) { warnT = 6; toast('這裡是海圖的邊界'); } }
-    if ((zT -= dt) < 0) { zT = .6; if (ZONE.follow(P.x, P.z)) { SAVE.put({ zone: ZONE.id }); PL = DATA.PL[ZONE.id]; if (!P.veh?.V?.boat) UI.zone(ZONE.Z.n); } }
+    if ((zT -= dt) < 0) { zT = .6; if (ZONE.follow(P.x, P.z)) { SAVE.put({ zone: ZONE.id }); PL = DATA.PL[ZONE.id]; if (!seaN) UI.zone(ZONE.Z.n); } const wet = P.x < 2050 || P.z < 1026 || P.x > 12798 || P.z > 14846 || P.veh?.V?.boat && SIM.water(P.x, 4, P.z), n = wet ? WATERS.at(P.x, P.z) : ''; if (n !== seaN) { seaN = n; UI.zone(n || ZONE.Z.n); } }
   }
   // where a mode or a mission begins, so that the ground there can be fetched first
   function where(m, o) {

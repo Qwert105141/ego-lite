@@ -57,7 +57,7 @@
     a_('S-70C 海鷗搜救機', '海上搜救直升機', '紅白塗裝的搜救機，也能掛武裝。', 72, 16, 780, { heli: 1, roll: 1.6, pit: .85, gun: { d: 22, r: 1000, s: 800 }, mis: 1, un: 1, br: 5, c: ['#d8452f', '#f1f2ee'], g: { h: 1, L: 15, w: 2.3, ht: 2.2, rot: [[0, 4.05, 0, 7, 4, 1]], tail: 1, wings: 2.2, load: 0 } })];
 
   // ---------- ships. s = the hull the model is drawn from; w = what the right button and B can launch
-  const ship = (id, n, r, d, v, a, hp, nv, L, B, dd, c, gun, w, o = {}) => { V[id] = { n, r, d, v, a, g: o.g || .9, hp, boat: 1, nv, s: { k: nv, L, B, d: dd, c, no: o.no }, hb: [B / 2, L / 2], hei: L * .22, cam: [L * .62 + 14, o.sub ? 9 : L * .22 + 7], gun, w, tw: 1, ciws: o.ciws || 0, sub: o.sub, bl: Math.min(13, 7 + L / 22), col: c }; return id; };
+  const ship = (id, n, r, d, v, a, hp, nv, L, B, dd, c, gun, w, o = {}) => { V[id] = { n, r, d, v, a, g: o.g || .9, hp, boat: 1, nv, s: { k: nv, L, B, d: dd, c, no: o.no }, hb: [B / 2, L / 2], hei: L * .22, cam: [L * .66 + 16, o.sub ? 9 : L * .31 + 9], gun, w, tw: 1, ciws: o.ciws || 0, sub: o.sub, bl: Math.min(13, 7 + L / 22), col: c }; return id; };
   const big = { k: 'shell', cd: 1.15, dmg: 620, boom: 6.4, v: 230, pen: 1.2 }, med = { k: 'shell', cd: .5, dmg: 280, boom: 3.8, v: 240, pen: .8 }, small = { k: 'auto', cd: .11, dmg: 58, blk: 1 };
   const SHIP = [
     ship('n_ddg', '基隆級驅逐艦', '飛彈驅逐艦', '火力最完整的一艘：主砲、反艦、防空、巡弋飛彈、魚雷、深水炸彈全都有。', 17, 2.4, 14000, 'ddg', 154, 20, 12, '#8d979c', big, ['asm', 'sam', 'cru', 'tor', 'dc'], { ciws: 2, no: '1801' }),
@@ -74,7 +74,7 @@
     ship('n_ssb', '鐵錨級戰略潛艦（虛構）', '戰略飛彈潛艦', '虛構裝備。八具垂直發射管，可以在水下發射戰略飛彈。', 11, 1.4, 7600, 'ssb', 108, 12, 8, '#1e2326', null, ['tor', 'cru', 'nuk'], { sub: 1 }),
     ship('n_lcac', '氣墊登陸艇', '氣墊船', '貼著水面飛奔，甩尾幅度大。', 26, 6, 2200, 'lcac', 26, 14, 6, '#8d979c', small, ['rok'], { g: .45 }),
     ship('n_usv', '快奇攻擊無人艇', '無人快艇', '體積小、跑得最快，兩側掛輕型魚雷。', 36, 10, 700, 'usv', 9, 2.8, 5, '#4f5a60', small, ['tor'], { g: 1.7 })];
-  DATA.ARMS = { asm: { n: '反艦飛彈', cd: 1.6, dmg: 900, boom: 8, sp: 46, max: 190 }, sam: { n: '防空飛彈', cd: .6, dmg: 420, boom: 5, sp: 60, max: 260 }, cru: { n: '巡弋飛彈', cd: 3, dmg: 1100, boom: 10, sp: 40, max: 170 }, tor: { n: '魚雷', cd: 2.2, dmg: 1500, boom: 8 }, dc: { n: '深水炸彈', cd: 1.6, dmg: 1200, boom: 7 }, mine: { n: '水雷', cd: 1.2, dmg: 1600, boom: 8 }, rok: { n: '多管火箭', cd: 3.4, dmg: 260, boom: 4, sp: 110, n_: 12 }, nuk: { n: '戰略飛彈', cd: 2 } };
+  DATA.ARMS = { asm: { n: '反艦飛彈', cd: 1.6, dmg: 900, boom: 8, sp: 46, max: 190 }, sam: { n: '防空飛彈', cd: .6, dmg: 420, boom: 5, sp: 60, max: 260 }, cru: { n: '巡弋飛彈', cd: 3, dmg: 1100, boom: 10, sp: 40, max: 170 }, tor: { n: '魚雷', cd: 2.2, dmg: 1500, boom: 8 }, dc: { n: '深水炸彈', cd: 1.6, dmg: 1200, boom: 7 }, mine: { n: '水雷', cd: 1.2, dmg: 1600, boom: 8 }, rok: { n: '多管火箭', cd: 3.4, dmg: 120, boom: 4, sp: 110, n_: 12 }, nuk: { n: '戰略飛彈', cd: 2 } };
 
   // ---------- light arms
   const cat = n => { let i = DATA.CAT.indexOf(n); if (i < 0) i = DATA.CAT.push(n) - 1; return i; }, w_ = (c, mk) => (...a) => { const id = arm(...a), q = DATA.W[id]; q.us = 0; q.cat = c; q.ci = cat(c); q.maker = mk; return id; };

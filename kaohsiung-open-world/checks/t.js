@@ -8,7 +8,7 @@ exports.open = async (zone, o = {}) => {
   const fs = require('fs'), TY = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', bin: 'application/octet-stream' };
   await c.route('http://127.0.0.1:8123/**', r => { const f = __dirname + '/site/' + decodeURIComponent(new URL(r.request().url()).pathname).slice(1); if (f.includes('..') || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ status: 200, body: fs.readFileSync(f), contentType: TY[f.split('.').pop()] || 'application/octet-stream' }); });
   await p.goto('http://127.0.0.1:8123/index.html#' + zone + (o.real ? '-real' : '-voxel'));
-  if (process.env.LOW) p.evaluate(() => { const k = setInterval(() => { if (typeof GAME !== 'undefined' && GAME.opt) { GAME.opt.q = 'x'; Object.assign(E.Q, { scale: .4, ms: 0, rs: .3, vs: .2 }); clearInterval(k); } }, 100); }).catch(() => {});
+  if (process.env.LOW) p.evaluate(() => { const k = setInterval(() => { if (typeof GAME !== 'undefined' && GAME.opt) { GAME.opt.q = 'x'; window.__Q0 = { ...E.Q }; Object.assign(E.Q, { scale: .25, ms: 0, rs: .2, vs: .2, shOn: 0, ...(0 ? {} : {}) }); clearInterval(k); } }, 100); }).catch(() => {});
   const t = Date.now(); while (Date.now() - t < (o.wait || 100000)) { const r = await p.evaluate(() => typeof APP !== 'undefined' && APP.ready).catch(() => false); if (r) break; if (err.length > 3 || err.some(e => e.startsWith("PAGE"))) break; await p.waitForTimeout(500); }
   return { b, c, p, err, sec: (Date.now() - t) / 1000 };
 };

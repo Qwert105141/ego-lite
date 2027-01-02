@@ -1,0 +1,3 @@
+#!/bin/bash
+# pic.sh port kind level secs name [ship] ['js before the last frames'] : let the automatic captain play for some seconds, then take a picture as the player sees it
+P=$1; M=5 ./h.sh $P "$(cat w_auto.js)" >/dev/null; M=50 ./h.sh $P "(async()=>{const fin=OPS.fin;let keep=1;document.body.classList.remove('nohud');DATA.ARMS.rok.dmg=120;const r=await AUTO('$2',$3,{T:$4,ms:15000,ship:'${6:-n_hqc}',stay:1});$7;const d=E.draw;E.draw=v=>E.pre(v);const t0=Date.now();while(Date.now()-t0<6000){GAME.frame(.01);await new Promise(r=>setTimeout(r,20));if(E.idle()&&!E.jobs)break;}E.draw=d;GAME.IN.fire=${FIRE:-false};GAME.frame(.02);GAME.frame(.02);E.gl.finish();return r.slice(0,400)})()"; M=30 ./h.sh $P -s $5

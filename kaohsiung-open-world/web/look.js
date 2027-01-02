@@ -83,7 +83,7 @@ const LOOK = (() => {
     U = u; X0 = MAT.X.map(x => ({ t: x.t, ro: x.ro, me: x.me })); st = SAVE.get().look || {}; try {
       for (const k in st.mats || {}) if (MAT.M[k] && MAT.I[st.mats[k][0]] !== undefined) { M0[k] = [...MAT.M[k]]; MAT.M[k] = [...st.mats[k]]; } for (const i in st.xm || {}) if (MAT.X[i] && MAT.I[st.xm[i][0]] !== undefined) [MAT.X[i].t, MAT.X[i].ro, MAT.X[i].me] = st.xm[i]; for (const k in st.vox || {}) { const a = APP.world.ID[k], b = APP.world.ID[st.vox[k]]; if (a !== undefined && b !== undefined) E.paint(a, b); }
       if (st.fx) { const { tone: t, ...f } = st.fx; fx(f); tone(t); } if (st.den) SCAT.dens = st.den; if (st.on === 0) SCAT.on = 0;
-    } catch { st = {}; } E.setWx(st.wx || 'after', 1); if (st.wt) E.tune(st.wt, 1); E.setHour(st.h ?? 17.9, 1); E.relut(); E.remat();
+    } catch { st = {}; } E.setWx(st.wx || 'clear', 1); if (st.wt) E.tune(st.wt, 1); E.setHour(st.h ?? 9.4, 1); E.relut(); E.remat();
   }
   return { init, pane, mats, compare, done, set, tone, peek, keep, seen, STEP, SC, TONE, HOURS, get cmp() { return cmpOn; }, get st() { return st; } };
 })();
