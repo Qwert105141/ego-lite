@@ -128,7 +128,7 @@ function makeWorld(meta) {
     lk = -1;
   }
   function restore() { for (const [k, v] of was) { const p = pi(k), c = pc(k); if (!pg[p]) continue; pH[p][c] = v[0]; pF[p][c] = v[1]; pS[p][c] = v[2]; } const cols = new Set(was.keys()); for (const [q, e] of edits) { const x = q % CX * 16, z = (q / CX | 0) * 16; for (const j of e.keys()) cols.add((z + (j >> 4 & 15)) * W + x + (j & 15)); } was.clear(); edits.clear(); cache.clear(); lk = -1; for (const k of cols) { const x = k % W, z = k / W | 0; if (pg[pi(k)]) retop(chunk(x >> 4, z >> 4), x, z); } }
-  return { W, D, H, G, key, ID, KIND, LEAF, GLASS, TREE, HG, HF, fh, wallAt, DECK, S, hg0: k => was.has(k) ? was.get(k)[0] : HG(k), T, X, GHOST, DX, DZ, EID, ROOF, FAC, FDX, FDZ, LN, EXC, orig, chunk, get, set, apply, restore, edits, cache, setCap: n => cap = n, CX, CZ, pages: pg, addPage, dropPage, has: (x, z) => !!pg[(z >> 9) * PW + (x >> 9)], live: (x, z) => !!pg[(z >> 9) * PW + (x >> 9)] || !meta.pages || !((z >> 9) * PW + (x >> 9) in meta.pages) }; // live: heights here are exact
+  return { W, D, H, G, key, ID, KIND, LEAF, GLASS, TREE, HG, HF, fh, wallAt, DECK, S, hg0: k => was.has(k) ? was.get(k)[0] : HG(k), T, X, GHOST, DX, DZ, EID, ROOF, FAC, FDX, FDZ, LN, EXC, orig, chunk, get, set, apply, restore, edits, cache, setCap: n => cap = n, CX, CZ, pages: pg, addPage, dropPage, has: (x, z) => x >= 0 && z >= 0 && x < W && z < D && !!pg[(z >> 9) * PW + (x >> 9)], live: (x, z) => x < 0 || z < 0 || x >= W || z >= D || !!pg[(z >> 9) * PW + (x >> 9)] || !meta.pages || !((z >> 9) * PW + (x >> 9) in meta.pages) }; // live: heights here are exact
 }
 
 function makeMesher(w, meta, LAY, SUN) {

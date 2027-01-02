@@ -192,6 +192,10 @@ const GLS = (() => {
       if(B>=0&&wd<.22){vec3 a2,t2;float r2,m2,h_;smp(p,B,a2,t2,r2,m2,h_);float t=smoothstep(-.16,.16,wd+(ht-h_)*.12);alb=mix(a2,alb,t);tn=mix(t2,tn,t);ro=mix(r2,ro,t);
       }
       if(!ind&&(A==CONCID||A==QUAYID)&&dkb(p)){vec3 a0=alb;float w_=wd<.22&&B>=0&&B!=CONCID&&B!=QUAYID?smoothstep(-.16,.16,wd):1.;deck(p,A,alb,tn,ro,me);alb=mix(a0,alb,w_);}
+      if(A==hrd.z&&!ind&&dkb(p)){ // the parade ground of the base: dark slabs, white marks for the ranks, a compass rose in the middle
+        vec2 c=p-vec2(816.,6620.),ac=abs(c);alb*=vec3(.20,.24,.275);vec2 g=abs(fract(c/vec2(8.,8.)+.5)-.5)*8.;float ln=step(max(g.x,g.y),.55)*step(min(g.x,g.y),.06)*step(max(ac.x-98.,ac.y-54.),0.)*step(26.,length(c));ln=max(ln,step(abs(max(ac.x-106.,ac.y-62.)),.14));
+        float r=length(c),th=atan(c.y,c.x),s4=abs(fract(th/1.5708+.5)-.5)*1.5708,s8=abs(fract(th/1.5708)-.5)*1.5708;float st=max(step(r*(cos(s4)+sin(s4)*3.1),17.),step(r*(cos(s8)+sin(s8)*2.6),11.5));vec3 pc=mix(vec3(.10,.17,.27),vec3(.55,.53,.47),st);float hf=step(0.,sin(th*8.))*st;pc*=1.-.35*hf;float em=step(r,20.);float rg=step(abs(r-20.),.45)+step(abs(r-18.4),.16);float wr=.72+.28*n2(p*2.3);
+        alb=mix(alb,pc*wr,em*.92);alb=mix(alb,vec3(.52,.40,.16)*wr,min(rg,1.)*.9);alb=mix(alb,vec3(.50)*wr,ln*.85*(1.-em));}
       if(A==spc.x&&!ind){float ed=(texture(sdf,p/gs).r-.50196)*5.3125;
         alb*=.90+.13*fb(p*.052+17.)+.10*n2(p*.9+3.);
         vec2 g=floor(p/29.),q=p-(g+.5)*29.-(vec2(h2(g),h2(g+3.7))-.5)*20.;float r=length(q);if(ed>1.05&&r<.6&&h2(g+9.)>.35){float mh=smoothstep(.345,.33,r),rg=smoothstep(.43,.42,r)*(1.-mh);float pn=step(.42,fract((q.x+q.y)*8.))*step(.42,fract((q.x-q.y)*8.));alb=mix(alb,vec3(.075,.073,.070)*(.75+.7*pn),mh);alb=mix(alb,vec3(.20,.195,.185),rg);ro=mix(ro,.5,mh);tn*=1.-max(mh,rg);}
@@ -202,7 +206,7 @@ const GLS = (() => {
       if(!ind){float m1=fb(p*.045),m2=fb(p*.31+3.);alb*=.86+.20*m1+.12*m2;if(A==spc.y)alb*=mix(vec3(1.),vec3(1.12,1.0,.74),smoothstep(.45,.75,m1)*.8);}
       alb=mix(alb,mc*1.02,far);
     }else alb=mc;
-    if(far>0.&&!ind&&dkb(p)){int A=int(texelFetch(idm,hc%sz,0).r);if(A==CONCID||A==QUAYID)alb=mix(alb,vec3(.066,.076,.079)*(.9+.2*n2(p*.09)),far);}
+    if(far>0.&&!ind&&dkb(p)){int A=int(texelFetch(idm,hc%sz,0).r);if(A==CONCID||A==QUAYID)alb=mix(alb,vec3(.066,.076,.079)*(.9+.2*n2(p*.09)),far);else if(A==hrd.z)alb=mix(alb,length(p-vec2(816.,6620.))<20.?vec3(.26,.28,.30):vec3(.105,.122,.135),far);}
     tn*=1.-smoothstep(25.,90.,ds);vec3 nn=normalize(n+vec3(tn.x,0.,tn.y));vec3 c;
     if(ind)c=litIn(wp,alb,nn,vd,ro,me,l.r*.0,.96);
     else{float s=shadow(wp,n,smoothstep(.25,.75,l.r));float pd=0.,mk=0.,film=0.;if(wet>.002){wetg(p,W.y,n,ds,ht,alb,nn,ro,pd,mk,film);}

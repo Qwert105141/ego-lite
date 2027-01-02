@@ -2,7 +2,7 @@
 window.AUTO = async (k, lv, o = {}) => {
   const P = GAME.P, IN = {}, LK = ['fire', 'mis', 'up', 'down', 'mx', 'my'], lock = on => { for (const k of LK) Object.defineProperty(GAME.IN, k, on ? { configurable: true, enumerable: true, get: () => IN[k] || 0, set() { } } : { configurable: true, enumerable: true, writable: true, value: 0 }); }, W = Math.PI, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), cl = (v, a, b) => Math.max(a, Math.min(b, v)), log = []; window.__hold = 1;
   for (const i of ['menu', 'sheet', 'dlg']) document.getElementById(i).hidden = true; GAME.paused = false; const toast = [], t0_ = GAME.toast;
-  const d0 = E.draw; E.draw = () => { }; let end = null; const f0 = UI.sheet, big0 = UI.big; UI.sheet = (t, x) => { end ||= [t, x]; }; UI.toast0 ||= UI.toast; let n = 0;
+  const d0 = window.__DR ||= E.draw; E.draw = () => { }; let end = null; const f0 = UI.sheet, big0 = UI.big; UI.sheet = (t, x) => { end ||= [t, x]; }; UI.toast0 ||= UI.toast; let n = 0;
   if (o.ch !== undefined) { const c = OPS.CH[o.ch]; OPS.launch({ k: c.k, s: c.s, lv: c.lv, ch: o.ch, env: c.env, foes: c.foes, cargo: c.cargo, ring: c.ring, ship: o.ship || 'n_hqc' }); k = c.k; } else OPS.launch({ k, s: o.s || 'sw', lv, ship: o.ship || 'n_hqc' });
   while ((GAME.going || !OPS.run) && n++ < 400) { GAME.frame(.02); await new Promise(r => setTimeout(r, 10)); } lock(1); const m = STRAIT.on, T0 = performance.now(); let t = 0, hpm = 1, far = 0; if (!m) { lock(0); E.draw = d0; UI.sheet = f0; return 'no mission'; }
   while (!end && t < (o.T || 260) && performance.now() - T0 < (o.ms || 20000)) {

@@ -151,7 +151,9 @@ const NAVY = (() => {
   const openAim = () => (sat().orb ? choose({ t: 'orb' }) : 0);
 
   // everything that stands on show in the base is the real thing: get in and drive or fly it
-  function park() { init(); if (parked || !E.landed(ZONE.T.z8.x + 1000, ZONE.T.z8.z + 960, 420)) return; parked = 1; const by = {}; for (const k in DATA.V) by[DATA.V[k].n] ??= k; for (const [k, x, y, z, a] of APP.meta.port.models) if (/^[va]:/.test(k)) SIM.queue(() => { if (k.startsWith('v:')) { const t = by[k.slice(2)]; if (!t) return; const c = SIM.mkCar(t, x, z, a, { gy: y }); c.keep = 1; c.show = 1; } else if (k.startsWith('a:')) { const i = DATA.AIR.findIndex(q => q.n === k.slice(2)); if (i < 0) return; const c = SIM.mkAir(i, x, z, a); c.y = y; c.home = [x, z, a, y]; c.keep = 1; } }); }
+  // vehicles drawn up on the parade ground in two ranks; every one of them can be driven
+  const ranks = () => { const T = DATA.TW, L = [T.arm[0], T.arm[2], T.arm[3], T.arm[9], T.car[0], T.car[1], T.car[4], T.sam[0], T.sam[1], T.sam[3], T.sam[5], T.sam[6]].filter(k => DATA.V[k]); L.forEach((k, i) => { const q = i % 6, x = 816 + (q < 3 ? -88 + q * 20 : 48 + (q - 3) * 20), z = 6586 + (i / 6 | 0) * 22; SIM.queue(() => { const c = SIM.mkCar(k, x, z, Math.PI, { gy: SIM.gnd(x, z) }); c.keep = 1; c.show = 1; }); }); };
+  function park() { init(); if (parked || !E.landed(ZONE.T.z8.x + 1000, ZONE.T.z8.z + 960, 420)) return; parked = 1; ranks(); const by = {}; for (const k in DATA.V) by[DATA.V[k].n] ??= k; for (const [k, x, y, z, a] of APP.meta.port.models) if (/^[va]:/.test(k)) SIM.queue(() => { if (k.startsWith('v:')) { const t = by[k.slice(2)]; if (!t) return; const c = SIM.mkCar(t, x, z, a, { gy: y }); c.keep = 1; c.show = 1; } else if (k.startsWith('a:')) { const i = DATA.AIR.findIndex(q => q.n === k.slice(2)); if (i < 0) return; const c = SIM.mkAir(i, x, z, a); c.y = y; c.home = [x, z, a, y]; c.keep = 1; } }); }
 
   // ---------- modes
   const left = () => SIM.bots.filter(b => b.mi_).length;
