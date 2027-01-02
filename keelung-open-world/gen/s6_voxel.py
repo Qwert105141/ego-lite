@@ -44,7 +44,7 @@ say('ground ok')
 def flat(m, sub, base):
     a = g[sub]; a[m & ~troof[sub]] = base; a = hill[sub]; a[m] = base      # a house may stand on the hill over a tunnel
 def cellmask(p, pad=1):
-    x0, z0, x1, z1 = p.bounds; x0, z0 = int(max(1, math.floor(x0) - pad)), int(max(1, math.floor(z0) - pad)); x1, z1 = int(min(W - 1, math.ceil(x1) + pad)), int(min(D - 1, math.ceil(z1) + pad)); m = ras(p, w=x1 - x0, d=z1 - z0, x0=x0, z0=z0); return m, np.s_[z0:z1, x0:x1], x0, z0
+    x0, z0, x1, z1 = p.bounds; x0, z0 = int(max(1, math.floor(x0) - pad)), int(max(1, math.floor(z0) - pad)); x1, z1 = max(x0, int(min(W - 1, math.ceil(x1) + pad))), max(z0, int(min(D - 1, math.ceil(z1) + pad))); m = ras(p, w=x1 - x0, d=z1 - z0, x0=x0, z0=z0); return m, np.s_[z0:z1, x0:x1], x0, z0
 def edges(p):
     o = []
     for ring in [p.exterior, *p.interiors]:
@@ -62,6 +62,7 @@ def building(p, h, wall, win, base=None, roof='roof_gray', typ=1, bw_=None, per=
     global nb
     m, sub, x0, z0 = cellmask(p); m &= ~water[sub]
     if m.sum() < 6: return None
+    if parapet and p.buffer(-2.3).is_empty: parapet = 0      # too narrow for a rim on both sides
     gg = np.where(troof, hill, g)[sub][m] if troof[sub].any() else g[sub][m]; base = int(round(np.percentile(gg, 35))) if base is None else base; base = max(0, base); y0 = 8 + base; h = int(min(h, H - 2 - y0)); nb += 1; BID[sub][m] = nb; WB[sub] |= m; flat(m, sub, base); NOTREE[sub] |= nd.binary_dilation(m, iterations=2)
     E_ = edges(p); f0 = len(FAC); wi, wn, bi = ID[wall], ID[win], ID[bw_ or wall]
     for i, (a, b) in enumerate(E_):

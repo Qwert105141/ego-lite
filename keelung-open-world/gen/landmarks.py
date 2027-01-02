@@ -28,7 +28,7 @@ def hall(b, floors, fh, wall, win, name, rooms, per=5., ww=3.6, typ=1, roof=None
     # columns
     c = p.representative_point(); mr = np.array(p.minimum_rotated_rectangle.exterior.coords)[:4]
     if np.hypot(*(mr[1] - mr[0])) < np.hypot(*(mr[2] - mr[1])): mr = np.roll(mr, -1, 0)
-    u = mr[1] - mr[0]; L = np.hypot(*u); u /= L; v = mr[3] - mr[0]; Wd = np.hypot(*v); v /= Wd; o = mr[0]; deep = p.buffer(-2.5)
+    u = mr[1] - mr[0]; L = np.hypot(*u); u /= L; v = mr[3] - mr[0]; Wd = np.hypot(*v); v /= Wd; o = mr[0]; deep = p.buffer(-2.5).intersection(box(3, 3, W - 3, D - 3))
     for a in np.arange(9, L - 5, 12):
         for q in ([Wd * .3, Wd * .7] if Wd > 24 else [Wd * .5]):
             t = o + u * a + v * q
@@ -57,7 +57,7 @@ def hall(b, floors, fh, wall, win, name, rooms, per=5., ww=3.6, typ=1, roof=None
         d /= l; n = np.array([-d[1], d[0]])
         for s in np.arange(min(l / 2, doors_every / 2), l - 3, doors_every):
             t = a + d * s; f = t + n * 2.4
-            if not (2 < f[0] < W - 2 and 2 < f[1] < D - 2) or water[int(f[1]), int(f[0])] or abs(g[int(f[1]), int(f[0])] - base) > 1.1 or BID[int(f[1]), int(f[0])]: continue
+            if not (8 < f[0] < W - 8 and 8 < f[1] < D - 8) or water[int(f[1]), int(f[0])] or abs(g[int(f[1]), int(f[0])] - base) > 1.1 or BID[int(f[1]), int(f[0])]: continue
             for q in np.arange(-1.3, 1.31, .3):
                 for w_ in np.arange(-2.3, .9, .4):
                     x, z = int((t + d * q + n * w_)[0]), int((t + d * q + n * w_)[1])

@@ -33,6 +33,9 @@ def cut(src, i, j):
     ro = b''.join(bytes([b & 255, b >> 8, n & 255, n >> 8]) + int(num).to_bytes(2, 'little') + u16([x - X0, z - Z0, u, v]).tobytes() + bytes([a]) + int(y).to_bytes(2, 'little') + bytes([h, f]) for b, n, num, x, z, u, v, a, y, h, f in src['room'] if inp(x, z))
     s = src['sdf'][q]; s = ((s.astype('i4') // 5) * 5 + 2 * (s > 0)).astype('u1'); D = src['disp'][q].astype('i1')
     parts = dict(disp=D.transpose(2, 0, 1).tobytes(), eid=planes(mp[e]), sdf=s.transpose(2, 0, 1).tobytes(), fac=planes(fo.T), line=planes(lo.T), curb=planes(co.T), tree=to, furn=fu, quad=qu, wall=np.packbits(src['wall'][q]).tobytes(), door=do, room=ro)
+    if 'DF' in src:      # sloping decks: 1/254 m above or below the block, for the upper deck and the one under it
+        t = src['DF'][:, Z:Z + P, X:X + P]
+        if t.any(): parts['df'] = t.astype('i1').tobytes()
     raw = hdr.astype('<u4').tobytes() + cb.astype('<u2').tobytes() + (zz & 255).astype('u1').tobytes() + (zz >> 8).astype('u1').tobytes() + S.astype('u1').tobytes() + runs.T.tobytes() + b''.join(parts.values())
     meta = dict(i=i, j=j, runs=len(runs), nf=len(ids), sizes={k: len(v) for k, v in parts.items() if len(v)}, lamps=[l for l in src['lamps'] if inp(l[0], l[2])], signs=[t for t in src['signs'] if inp(t['p'][0], t['p'][2])], **{k: v for k, v in src.get('more', {}).get((i, j), {}).items()})
     return meta, raw

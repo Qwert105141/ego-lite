@@ -131,7 +131,7 @@ def themed(b, c):
                 for fr in (.5, .35, .65, .2, .8, .1, .9):
                     dr = (a0 + (a1 - a0) * fr, door[1]) if sd in 'ns' else (door[0], b0 + (b1 - b0) * fr); t_ = o + u * dr[0] + v * dr[1]
                     if inn[max(0, int(t_[1]) - z0 - 1):int(t_[1]) - z0 + 2, max(0, int(t_[0]) - x0 - 1):int(t_[0]) - x0 + 2].sum() >= 9: door, t = dr, t_; break
-            if not (0 <= int(t[0]) < W) or V[int(t[1]), int(t[0]), yb] != ID['indoor']: door = None      # the outline cuts this corner off
+            if not (0 <= int(t[0]) < W and 0 <= int(t[1]) < D) or V[int(t[1]), int(t[0]), yb] != ID['indoor']: door = None      # the outline cuts this corner off
             elif own and kd in SHOPF:      # a shop front stands open to the corridor under a lettered beam
                 hw = min(5.5, .37 * ((a1 - a0) if sd in 'ns' else (b1 - b0))); wide_.append((*door, hw, sd)); f_ = {'n': -v, 's': v, 'w': -u, 'e': u}[sd]; q = t + f_ * .98; tx = lab.split('#')[0] or name; tw = min(2 * hw, .74 * len(tx))
                 LM['signs'].append(dict(t=tx, p=[round(float(q[0]), 2), round(yb + fh - 1.5, 2), round(float(q[1]), 2)], a=round(math.degrees(math.atan2(f_[0], f_[1])), 1), w=round(tw, 2), h=.7, c='#ffffff', b=['#24506e', '#7a2a22', '#2f6b4a', '#4a3a6e', '#8a5a1e'][len(wide_) % 5], v=0, sh=1, lit=.8))
@@ -156,7 +156,7 @@ def themed(b, c):
         got = LM['furn']; LM['furn'] = hold
         for kd, y, x, z, a in got:
             t = o + u * x + v * z; dv = u * math.cos(a) + v * math.sin(a)
-            if 0 <= int(t[0]) < W and V[int(t[1]), int(t[0]), y] == ID['indoor'] and V[int(t[1]), int(t[0]), y + 1] == ID['indoor']:
+            if 0 <= int(t[0]) < W and 0 <= int(t[1]) < D and V[int(t[1]), int(t[0]), y] == ID['indoor'] and V[int(t[1]), int(t[0]), y + 1] == ID['indoor']:
                 f_ = (kd, y, float(t[0]), float(t[1]), math.atan2(dv[1], dv[0]) % (2 * PI_)); LM['furn'].append(f_); mine.append(f_)
                 if kd == 'turntable': NB['props'].append(['car', f_[2], y, f_[3], f_[4], len([q for q in NB['props'] if q[0] == 'car'])])
     LM['doors'], ind_ = LM['doors'][:n1], LM['doors'][n1:]
