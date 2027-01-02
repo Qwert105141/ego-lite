@@ -23,6 +23,7 @@ const TEX = (() => {
   T.asphalt_w = (x, y) => x > 3 && x < 12 && y > 3 && y < 12 ? add(hex('#e4e4de'), (R() - .5) * 14) : noise('#5b5e63', 5)();
   T.asphalt_y = (x, y) => x > 3 && x < 12 ? add(hex('#e0b440'), (R() - .5) * 14) : noise('#5b5e63', 5)();
   T.concrete = tile('#b1aea7', '#a19e97', 8, 4); T.brickpave = brick('#b27863', '#a08c80', 8, 4, 8); T.tilepave = tile('#d3c9b4', '#bdb29c', 8, 6);
+  T.sand = noise('#d2bf97', 6, ['#c9b48a', '#dccaa4']);
   T.infield = noise('#c5764f', 7, ['#b96a45', '#d18560']);
   T.track_blue = noise('#2f6ea6', 4, ['#3a79b0']); T.track_red = noise('#b95255', 5, ['#c45f60']);
   T.court_blue = noise('#2b64ab', 3); T.court_green = noise('#8db897', 4); T.line_white = noise('#eeeee9', 4);
@@ -52,8 +53,8 @@ const TEX = (() => {
   T.grasspave = (x, y) => { const a = x % 8, b = y % 8; return a < 2 || b < 2 ? add(hex('#aaa79d'), (R() - .5) * 10) : noise(G[0], 8, [G[2]])(); };
   // harbour blocks
   T.forest = leaf('#3f6b36', '#4c7a3e', '#305529'); T.forest_side = noise('#6b5a40', 9, ['#5a4b36']); T.ghost = plain('#43484c', 4); T.roof_blue = stripes('#4d88b8', '#4179a8', 4, true); T.roof_orange = stripes('#d9762c', '#c56522', 4, false, '#a65218'); T.quay = tile('#bdbab1', '#a5a299', 16, 4); T.rock_dark = noise('#6f6a60', 11, ['#5d5950', '#807a6e']); T.ballast = noise('#7d766c', 14, ['#69635a', '#918a7e']); T.deck_wood = stripes('#a5835c', '#967650', 4, false, '#775b3b'); T.boardwalk = stripes('#746a60', '#685f56', 4, false, '#4c453e');
-  T.town_pink = tile('#d9b7a8', '#c8a697', 8, 4); T.town_green = tile('#a9bda6', '#98ac95', 8, 4);
-  const SIDE = { forest: 'forest_side',  grass: 'grass_side', drygrass: 'drygrass_side', asphalt: 'concrete', asphalt_w: 'concrete', road_red: 'concrete', paver: 'concrete', brickpave: 'concrete', tilepave: 'concrete', grasspave: 'dirt' }, BOTTOM = { floor_terrazzo: 'wall_in', floor_wood: 'wall_in', floor_carpet: 'wall_in', floor_gym: 'wall_in', grass: 'concrete', drygrass: 'concrete', trunk: 'trunk_top' }, TOP = { trunk: 'trunk_top' };
+  T.town_pink = tile('#d9b7a8', '#c8a697', 8, 4); T.town_green = tile('#a9bda6', '#98ac95', 8, 4); T.deck_road = T.asphalt; T.deck_base = T.deck_wall = T.concrete; T.bush = T.grass;
+  const SIDE = { forest: 'forest_side',  grass: 'grass_side', drygrass: 'drygrass_side', asphalt: 'concrete', deck_road: 'concrete', bush: 'grass_side', asphalt_w: 'concrete', road_red: 'concrete', paver: 'concrete', brickpave: 'concrete', tilepave: 'concrete', grasspave: 'dirt' }, BOTTOM = { floor_terrazzo: 'wall_in', floor_wood: 'wall_in', floor_carpet: 'wall_in', floor_gym: 'wall_in', deck_road: 'concrete', bush: 'concrete', grass: 'concrete', drygrass: 'concrete', trunk: 'trunk_top' }, TOP = { trunk: 'trunk_top' };
   const ROOF = { win_dark: 'concrete', win_blue: 'concrete', win_teal: 'concrete', win_curtain: 'concrete', town_win: 'concrete', red_glass: 'steel_red', brick_red: 'roof_gray', brick_pink: 'roof_gray', town_brown: 'concrete', town_pink: 'concrete', town_green: 'concrete', seat_red: 'seat_red' };
   function build(names) {
     const lay = [], id = {}, L = n => { if (!(n in id)) { if (!T[n]) throw new Error('texture ' + n); id[n] = lay.length; lay.push(n); } return id[n]; };

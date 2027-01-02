@@ -129,5 +129,5 @@ const BASE = (() => {
   function board(t) { const b = sail(t); if (!b) return GAME.toast('附近沒有空的船席'); UI.fade(() => { if (H_(b.x - 392, b.z - 3026) > 90) { const q = moor(t, 404, 2992, .55); if (q) { b.gone = 0; GAME.enter(q); return; } } GAME.enter(b); }); }
   function visit() { fleet(); const [x, z] = dock || [432, 2990]; GAME.tele(x, z, .8); GAME.toast('小艇碼頭'); }
   function reset() { ride = 0; salvo = []; BASE.pick = 0; SIM.AU.rumble(0); }
-  return { update, scene, cast, out, hit, onBoom() { }, launch() { }, fireAt, lob, near, menu, visit, reset, cam, tour, board, fleet, sail, moor, setup, wet, ROUTE, TARGETS, pick: 0, place, hull, get movers() { return movers; }, get IT() { return IT; }, get ride() { return ride; } };
+  return { roof: (b, L, W) => G.roof(b, L, W), update, scene, cast, out, hit, onBoom() { }, launch() { }, fireAt, lob, near, menu, visit, reset, cam, tour, board, fleet, sail, moor, setup, wet, ROUTE, TARGETS, pick: 0, place, hull, get movers() { return movers; }, get IT() { return IT; }, get ride() { return ride; } };
 })();

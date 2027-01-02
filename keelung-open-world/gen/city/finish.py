@@ -94,6 +94,9 @@ def finish(out, K, L, LM, a, edges, ST, rng, t0):
         for q, (z, x) in enumerate(cm, 1):
             if 9 <= ar[q] <= 110 and free(int(x), int(z)): R = min(4.2, math.sqrt(ar[q] / math.pi) * 1.05); TR.append((x + .5, z + .5, min(255, int(R * 30)), int(2 + (q * 7) % 3), min(255, int(R * .85 * 20)), (q * 5) % 4 if R > 1.8 else 4))
     LM['trees'] = TR
+    w_ = g.shape[0]
+    for x, y, z, an, l, dy in ST['PWL']:
+        if 0 <= x - X0 < w_ and 0 <= z - Z0 < w_: LM['props'].append(('span', x - X0, y - out['YB'], z - Z0, an, l, dy))
     for x, z in LM.get('pyl', []):
         PL = [l for l in ST['PW'] if l.distance(Point(x + X0, z + Z0)) < 8]; an = 0.
         if PL: t = PL[0].project(Point(x + X0, z + Z0)); p, q = PL[0].interpolate(max(0, t - 20)), PL[0].interpolate(t + 20); an = math.atan2(q.y - p.y, q.x - p.x)

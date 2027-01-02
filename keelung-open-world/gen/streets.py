@@ -9,5 +9,5 @@ for p in K['pieces']:
     if n not in names: names.append(n)
     c = list(p['ln'].coords)
     for a, b in zip(c, c[1:]): segs += [names.index(n), *[round(v * 4) for v in (*a, *b)], round(p['s']['w'] * 4)]
-json.dump(dict(src='© OpenStreetMap contributors (ODbL), Overture Maps 2026-12', n=names, s=segs), open('../web/streets.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump(dict(src='© OpenStreetMap contributors (ODbL), Overture Maps 2026-12', n=names, s=segs), open('harbour/streets.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(names), 'names', len(segs) // 6, 'segments')

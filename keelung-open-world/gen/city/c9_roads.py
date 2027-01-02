@@ -46,7 +46,7 @@ names = []; nid = {}
 def nm(t):
     if not t or not re.search('[路街巷弄段橋道隧道]$', t) or len(t) > 14: return -1
     return nid.setdefault(t, len(names)) if t in nid else (names.append(t), nid.setdefault(t, len(names) - 1))[1]
-old = json.load(open(f'{CD}/arr/streets_old.json')) if os.path.exists(f'{CD}/arr/streets_old.json') else json.load(open(f'{WEB}/streets.json')); json.dump(old, open(f'{CD}/arr/streets_old.json', 'w'), ensure_ascii=False)
+old = json.load(open(f'{CD}/arr/streets_old.json')) if os.path.exists(f'{CD}/arr/streets_old.json') else json.load(open(f'{GEN}/harbour/streets.json')); json.dump(old, open(f'{CD}/arr/streets_old.json', 'w'), ensure_ascii=False)
 for t in old['n']: names.append(t); nid[t] = len(names) - 1
 e0 = [[a, b, round(w, 1), o, c, ok, -1] for a, b, w, o, c, ok in h0['e']]; e1 = []
 for a, b, w, o, c, n, m in E_:

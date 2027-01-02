@@ -10,12 +10,43 @@ B, M = 1024, 112; w = B + 2 * M; QUAY = 2.3
 NAMES = json.load(open(f'{GEN}/names.json')); ID = {n: i for i, n in enumerate(NAMES)}; FURN = json.load(open(f'{GEN}/furn.json')); E3 = np.ones((3, 3))
 S_ = {}      # everything that is loaded once per process
 def setup():
-    a = f'{CD}/arr/'; N = pickle.load(open(a + 'net.pkl', 'rb')); R = pickle.load(open(a + 'road.pkl', 'rb')); T = pickle.load(open(a + 'trace.pkl', 'rb')); W = pickle.load(open(a + 'water.pkl', 'rb')); BL = pickle.load(open(a + 'build.pkl', 'rb')); lu, inf = load('land_use'), load('infrastructure')
+    a = f'{CD}/arr/'; N = pickle.load(open(a + 'net.pkl', 'rb')); R = pickle.load(open(a + 'road.pkl', 'rb')); T = pickle.load(open(a + 'trace.pkl', 'rb')); W = pickle.load(open(a + 'water.pkl', 'rb')); BL = pickle.load(open(a + 'build.pkl', 'rb')); mrt = np.isin(N['sg'], [i for i, t in enumerate(N['segs']) if t['name'] and '捷運' in t['name']]); MR = unary_union(list(shapely.buffer(shapely.linestrings(np.stack([N['X'][N['A'][mrt]], N['X'][N['B'][mrt]]], 1)), 2.6))) if mrt.any() else None; n_ = len(mrt); N.update({k: v[~mrt] for k, v in list(N.items()) if isinstance(v, np.ndarray) and len(v) == n_}); lu, inf = load('land_use'), load('infrastructure')
     s4 = np.load(os.environ['KL_GEO'] + '/s4a.npz'); layer = lambda v: (np.array(list(v)), shapely.STRtree(list(v))); g = lambda L, f: [q for r in L if r['g'].area > 0 and f(r) for q in polys(r['g'].buffer(0))]
     S_.update(N=N, EL=shapely.linestrings(np.stack([N['X'][N['A']], N['X'][N['B']]], 1)), B=BL, lv=W['lv'], G4=np.load(a + 'ground4.npy').astype('f4'), hm=np.where(s4['troof'], s4['hill'], np.where(s4['water'], np.nan, s4['g'])), tiles={(int(t[0]), int(t[1])) for t in pickle.load(open(f'{CD}/tiles.pkl', 'rb'))}, inf=inf, lu=lu)
-    S_['PW'] = [r['g'] for r in inf if r['class'] in ('power_line', 'minor_line') and r['g'].geom_type == 'LineString']; S_['SG'] = [s['g'] for s in N['segs']]; S_['SGT'] = shapely.STRtree(S_['SG']); S_['ET'] = shapely.STRtree(S_['EL']); S_['BT'] = shapely.STRtree([b['p'] for b in BL]); ln = lambda f, k: [r['g'].buffer(k) for r in inf if f(r) and r['g'].geom_type == 'LineString']
+    S_['park'] = parked(N)
+    S_['PW'] = [r['g'] for r in inf if r['class'] in ('power_line', 'minor_line') and r['g'].geom_type == 'LineString']; S_['PWL'] = spans(inf, S_['G4']); S_['SG'] = [s['g'] for s in N['segs']]; S_['SGT'] = shapely.STRtree(S_['SG']); S_['ET'] = shapely.STRtree(S_['EL']); S_['BT'] = shapely.STRtree([b['p'] for b in BL]); ln = lambda f, k: [r['g'].buffer(k) for r in inf if f(r) and r['g'].geom_type == 'LineString']
     S_['L'] = {k: layer(v) for k, v in dict(road=R['road'], rail=R['rail'], foot=R['foot'], sea=W['sea'], inland=W['inland'], parking=T['parking'] + g(inf, lambda r: r['class'] in ('parking', 'motorcycle_parking', 'bus_station')), school=T['school'] + g(lu, lambda r: r['class'] in ('school', 'university', 'college')), sport=T['sport'], green=T['green'] + g(lu, lambda r: r['class'] in ('park', 'grass', 'garden', 'recreation_ground', 'village_green', 'cemetery', 'grave_yard')),
         ind=g(lu, lambda r: r['class'] in ('industrial', 'brownfield', 'construction', 'railway')), plaza=g(lu, lambda r: r['class'] in ('plaza', 'pedestrian', 'marina')), pier=g(inf, lambda r: r['class'] in ('pier', 'quay')) + ln(lambda r: r['class'] in ('pier', 'quay'), 2), mole=g(inf, lambda r: r['class'] in ('breakwater', 'groyne')) + ln(lambda r: r['class'] in ('breakwater', 'groyne'), 4), pitch=g(lu, lambda r: r['class'] in ('pitch', 'track')), deck=T['bridge']).items()}
+def parked(N):
+    """trains standing in the yard of 七堵: on its sidings, clear of the lines in use"""
+    import json, math
+    try: R = json.load(open(os.path.join(os.path.dirname(GEN), 'web', 'roads.json'))).get('r') or []
+    except OSError: R = []
+    LN = [LineString(np.cumsum(np.array(r['p']).reshape(-1, 3), 0)[:, :2] / 10) for r in R]; Y = box(-2250, 6450, -1400, 7330); H = (N['X'], N['h']); T = shapely.STRtree(shapely.points(N['X'])); out = []; rng = np.random.default_rng(7); got = []
+    for s, r in enumerate(N['segs']):
+        if not r['rail'] or not r['g'].intersects(Y) or r['name'] and '捷運' in r['name']: continue
+        k = (N['sg'] == s)
+        if not k.any() or (N['mode'][k] > 1).any(): continue
+        for l in lines(shapely.line_merge(shapely.multilinestrings(list(shapely.linestrings(np.stack([N['X'][N['A'][k]], N['X'][N['B'][k]]], 1)))))):
+            if l.length < 70 or rng.random() < .25: continue
+            n = min(int((l.length - 24) // 20.4), int(rng.integers(3, 9))); a = 12 + rng.random() * max(0, l.length - 24 - n * 20.4); ty = int(rng.integers(0, 3)); q = []
+            for c in range(n):
+                p0, p1 = (np.array(l.interpolate(a + 20.4 * c + o).coords[0]) for o in (3.2, 17.2)); m = (p0 + p1) / 2; b = [m - (p1 - p0) * .7, m, m + (p1 - p0) * .7]
+                if any(L.distance(Point(t)) < 3.5 for L in LN for t in b) or any(np.hypot(*(t - o[:2])) < 3.3 for t in b for o in got): break
+                h = float(N['h'][T.nearest(Point(m))]); q.append((m, h, math.atan2(*(p1 - p0)[::-1])))
+            if len(q) < 2: continue
+            for c, (m, h, t) in enumerate(q): got += [m, m + 7 * np.array([math.cos(t), math.sin(t)]), m - 7 * np.array([math.cos(t), math.sin(t)])]; e = 1 if c in (0, len(q) - 1) else 2 if c % 3 == 1 else 0; out.append((float(m[0]), float(m[1]), h + 8, t + (math.pi if c == 0 else 0), ty, e))
+    return out
+def spans(inf, G4):
+    """every stretch of a high voltage line between two towers: middle, height of the feet, direction, length, rise"""
+    at = lambda p: float(nd.map_coordinates(G4, [[(p[1] + 4608) / 4 - .5], [(p[0] + 11264) / 4 - .5]], order=1, mode='nearest')[0]) - QUAY + 8; out = []
+    for r in inf:
+        if r['class'] != 'power_line' or r['g'].geom_type != 'LineString': continue
+        c = np.array(r['g'].coords)[:, :2]
+        for a, b in zip(c[:-1], c[1:]):
+            l = float(np.hypot(*(b - a)))
+            if 30 < l < 900: ya, yb = at(a), at(b); m = (a + b) / 2; out.append((float(m[0]), (ya + yb) / 2, float(m[1]), float(np.arctan2(*(b - a)[::-1])), round(l, 1), round(yb - ya, 1)))
+    return out
 def take_(k, X):
     """polygons of one layer, cut to the block and moved to its corner"""
     v, t = S_['L'][k]; x0, z0, x1, z1 = X.bounds; o = [q for p in shapely.clip_by_rect(v[t.query(X)], x0, z0, x1, z1) for q in polys(shapely.make_valid(p))] if len(v) else []; return [shapely.transform(p, lambda c: c - [x0, z0]) for p in o]
@@ -45,7 +76,7 @@ def region(i, j, only=None):
     # ---------------------------------------------------------------- photo: plants and light ground
     im = tiles('PHOTO2025', 18, X0, Z0, w, w, bg=(255, 0, 255)).astype('f4'); gap = nd.binary_dilation((im[..., 0] > 190) & (im[..., 1] < 70) & (im[..., 2] > 190), iterations=3)      # no photo beyond the city limits: woodland from a patch that has one
     if gap.any(): PT = tiles('PHOTO2025', 18, -2399, 1453, 384, 384).astype('f4'); PT = np.concatenate([PT, PT[::-1]], 0); PT = np.concatenate([PT, PT[:, ::-1]], 1); q = PT[(np.arange(w) + Z0) % 768][:, (np.arange(w) + X0) % 768]; im[gap] = q[gap]
-    blur = lambda a, s=1.2: nd.gaussian_filter(a, s); r1, g1, b1 = (blur(im[..., k]) for k in range(3)); lum = blur(im.mean(-1)); veg = (g1 - r1 > 4) & (g1 - b1 > -9) & (2 * g1 - r1 - b1 > .5) & (lum < 142) & ~wet; veg = nd.binary_closing(nd.binary_opening(veg), iterations=2); veg &= nd.uniform_filter(veg.astype('f4'), 5) > .5
+    blur = lambda a, s=1.2: nd.gaussian_filter(a, s); r1, g1, b1 = (blur(im[..., k]) for k in range(3)); lum = blur(im.mean(-1)); veg = ((g1 - r1 > 4) & (g1 - b1 > -9) & (2 * g1 - r1 - b1 > .5) & (lum < 142) | (lum < 92) & (g1 - r1 > 8) & (g1 - b1 > -17)) & ~wet; veg = nd.binary_closing(nd.binary_opening(veg), iterations=2); veg &= nd.uniform_filter(veg.astype('f4'), 5) > .5
     # ---------------------------------------------------------------- roads, paths, rails on the ground; decks; tunnels
     e = S_['ET'].query(X.buffer(30)); md = N['mode'][e]; cf, cr, cw = N['foot'][e], N['rail'][e], N['w'][e]; PA, PB = N['X'][N['A'][e]] - [X0, Z0], N['X'][N['B'][e]] - [X0, Z0]; hA, hB = N['h'][N['A'][e]], N['h'][N['B'][e]]; loc = shapely.linestrings(np.stack([PA, PB], 1)) if len(e) else np.zeros(0, object)
     road = rs(L['road']) & ~sea; rail = rs(L['rail']) & ~road & ~wet; foot = rs(L['foot']) & ~road & ~rail & ~wet; gl = np.isin(md, (0, 1, 3)); tunnel = md == 4
@@ -62,6 +93,8 @@ def region(i, j, only=None):
         c = np.concatenate(cell); k = c[:, 0].astype(int); h = c[:, 1]; mx = np.full(w * w, -1e9); np.maximum.at(mx, k, h); up = h > mx[k] - 3; fl = lambda s: (np.bincount(k[s], h[s] * c[s, 2], w * w) / np.maximum(np.bincount(k[s], c[s, 2], w * w), 1e-9), np.bincount(k[s], minlength=w * w) > 0)
         v, ok = fl(up); D1 = np.where(ok, v, np.nan).reshape(w, w); kd = np.zeros(w * w); np.maximum.at(kd, k[up], c[up, 3]); DK = kd.reshape(w, w).astype('u1'); mx2 = np.full(w * w, -1e9); np.maximum.at(mx2, k[~up], h[~up]); lo = ~up & (h > mx2[k] - 3) & (h < mx[k] - 4.5); v, ok = fl(lo); D2 = np.where(ok, v, np.nan).reshape(w, w)
         sm = lambda a: np.where(np.isfinite(a), nd.gaussian_filter(np.where(np.isfinite(a), a, 0), 1.3) / np.maximum(nd.gaussian_filter(np.isfinite(a).astype('f4'), 1.3), 1e-3), np.nan); D1 = np.where(np.isfinite(D1) & (np.abs(sm(D1) - D1) < .5), sm(D1), D1)
+        cl = nd.binary_closing(np.pad(DK == 2, 4), structure=E3, iterations=3)[4:-4, 4:-4] & ~np.isfinite(D1)      # bridges of neighbouring tracks are one bridge
+        if cl.any(): ix = nd.distance_transform_edt(DK != 2, return_distances=False, return_indices=True); D1 = np.where(cl, D1[ix[0], ix[1]], D1); DK[cl] = 2
     dk = np.isfinite(D1) & ~home
     # the ground follows the roads and eases back to the hill beside them; cuttings keep steep walls
     cutm = rs(list(shapely.buffer(loc[md >= 3], (cw[md >= 3] + 1) / 2))) if (md >= 3).any() else np.zeros((w, w), bool); nat = g.copy()
@@ -84,17 +117,22 @@ def region(i, j, only=None):
     # ---------------------------------------------------------------- what the ground is made of
     S = np.full((w, w), ID['concrete'], 'u1'); K0['S'] = S; par, sch, spo, grn, ind = (rs(L[k]) for k in ('parking', 'school', 'sport', 'green', 'ind')); lt = nd.uniform_filter(lum, 21) > 150; S[ind] = np.where(lt[ind], ID['apron'], ID['asphalt']); S[sch] = ID['tilepave']; S[par] = ID['asphalt']; S[rs(L['plaza'])] = ID['tilepave']; S[grn & ~veg] = ID['tilepave']; S[spo] = ID['court_green']
     vf = nd.uniform_filter(veg.astype('f4'), 9); rough = np.sqrt(np.maximum(nd.uniform_filter(lum * lum, 15) - nd.uniform_filter(lum, 15) ** 2, 0)); lawn = veg & ((rough < 2.3) | (rough < 4.2) & (lum > 114) & (g1 - b1 > 3)) & (lum > 103); lawn = nd.uniform_filter(lawn.astype('f4'), 9) > .5      # mown grass is light and even; crowns are dark and uneven
+    if sea.any(): low = (ds < 13) & (g < 4.5) & ~home; veg &= ~(low & (ds < 7) & ~lawn & ~fix); shore = low      # nothing tall grows within reach of the waves
+    else: shore = np.zeros((w, w), bool)
     S[veg] = ID['grass']; S[veg & ~lawn & (vf > .45)] = ID['bush']; S[veg & ~lawn & (vf > .72)] = ID['forest']; slope = np.hypot(*np.gradient(nd.gaussian_filter(g, 1.5))); S[(slope > .9) & ~veg & ~road] = ID['drygrass']
     bare = ~veg & ~fix & (nd.distance_transform_edt(~fix) > 25) & ~par & ~sch & ~ind & ~spo & ~nd.binary_dilation(rs([shapely.transform(S_['B'][k]['p'], lambda c: c - [X0, Z0]) for k in S_['BT'].query(X)]), iterations=12); S[bare] = ID['dirt']
-    coast = (ds < 30) & ~wet & ~veg & ~quay & ~fix & ~nd.binary_dilation(made, iterations=1) if sea.any() else np.zeros((w, w), bool); sand = coast & (r1 - b1 > 14) & (lum > 125); S[coast] = ID['rock']; S[sand] = ID['infield']; S[mole] = ID['rock_dark']; S[plat] = ID['apron']; S[rail] = ID['ballast']
+    coast = (ds < 30) & ~wet & ~veg & ~quay & ~fix & ~nd.binary_dilation(made, iterations=1) if sea.any() else np.zeros((w, w), bool); sand = nd.binary_opening(coast & (r1 - b1 > 14) & (lum > 125) & (rough < 7), iterations=4); S[coast] = ID['rock']; S[sand] = ID['sand']; S[mole] = ID['rock_dark']; S[plat] = ID['apron']; S[rail] = ID['ballast']
     bld = [(S_['B'][k], shapely.transform(S_['B'][k]['p'], lambda c: c - [X0, Z0])) for k in S_['BT'].query(X)]; town = nd.uniform_filter(rs([p for b, p in bld if b['k'] != 'port']).astype('f4'), 41) > .1; wide = gl & ~cf & ~cr & (cw > 5.5); walk = ~road & town & ~veg & ~par & rs(list(shapely.buffer(loc[wide], cw[wide] / 2 + 4.2))) if wide.any() else np.zeros((w, w), bool); S[walk & ~wet] = ID['paver']
     pth = np.array([S_['N']['segs'][k]['c'] in ('path', 'track') for k in N['sg'][e]], bool); S[foot] = ID['paver']; S[foot & rs(list(shapely.buffer(loc[pth & cf], 1.2))) if (pth & cf).any() else np.zeros((w, w), bool)] = ID['dirt']; S[road | tun] = ID['asphalt']; rt = tun & rs(list(shapely.buffer(loc[tunnel & cr], 2.6))) if (tunnel & cr).any() else tun & False; S[rt] = ID['ballast']; S[quay & (ds < 1.5) & ~road] = ID['quay']; S[wet] = ID['mud']
     # ---------------------------------------------------------------- buildings
+    K0['NOTREE'] |= shore
     import public; PUB = public.Maker(K0, L, LM, X0, Z0, YB, (e, loc, md, cf, cr, cw))
     bld = [t for t in bld if t[1].bounds[2] > 4 and t[1].bounds[3] > 4 and t[1].bounds[0] < w - 4 and t[1].bounds[1] < w - 4]
     for b, p in sorted(bld, key=lambda t: t[0]['k'] == 'lot'):
         if home[int(np.clip(p.centroid.y, 0, w - 1)), int(np.clip(p.centroid.x, 0, w - 1))] and not (p.bounds[0] < hx0 or p.bounds[2] > hx1 or p.bounds[1] < hz0 or p.bounds[3] > hz1): continue
-        K0['rng'] = rng = np.random.default_rng([int(b['p'].centroid.x * 4) + 2 ** 20, int(b['p'].centroid.y * 4) + 2 ** 20]); PUB.make(dict(b, p=p, fr=None if b.get('fr') is None else np.array(b['fr'])))
+        K0['rng'] = rng = np.random.default_rng([int(b['p'].centroid.x * 4) + 2 ** 20, int(b['p'].centroid.y * 4) + 2 ** 20]); PUB.make(dict(b, p=p, fr=None if b.get('fr') is None else np.array(b['fr']), base=b['base'] - YB if 'base' in b else None))
+    for x_, z_, y_, t_, ty, e_ in S_['park']:
+        if 0 <= x_ - X0 < w and 0 <= z_ - Z0 < w: LM['props'].append(('emu', x_ - X0, y_ - YB, z_ - Z0, t_, ty, e_))
     PUB.grounds(); rail = K0['rail_']; rng = np.random.default_rng((i + 64) * 4096 + j + 65)
     # ---------------------------------------------------------------- decks with parapets and piers, tunnels under the hill
     DF = np.zeros((2, w, w), 'i1'); yt = lambda h: np.round(8 + h - YB).astype(int) - 1; frac = lambda h: np.clip(np.round((8 + h - YB - yt(h) - 1) * 254), -127, 127).astype('i1'); nd8 = lambda m: nd.binary_erosion(m, structure=E3, border_value=1)
@@ -104,7 +142,7 @@ def region(i, j, only=None):
         y = yt(h_[z, x]); kd = DK[z, x] if lay else np.full(len(z), 3); thick = np.where(kd == 1, 1, 2)
         for a in range(5): k = y + 1 + a < H; V[z[k], x[k], y[k] + 1 + a] = 0
         V[z, x, y] = np.where(kd == 3, ID['deck_road'], ID['deck_base']); k = thick > 1; V[z[k], x[k], y[k] - 1] = ID['deck_base']; BID[m] = np.where(BID[m] > 0, BID[m], 0); NOT[nd.binary_dilation(m, iterations=3)] = 1; EID_ = K0['EID']
-        join = nd.binary_dilation(m, structure=E3) & fix & (np.abs(g - np.where(np.isfinite(h_), h_, nd.maximum_filter(np.where(np.isfinite(h_), h_, -99), 3)) + YB) < 1.6); rim = m & ~nd8(m | join); z2, x2 = np.nonzero(rim); y2 = yt(h_[z2, x2]) + 1; V[z2, x2, y2] = np.where((DK[z2, x2] if lay else 3) == 1, ID['rail'], ID['deck_wall'])
+        join = nd.binary_dilation(m, structure=E3) & fix & (np.abs(g - np.where(np.isfinite(h_), h_, nd.maximum_filter(np.where(np.isfinite(h_), h_, -99), 3)) + YB) < 1.6); rim = m & ~nd8(m | join); z2, x2 = np.nonzero(rim); y2 = yt(h_[z2, x2]) + 1; V[z2, x2, y2] = np.where((DK[z2, x2] if lay else 3) < 3, ID['rail'], ID['deck_wall'])
         DF[1 if not lay else 0][z, x] = frac(h_[z, x])
         if lay: k = ~np.isfinite(D2[z, x]); DF[1][z[k], x[k]] = frac(h_[z[k], x[k]])
     acc = 0

@@ -1,7 +1,7 @@
 // Realistic style, shared by the page and its worker: straight walls, smooth ground, facades.
 // Vertex = 16 bytes: int16 x,y,z (1/256 m), facade no. | uint8 block id, sun, sky, spare | int8 normal xyz, flags (1 indoor, 2 inner side)
 function makeReal(w, meta, SUN) {
-  const { H, ID, KIND, T, HG, fh, wallAt, S, DISP, EID, GLASS, TREE, get, has, k: k_, lampB, LMP } = w, IN = ID.indoor; let FAC, NF, fdx, fdz;
+  const { H, ID, KIND, T, HG, fh, wallAt, S, DISP, EID, GLASS, TREE, get, has, k: k_, lampB, LMP, DK, sloped, deckH } = w, IN = ID.indoor; let FAC, NF, fdx, fdz;
   const DADO = new Uint8Array(256); for (const n of ['wall_mint', 'wall_sand', 'wall_blue']) DADO[ID[n]] = 1; const FAM = new Uint8Array(256).fill(ID.wall_mint); FAM[ID.floor_wood] = FAM[ID.floor_carpet] = ID.wall_sand; FAM[ID.floor_gym] = ID.wall_blue; // painted lower wall, by floor
   const INP = new Uint8Array(256); for (const n in ID) if (!/^(hangar|win_|town_win|rubble|red_glass|indoor|floor_|stair)/.test(n)) INP[ID[n]] = 1; // rooms are plastered inside
   const SOLID = new Uint8Array(256); for (let i = 1; i < 256; i++) SOLID[i] = KIND[i] === 1 && !TREE[i] && i !== ID.stair && i !== ID.ghost ? 1 : 0;
@@ -9,7 +9,7 @@ function makeReal(w, meta, SUN) {
   function facades(x, z) { const P = w.pack(x, z); if (!P) { FAC = []; NF = 0; return; } if (!P.fd) { const F = P.fac, n = F.length / 18 | 0, a = new Float32Array(n), b = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * 18, u = F[p + 2] - F[p], v = F[p + 3] - F[p + 1], l = Math.hypot(u, v) || 1; a[i] = u / l; b[i] = v / l; } P.fd = [a, b, n]; } FAC = P.fac; [fdx, fdz, NF] = P.fd; }
   const edge = (x, z) => ((x & 511) === 0 || (z & 511) === 0) && !has(x, z), cx = (x, z) => edge(x, z) ? 0 : DISP[k_(x, z) * 2] / 64, cz = (x, z) => edge(x, z) ? 0 : DISP[k_(x, z) * 2 + 1] / 64;
   const soft = id => id === ID.dirt || id === ID.rubble || id === ID.mud;
-  const TOPS = new Uint8Array(256); for (const n of ['grass', 'drygrass', 'asphalt', 'asphalt_w', 'concrete', 'brickpave', 'tilepave', 'paver', 'grasspave', 'road_red']) TOPS[ID[n]] = 1;
+  const TOPS = new Uint8Array(256); for (const n of ['grass', 'drygrass', 'asphalt', 'asphalt_w', 'concrete', 'brickpave', 'tilepave', 'paver', 'grasspave', 'road_red', 'deck_road', 'bush']) TOPS[ID[n]] = 1;
   // ---- ground height at a grid corner as seen from the cell (px,pz)
   function hc(x, z, px, pz) {
     const k0 = k_(px, pz), H0 = HG[k0], h0 = fh(k0); if (SOLID[get(px, H0 + 1, pz)]) return H0 + 1;
@@ -77,6 +77,7 @@ function makeReal(w, meta, SUN) {
       v(Pw, x0, ya, z0, f, id, l(x0, ya + .4, z0), k(x0, ya + .4, z0), 0, nx, 0, nz, fl); v(Pw, x1, ya, z1, f, id, l(x1, ya + .4, z1), k(x1, ya + .4, z1), 0, nx, 0, nz, fl);
       v(Pw, x1, yc, z1, f, id, l(x1, yc - .4, z1), k(x1, yc - .4, z1), 0, nx, 0, nz, fl); v(Pw, x0, yb, z0, f, id, l(x0, yb - .4, z0), k(x0, yb - .4, z0), 0, nx, 0, nz, fl);
     };
+    const DW = ID.deck_wall || 999, lean4 = (x0, z0, x1, z1, a0, a1, b0, b1, id, nx, nz) => { const t = (x, y, z) => trace(x + nx * .7, y, z + nz * .7, 0), k = (x, y, z) => sky(x + nx * .7, y, z + nz * .7); if (TOPS[id]) id = ID.concrete; v(Pw, x0, a0, z0, 0, id, t(x0, a0 + .3, z0), k(x0, a0 + .3, z0), 0, nx, 0, nz, 0); v(Pw, x1, a1, z1, 0, id, t(x1, a1 + .3, z1), k(x1, a1 + .3, z1), 0, nx, 0, nz, 0); v(Pw, x1, b1, z1, 0, id, t(x1, b1 - .2, z1), k(x1, b1 - .2, z1), 0, nx, 0, nz, 0); v(Pw, x0, b0, z0, 0, id, t(x0, b0 - .2, z0), k(x0, b0 - .2, z0), 0, nx, 0, nz, 0); }; // side of a sloping deck
     // ---- vertical faces
     for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
       const a = X0 + x, b = Z0 + z, ci = k_(a, b), h = HG[ci], t = top[(z + 1) * Q + x + 1];
@@ -97,7 +98,8 @@ function makeReal(w, meta, SUN) {
           let ya = y; if (y === h + 1 && !inner && (!has(na, nz_) || fh(k_(na, nz_)) > h - .8)) ya = y - 1;
           if (inner) { let q = y; while (q > y - 7 && get(na, q - 1, nz_) === IN) q--; fam = q < y && !F0 ? ID.wall_in : FAM[q - 1 <= HG[k_(na, nz_)] ? S[k_(na, nz_)] : get(na, q - 1, nz_)]; }
           const nx = -tz, nz = tx, fid = F0 ? f : 0, yt = y1;
-          if (bucket && fid) { const k = (fid * 2048 + ya) * 2048 + y1, u = (xx, zz) => (xx - FAC[p]) * fdx[f - 1] + (zz - FAC[p + 1]) * fdz[f - 1]; const u0 = u(x0, z0), u1 = u(x1, z1); let r = bucket.get(k); if (!r) bucket.set(k, r = { a: 1e9, b: -1e9, l: 0, q: [], fid, ya, y1, id, nx, nz }); r.a = Math.min(r.a, u0, u1); r.b = Math.max(r.b, u0, u1); r.l += Math.abs(u1 - u0); r.q.push([x0, z0, x1, z1]); }
+          if (bucket && fid && Math.abs(((x0 + x1) / 2 - FAC[p]) * fdz[f - 1] - ((z0 + z1) / 2 - FAC[p + 1]) * fdx[f - 1]) < .7) { const k = (fid * 2048 + ya) * 2048 + y1, u = (xx, zz) => (xx - FAC[p]) * fdx[f - 1] + (zz - FAC[p + 1]) * fdz[f - 1]; const u0 = u(x0, z0), u1 = u(x1, z1); let r = bucket.get(k); if (!r) bucket.set(k, r = { a: 1e9, b: -1e9, l: 0, q: [], fid, ya, y1, id, nx, nz }); r.a = Math.min(r.a, u0, u1); r.b = Math.max(r.b, u0, u1); r.l += Math.abs(u1 - u0); r.q.push([x0, z0, x1, z1]); }
+          else if (sloped(ci) && y > h + 1) { let yt_ = yt - 1; while (g[gi(x, yt_ + 1, z)] && get(a, yt_ + 1, b) !== DW) yt_++; if (get(a, yt_, b) === DW) yt_--; const o0 = deckH(cA[0], cA[1], yt_) - yt_ - 1, o1 = deckH(cA[2], cA[3], yt_) - yt_ - 1, bb = s => ya + s; lean4(x0, z0, x1, z1, bb(o0), bb(o1), yt + o0, yt + o1, id, nx, nz); }
           else wall(x0, z0, x1, z1, ya, yt, fid, id === 254 ? IN : id, nx, nz, inner, 0);
           y = y1;
         }
@@ -138,21 +140,21 @@ function makeReal(w, meta, SUN) {
         const t = top[(z + 1) * Q + x + 1]; if (y > t) continue; const i = gi(x, y, z); let id = g[i]; if (!id || id >= 254) continue; if (up && id === ID.ceil_light) id = g[i + 1] && g[i + 1] < 254 && g[i + 1] !== id ? g[i + 1] : g[i - 1] && g[i - 1] < 254 && g[i - 1] !== id ? g[i - 1] : g[i + Q] < 254 && g[i + Q] || ID.floor_terrazzo; const j = i + (up ? Q * Q : -Q * Q); if (g[j]) continue;
         const a = X0 + x, b = Z0 + z; if (!up && TOPS[id]) id = ID.concrete;
         const inn = open && get(a, up ? y + 1 : y - 1, b) === IN;
-        const flat = s === 4 || zero(a, b) && zero(a + 1, b) && zero(a, b + 1) && zero(a + 1, b + 1); let ao = 0;
+        const flat = zero(a, b) && zero(a + 1, b) && zero(a, b + 1) && zero(a + 1, b + 1); let ao = 0;
         if (inn) for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (g[j + p + q * Q]) ao = 1;
-        mask[z * n + x] = flat && !ao ? id + (inn ? 256 : 0) : -(id + (inn ? 256 : 0)); any = 1;
+        const sl = y > HG[k_(a, b)] + 1 && sloped(k_(a, b)); mask[z * n + x] = flat && !ao && !sl ? id + (inn ? 256 : 0) : -(id + (inn ? 256 : 0) + (sl ? 512 : 0)); any = 1;
       }
       if (!any) continue;
       for (let z = 0; z < n; z++) for (let x = 0; x < n;) {
         const key = mask[z * n + x]; if (!key) { x++; continue; } let wd = 1, ht = 1; const lim = s === 1 ? 8 : 99;
         if (key > 0) { while (x + wd < n && wd < lim && mask[z * n + x + wd] === key) wd++; o: for (; z + ht < n && ht < lim; ht++) for (let k = 0; k < wd; k++) if (mask[(z + ht) * n + x + k] !== key) break o; }
         for (let p = 0; p < ht; p++) for (let q = 0; q < wd; q++) mask[(z + p) * n + x + q] = 0;
-        const K = Math.abs(key), id = K & 255, inn = K >> 8, yy = y + (up ? 1 : 0), ny = up ? 1 : -1, j0 = gi(x, y, z) + (up ? Q * Q : -Q * Q);
+        const K = Math.abs(key), id = K & 255, inn = K >> 8 & 1, sl = K >> 9, yy = y + (up ? 1 : 0), ny = up ? 1 : -1, j0 = gi(x, y, z) + (up ? Q * Q : -Q * Q);
         for (const [p, q] of up ? [[0, 0], [0, 1], [1, 1], [1, 0]] : [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-          const a = X0 + x + p * wd, b = Z0 + z + q * ht, xx = a + cx(a, b) + (p ? .006 : -.006), zz = b + cz(a, b) + (q ? .006 : -.006); let su, sk;
+          const a = X0 + x + p * wd, b = Z0 + z + q * ht, xx = a + cx(a, b) + (p ? .006 : -.006), zz = b + cz(a, b) + (q ? .006 : -.006); let su, sk, yv = yy; if (sl) { let t = y; while (g[gi(x, t + 1, z)] && get(X0 + x, t + 1, Z0 + z) !== DW) t++; if (get(X0 + x, t, Z0 + z) === DW) t--; yv += deckH(a, b, t) - t - 1; }
           if (inn) { const e = p * wd, f = q * ht, i = (yo, xo) => g[j0 + (f + yo) * Q + e + xo]; const c = (i(-1, -1) ? 1 : 0) + (i(-1, 0) ? 1 : 0) + (i(0, -1) ? 1 : 0) + (i(0, 0) ? 1 : 0); sk = 1 - c * .17; su = up ? trace(xx + (p ? -.3 : .3), yy + .3, zz + (q ? -.3 : .3), 2) : 0; }
           else { su = up ? trace(xx, yy + .45, zz, 0) : 0; sk = sky(xx, yy + .2, zz) * (up ? 1 : .8); }
-          v(Pw, xx, yy, zz, 0, id, su, sk, 0, 0, ny, 0, inn);
+          v(Pw, xx, yv, zz, 0, id, su, sk, 0, 0, ny, 0, inn);
         }
         x += wd;
       }

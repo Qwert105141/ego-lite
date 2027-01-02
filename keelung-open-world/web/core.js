@@ -17,7 +17,7 @@ function decodePack(meta, raw, names) {
   for (let z = 0, k = 0; z < Q; z++) { let a = 0; for (let x = 0; x < Q; x++, k++) { const v = lo[k] | hi[k] << 8; a += v >> 1 ^ -(v & 1); const h = up[x] += a, g = h + 8 >> 4; HG[k] = g; HF[k] = Math.round((h - g * 16) * 15.875); } }
   const n0 = meta.runs, R = [0, 1, 2, 3].map(i => raw.subarray(o + i * n0, o + (i + 1) * n0)); o += n0 * 4; const SZ = meta.sizes, part = {}; for (const k in SZ) part[k] = raw.subarray(o, o += SZ[k]);
   const none = new Uint8Array(0), zip = (b, t) => { if (!b) return new t(0); const n = b.length >> 1, r = new t(n * 2 / t.BYTES_PER_ELEMENT), q = new Uint8Array(r.buffer); for (let i = 0; i < n; i++) { q[i * 2] = b[i]; q[i * 2 + 1] = b[n + i]; } return r; }, turn = (b, m) => { const u = zip(b, Uint16Array), n = u.length / m | 0, r = new Uint16Array(u.length); for (let c = 0; c < m; c++) for (let i = 0; i < n; i++) r[i * m + c] = u[c * n + i]; return r; };
-  const disp = zip(part.disp, Int8Array), eid = zip(part.eid, Uint16Array), sdf = zip(part.sdf, Uint8Array), wall = (part.wall || none).slice();
+  const disp = zip(part.disp, Int8Array), eid = zip(part.eid, Uint16Array), sdf = zip(part.sdf, Uint8Array), df = part.df ? zip(part.df, Int8Array) : null, wall = (part.wall || none).slice();
   // everything below is in metres of the whole map
   const fu = turn(part.fac, 18), fac = new Float32Array(fu.length); for (let i = 0; i < fu.length; i++) { const c = i % 18; fac[i] = c < 4 ? fu[i] / 16 - 512 + (c & 1 ? Z0 : X0) : c > 9 && c < 17 ? fu[i] / 32 : fu[i]; }
   const loc = (b, m, n) => { const u = turn(b, m), r = new Float32Array(u.length); for (let i = 0; i < u.length; i++) { const c = i % m; r[i] = c < n ? u[i] / 64 - 24 + (c & 1 ? Z0 : X0) : u[i]; } return r; }, line = loc(part.line, 6, 4), curb = loc(part.curb, 4, 4);
@@ -43,12 +43,12 @@ function decodePack(meta, raw, names) {
       const q = nz(x + X0, z + Z0), f = rn(c, r, 3), rr = Math.min(r0 + (r1 - r0) * rn(c, r, 4), near + 1.6); plant(x, z, rr, sp > 8 ? 2 + (rn(c, r, 5) * 3 | 0) : 2, rr * (.75 + .2 * rn(c, r, 6)), f < .55 - .3 * q ? 0 : f < .85 - .3 * q ? 1 : 2, 1); } } }
   const off = new Uint32Array(NC + 1); for (let k = 0; k < NC; k++) off[k + 1] = off[k] + hdr[k] + cnt[k]; const runs = new Uint8Array(off[NC] * 4), at = off.slice(); for (let i = 0; i < K.length; i += 5) { const p = at[K[i]]++ * 4; runs[p] = K[i + 1]; runs[p + 1] = K[i + 2]; runs[p + 2] = K[i + 3]; runs[p + 3] = K[i + 4]; }
   { let q = 0; for (let k = 0; k < NC; k++) for (let e = hdr[k], p = at[k] * 4; e--; q++) { runs[p++] = R[0][q]; runs[p++] = R[1][q]; runs[p++] = R[2][q]; runs[p++] = R[3][q]; } }
-  return { i: meta.i, j: meta.j, HG, HF, S, T, disp, eid, sdf, wall, runs, off, cb, fac, line, curb, quad, furn, door, room, tree: new Float32Array(tree), lamps: meta.lamps || [], signs: meta.signs || [] };
+  return { i: meta.i, j: meta.j, HG, HF, S, T, disp, eid, sdf, df, wall, runs, off, cb, fac, line, curb, quad, furn, door, room, tree: new Float32Array(tree), lamps: meta.lamps || [], signs: meta.signs || [], lifts: meta.lifts || [], roofs: meta.roofs || [], props: meta.props || [], rt: meta.rt, wood: meta.wood };
 }
 // Shared by the page and its worker: the loaded part of the city and its blocks.
 function makeWorld(meta, dim) {
   const { W, D } = dim, { names } = meta, H = 1000, A = 256, XM = W - 1, ZM = D - 1, SW = W / PACK, SD = D / PACK, N = W * D, T_ = blockTables(names), { ID, KIND } = T_;
-  const HG = new Uint16Array(N).fill(1), HF = new Int8Array(N), S = new Uint8Array(N).fill(ID.mud), T = new Uint16Array(N).fill(1), EID = new Uint16Array(N), DISP = new Int8Array(N * 2), WB = new Uint8Array(N >> 3), SDF = dim.sdf ? new Uint8Array(N * 2) : null;
+  const HG = new Uint16Array(N).fill(1), HF = new Int8Array(N), S = new Uint8Array(N).fill(ID.mud), T = new Uint16Array(N).fill(1), EID = new Uint16Array(N), DISP = new Int8Array(N * 2), DF = new Int8Array(N * 2), /* DF: how far a bridge deck stands above or below its block, 1/254 m: of the top one, of the one below */ WB = new Uint8Array(N >> 3), SDF = dim.sdf ? new Uint8Array(N * 2) : null;
   const slots = new Array(SW * SD).fill(null), packs = () => slots.filter(Boolean), WAT = ID.water, edits = new Map(), cache = new Map(), pc = new Map(), was = new Map(); // was: ground as it stood before anybody touched it
   const k_ = (x, z) => (Math.floor(z) & ZM) * W + (Math.floor(x) & XM), slot = (i, j) => (j & SD - 1) * SW + (i & SW - 1), packAt = (i, j) => { const p = slots[slot(i, j)]; return p !== null && p.i === i && p.j === j ? p : null; }, pack = (x, z) => packAt(Math.floor(x) >> 9, Math.floor(z) >> 9), has = (x, z) => pack(x, z) !== null;
   const wallAt = k => WB[k >> 3] >> (7 - (k & 7)) & 1, fh = k => HG[k] + HF[k] / 254, ck = (cx, cz) => cz * 65536 + cx, lampB = new Map(), LMP = new Set(); let cap = 600;
@@ -56,13 +56,13 @@ function makeWorld(meta, dim) {
   // a pack moves in: its rows are copied to their places, the lists stay with it
   function put(P) {
     const q = slot(P.i, P.j); if (slots[q]) drop(slots[q].i, slots[q].j, 1); const x0 = (P.i * PACK) & XM, z0 = (P.j * PACK) & ZM, B = PACK; slots[q] = P;
-    for (let z = 0; z < B; z++) { const a = z * B, b = (z0 + z) * W + x0; HG.set(P.HG.subarray(a, a + B), b); HF.set(P.HF.subarray(a, a + B), b); S.set(P.S.subarray(a, a + B), b); T.set(P.T.subarray(a, a + B), b); EID.set(P.eid.subarray(a, a + B), b); DISP.set(P.disp.subarray(a * 2, (a + B) * 2), b * 2); WB.set(P.wall.subarray(a >> 3, a + B >> 3), b >> 3); if (SDF) SDF.set(P.sdf.subarray(a * 2, (a + B) * 2), b * 2); }
-    P.HG = P.HF = P.S = P.T = P.eid = P.disp = P.wall = P.sdf = null; lx = 1e9; if (P.lamps.length) relamp();
+    for (let z = 0; z < B; z++) { const a = z * B, b = (z0 + z) * W + x0; HG.set(P.HG.subarray(a, a + B), b); HF.set(P.HF.subarray(a, a + B), b); S.set(P.S.subarray(a, a + B), b); T.set(P.T.subarray(a, a + B), b); EID.set(P.eid.subarray(a, a + B), b); DISP.set(P.disp.subarray(a * 2, (a + B) * 2), b * 2); if (P.df) DF.set(P.df.subarray(a * 2, (a + B) * 2), b * 2); else DF.fill(0, b * 2, (b + B) * 2); WB.set(P.wall.subarray(a >> 3, a + B >> 3), b >> 3); if (SDF) SDF.set(P.sdf.subarray(a * 2, (a + B) * 2), b * 2); }
+    P.HG = P.HF = P.S = P.T = P.eid = P.disp = P.df = P.wall = P.sdf = null; lx = 1e9; if (P.lamps.length) relamp();
   }
   function drop(i, j, quick) {
     const P = packAt(i, j); if (!P) return; slots[slot(i, j)] = null; for (let b = 0; b < 32; b++) for (let a = 0; a < 32; a++) { const k = ck(i * 32 + a, j * 32 + b); cache.delete(k); pc.delete(k); edits.delete(k); }
     const x0 = (i * PACK) & XM, z0 = (j * PACK) & ZM; for (const k of was.keys()) { const x = k % W, z = k / W | 0; if (x >= x0 && z >= z0 && x < x0 + PACK && z < z0 + PACK) was.delete(k); }
-    if (!quick) for (let z = z0; z < z0 + PACK; z++) { const b = z * W + x0, e = b + PACK; HG.fill(1, b, e); HF.fill(0, b, e); S.fill(ID.mud, b, e); T.fill(1, b, e); EID.fill(0, b, e); DISP.fill(0, b * 2, e * 2); WB.fill(0, b >> 3, e >> 3); } lx = 1e9; if (P.lamps.length) relamp();
+    if (!quick) for (let z = z0; z < z0 + PACK; z++) { const b = z * W + x0, e = b + PACK; HG.fill(1, b, e); HF.fill(0, b, e); S.fill(ID.mud, b, e); T.fill(1, b, e); EID.fill(0, b, e); DISP.fill(0, b * 2, e * 2); DF.fill(0, b * 2, e * 2); WB.fill(0, b >> 3, e >> 3); } lx = 1e9; if (P.lamps.length) relamp();
   }
   // 16 x 16 columns as blocks; y0 is the height of the first layer, everything under it is stone, everything over the last is air
   function chunk(cx, cz) {
@@ -81,7 +81,11 @@ function makeWorld(meta, dim) {
   }
   // the untouched world, used to judge what a building stood on: a list of [column, from, to, id] for the chunk
   function orig(x, y, z) { const cx = x >> 4, cz = z >> 4, k = ck(cx, cz); let m = pc.get(k); if (!m) { m = new Map(); const P = packAt(cx >> 5, cz >> 5); if (P) { const q = (cz & 31) << 5 | cx & 31; for (let p = P.off[q] * 4, e = P.off[q + 1] * 4; p < e; p += 4) { const a = P.cb[q] + P.runs[p + 1]; (m.get(P.runs[p]) || m.set(P.runs[p], []).get(P.runs[p])).push(a, a + P.runs[p + 2], P.runs[p + 3]); } } if (pc.size > 200) pc.clear(); pc.set(k, m); } const L = m.get((z & 15) << 4 | x & 15); let v = 0; if (L) for (let i = 0; i < L.length; i += 3) if (y >= L[i] && y < L[i + 1]) v = L[i + 2]; return v; }
-  let lx = 1e9, lz = 0, lc = null;
+  let lx = 1e9, lz = 0, lc = null; const DK = new Uint8Array(256); for (const n of ['deck_road', 'deck_base']) if (ID[n]) DK[ID[n]] = 1;
+  const sol = v => KIND[v] === 1 && !T_.LEAF[v], lean = (k, y) => (y >= T[k] - 1 ? DF[k * 2] : DF[k * 2 + 1]) / 254, sloped = k => DF[k * 2] !== 0 || DF[k * 2 + 1] !== 0;
+  // height of a bridge deck at a corner, the mean of the cells around it; y: top block of the deck
+  function deckH(x, z, y) { let s = 0, n = 0; for (let j = -1; j < 1; j++) for (let i = -1; i < 1; i++) { const a = x + i, b = z + j; if (!has(a, b)) continue; const k = k_(a, b), h = fh(k); if (HG[k] >= y - 1) { if (Math.abs(h - y) < 1.3) { s += h + 1; n++; } continue; } for (let q = y + 1; q > y - 2; q--) { const v = get(a, q, b); if (DK[v] && !DK[get(a, q + 1, b)] || v && sol(v) && q === T[k] && DF[k * 2]) { s += q + 1 + lean(k, q); n++; break; } } } return n ? s / n : y + 1; }
+  const deckTop = (x, z, y) => { const a = Math.floor(x), b = Math.floor(z), u = x - a, v = z - b; return (deckH(a, b, y) * (1 - u) + deckH(a + 1, b, y) * u) * (1 - v) + (deckH(a, b + 1, y) * (1 - u) + deckH(a + 1, b + 1, y) * u) * v; };
   function get(x, y, z) {
     const a = x >> 4, b = z >> 4; if (a !== lx || b !== lz) { lc = chunk(a, b); lx = a; lz = b; } if (lc === null) return 0;
     y -= lc.y0; return y < 0 ? ID.stone : y >= lc.h ? 0 : lc[y * A + ((z & 15) << 4 | x & 15)];
@@ -99,7 +103,7 @@ function makeWorld(meta, dim) {
     lx = 1e9; for (const [x, z] of seen.values()) retop(x, z); lx = 1e9;
   }
   function restore() { const L = []; for (const [k, e] of edits) { const cz = Math.round(k / 65536), cx = k - cz * 65536; for (const i of new Set([...e.keys()].map(i => i & 255))) L.push([cx * 16 + (i & 15), cz * 16 + (i >> 4)]); } for (const [k, v] of was) { HG[k] = v[0]; HF[k] = v[1]; S[k] = v[2]; } was.clear(); edits.clear(); cache.clear(); lx = 1e9; for (const [x, z] of L) { const w = k_(x, z), c = chunk(x >> 4, z >> 4); if (c) { T[w] = 0; retop(x, z); } } }
-  return { W, D, H, G: meta.G, XM, ZM, ...T_, HG, HF, fh, wallAt, S, hg0: k => was.has(k) ? was.get(k)[0] : HG[k], T, SDF, GHOST: ID.ghost, DISP, EID, slots, packs, packAt, pack, has, k: k_, put, drop, lampB, LMP, lk: (x, z) => ck(x >> 5, z >> 5), orig, chunk, get, set, apply, restore, edits, cache, setCap: n => cap = n };
+  return { W, D, H, G: meta.G, XM, ZM, ...T_, HG, HF, fh, wallAt, S, hg0: k => was.has(k) ? was.get(k)[0] : HG[k], T, SDF, GHOST: ID.ghost, DISP, DK, sloped, lean, deckH, deckTop, EID, slots, packs, packAt, pack, has, k: k_, put, drop, lampB, LMP, lk: (x, z) => ck(x >> 5, z >> 5), orig, chunk, get, set, apply, restore, edits, cache, setCap: n => cap = n };
 }
 
 function makeMesher(w, meta, LAY, SUN) {

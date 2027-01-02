@@ -59,7 +59,7 @@ class Maker:
     # ------------------------------------------------------------ one building
     def make(s, b):
         k, n, f, p, a = b['k'], b['n'] or '', b['f'], b['p'], b['a']
-        if k == 'depot' and a > 9000: return None      # the outline of a whole yard, not a roof
+        if k == 'depot' and a > 9000: return s.trainshed(b)
         for key, fn in s.SPEC.items():
             if key == n or key.endswith('*') and n.startswith(key[:-1]): return fn(s, b)
         m = getattr(s, 'k_' + k, None); r = m(b) if m else s.k_shed(b)
@@ -216,6 +216,41 @@ class Maker:
         for q in polys(p): s.canopy(q, 8 + base + 6, mid)
         for q in polys(mid): q.area > 300 and s.raised(q, base, y, '七堵車站')
         s.mark(b, '交通', '七堵車站，跨站式站房，站體架在股道與月台上方。', y + 3); return base
+    def level(s, q, base, r=14):
+        """the ground inside an outline brought to one height, with a slope around it"""
+        K = s.K; g = K['g']; x0, z0, x1, z1 = (int(t) for t in q.buffer(r + 2).bounds); sl = np.s_[max(0, z0):max(0, min(s.w, z1)), max(0, x0):max(0, min(s.w, x1))]
+        if g[sl].size == 0: return
+        m = K['ras']([q])[sl]; d = nd.distance_transform_edt(~m) if m.any() else shapely.distance(shapely.points(*np.meshgrid(np.arange(sl[1].start, sl[1].stop) + .5, np.arange(sl[0].start, sl[0].stop) + .5)), q); k = np.clip(1 - d / r, 0, 1); k = np.where(K['water'][sl], 0, k * k * (3 - 2 * k)); g[sl] += (base - g[sl]) * k
+    def trainshed(s, b):
+        """the workshop hall of a rail yard: one roof over all tracks, closed along the sides, open at the ends where the tracks run in"""
+        K = s.K; V, ID, LM = K['V'], K['ID'], s.LM; p = b['p']; q = p.intersection(box(-60, -60, s.w + 60, s.w + 60)); base = b.get('base')
+        if q.is_empty: return None
+        s.level(p, base, 30); r, u, v, L, D = s.frame(p); m, sub, x0, z0 = K['cellmask'](q); z, x = np.nonzero(m)
+        if len(z) < 40: return None
+        Z, X = z + z0, x + x0; y = 8 + int(round(base)) + 12; a, c = (X + .5 - r[0]) * u[0] + (Z + .5 - r[1]) * u[1], (X + .5 - r[0]) * v[0] + (Z + .5 - r[1]) * v[1]
+        full = m & ~nd.binary_erosion(K['ras']([p])[sub], iterations=1); rim = full[z, x]; n = K['nb'] = K['nb'] + 1; K['BID'][Z, X] = n
+        V[Z, X, y] = np.where((a < 3) | (a > L - 3) | rim, ID['roof_white'], ID['roof_pv'])
+        # which side of the outline a rim cell lies on: along the tracks it is a wall, across them a portal
+        E = np.array(p.exterior.coords); A, B_ = E[:-1], E[1:]; t = B_ - A; l = np.maximum(np.hypot(*t.T), 1e-6); al = np.abs((t @ u) / l) > .7; P = np.c_[X[rim] + .5, Z[rim] + .5]; w_ = np.clip(((P[:, None] - A) * t).sum(-1) / l ** 2, 0, 1); j = np.hypot(*np.moveaxis(P[:, None] - A - w_[..., None] * t, -1, 0)).argmin(1); side = al[j]
+        for zi, xi, sd in zip(Z[rim].tolist(), X[rim].tolist(), side.tolist()):
+            g0 = 8 + int(round(float(K['g'][zi, xi])))
+            if sd and not K['rail_'][zi, xi] and not K['road'][zi, xi]: V[zi, xi, g0:y] = ID['steel_white']; V[zi, xi, y - 5:y - 3] = ID['win_teal']; V[zi, xi, g0:g0 + 1] = ID['granite']
+            else: V[zi, xi, y - 4:y] = ID['steel_blue']
+        S_ = K['S']; fl = ~K['rail_'][Z, X] & ~K['road'][Z, X]; S_[Z[fl], X[fl]] = ID['concrete']; K['NOTREE'][sub] |= m; K['FINE'].append((q, m, x0, z0)); free = ~(K['rail_'] | K['road'])
+        # ridges and the edge of the roof as straight beams
+        top = y + 1; cut = []
+        for c_ in np.arange(7, D + 7, 14): cut += [(t_, 2.0, .9) for t_ in lines(LineString([r + v * c_, r + u * L + v * c_]).intersection(q.buffer(-1)))]
+        cut += [(LineString([a_, b_]), 1.5, .7) for a_, b_ in zip(E[:-1], E[1:])]
+        for t_, w_, h_ in cut:
+            n_ = max(1, math.ceil(t_.length / 60))
+            for k_ in range(n_):
+                P0, P1 = (np.array(t_.interpolate(f_, normalized=True).coords[0]) for f_ in (k_ / n_, (k_ + 1) / n_)); m_ = (P0 + P1) / 2; d_ = P1 - P0; l_ = float(np.hypot(*d_))
+                if l_ > .5 and 0 <= m_[0] < s.w and 0 <= m_[1] < s.w: LM['props'].append(('bar', float(m_[0]), top, float(m_[1]), math.atan2(d_[1], d_[0]), round(l_ + .4, 1), w_, h_))
+        for i in np.arange(8, L - 4, 14):
+            for j_ in np.arange(7, D - 3, 7):
+                t_ = r + u * i + v * j_; xi, zi = int(t_[0]), int(t_[1])
+                if 1 < xi < s.w - 2 and 1 < zi < s.w - 2 and K['BID'][zi, xi] == n and free[zi, xi]: V[zi, xi, 8 + int(round(base)):y] = ID['steel_dark']
+        s.mark(b, '交通', '七堵車輛基地的檢修廠房，屋頂鋪滿太陽能板，股道直接通進廠內。外形依空拍照片，廠內設備為示意。', y + 3); return base
     def canopy(s, q, y, hole=None):
         K = s.K; V, ID = K['V'], K['ID']; m, sub, x0, z0 = K['cellmask'](q.difference(hole) if hole is not None and not hole.is_empty else q); m &= K['BID'][sub] == 0; z, x = np.nonzero(m); V[z + z0, x + x0, y] = ID['roof_white']; K['NOTREE'][sub] |= m; K['FINE'].append((q, m, x0, z0)); r, u, v, L, D = s.frame(q); free = ~(K['rail_'] | K['road'])
         for a in np.arange(6, L - 3, 12):
@@ -308,6 +343,7 @@ class Maker:
                 for t in long:      # shelters follow the middle line of curved platforms
                     cr = LineString([o + u * t - v * 30, o + u * t + v * (D + 30)]).intersection(p); cr = max(lines(cr), key=lambda q: q.length, default=None)
                     if cr is not None and cr.length > 2.6: q = cr.interpolate(.5, normalized=True); s.prop('platroof', q.x, q.y, an, 8 + lv, round(min(cr.length, 9) - .6, 1))
+        import sites; sites.run(s)
         s.K['rail'] = K['rail_']
     def ring(s, q, d, c):
         for h in [q.exterior, *q.interiors] if q.geom_type == 'Polygon' and not q.is_empty else []:

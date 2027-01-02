@@ -24,13 +24,12 @@ for (i, j), v in IX.items():
     f = v['far']; bx, bz = i * R.B, j * R.B; i0, j0 = (bx - X0) // C, (bz - Z0) // C; a = np.pad(f['g'].astype('f4'), ((0, 1), (0, 1)), 'edge'); q = np.s_[j0:j0 + 64, i0:i0 + 64]; gy = a[:128:2, :128:2] + 1; c = f['c']; roof = f['t'] - np.repeat(np.repeat(f['g'], 2, 0), 2, 1) > 2
     L = gy > 2.5; H[q] = np.where(L, gy, 0); land[q] = L; cc = np.where(roof, ID['concrete'], c).reshape(64, 4, 64, 4).swapaxes(1, 2).reshape(64, 64, 16); K[q] = np.sort(cc, -1)[:, :, 8]; roofs[i, j] = f['t']
 # the harbour basin as it was exported
-s, _, _ = pack.read_harbour(WEB) if os.path.exists(f'{WEB}/world.json') else (None, 0, 0); hT = s['HG'].astype('i4').copy(); rx, rz, ry, rn, rid = s['runs']; ok = ~np.isin(rid, [ID[k] for k in ('indoor', 'rail', 'lamp', 'post', 'ghost', 'water')]); np.maximum.at(hT, (rz[ok], rx[ok]), (ry + rn - 1)[ok]); i0, j0 = (0 - X0) // C, (0 - Z0) // C; q = np.s_[j0:j0 + 216, i0:i0 + 136]; hg = nd.uniform_filter(s['HG'].astype('f4'), 9)[::C, ::C]; H[q] = np.where(s['HG'][::C, ::C] > 2, hg + 1, 0); land[q] = s['HG'][::C, ::C] > 2; K[q] = s['S'][::C, ::C]
+s, _, _ = pack.read_harbour(os.environ.get('HARBOUR', f'{R.GEN}/harbour')); hT = s['HG'].astype('i4').copy(); rx, rz, ry, rn, rid = s['runs']; ok = ~np.isin(rid, [ID[k] for k in ('indoor', 'rail', 'lamp', 'post', 'ghost', 'water')]); np.maximum.at(hT, (rz[ok], rx[ok]), (ry + rn - 1)[ok]); i0, j0 = (0 - X0) // C, (0 - Z0) // C; q = np.s_[j0:j0 + 216, i0:i0 + 136]; hg = nd.uniform_filter(s['HG'].astype('f4'), 9)[::C, ::C]; H[q] = np.where(s['HG'][::C, ::C] > 2, hg + 1, 0); land[q] = s['HG'][::C, ::C] > 2; K[q] = s['S'][::C, ::C]
 H = np.where(land, np.maximum(H, 5.8), 0); print('top', H.max(), 'land', round(land.mean(), 3))
 # ---------------------------------------------------------------- houses: lots of one row and one height become one outline
 BL = pickle.load(open(f'{CD}/arr/build.pkl', 'rb')); PH = []; done = []
 for b in BL:
     x, z = b['p'].representative_point().coords[0]; k = (int(x // R.B), int(z // R.B)); t = roofs.get(k)
-    if b['k'] == 'depot' and b['a'] > 9000: continue
     if 0 <= x < 2176 and 0 <= z < 3456: x0, z0, x1, z1 = b['p'].bounds; y = hT[int(z), int(x)] + 1
     elif t is None: continue
     else: y = int(t[int((z - k[1] * R.B) // 4), int((x - k[0] * R.B) // 4)]) + 1

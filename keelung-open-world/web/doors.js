@@ -4,10 +4,11 @@ const DOOR = (() => {
   const spread = (r, f) => { const R = H_(r.u, r.v); for (let b = Math.floor(r.z - R) >> 4; b <= Math.floor(r.z + R) >> 4; b++) for (let a = Math.floor(r.x - R) >> 4; a <= Math.floor(r.x + R) >> 4; a++) f(b * 65536 + a); };
   function init() { w = APP.world; meta = APP.meta; CITY.put(put); CITY.drop(drop); }
   // doors, rooms and lifts come and go with their pack
+  const nix = new Map(), nid = (p, i) => { if (!p.rt) return i; const n = p.rt[i]; if (!nix.size) meta.rt.forEach((t, k) => nix.has(t) || nix.set(t, k)); let k = nix.get(n); if (k === undefined) { k = meta.rt.push(n) - 1; nix.set(n, k); } return k; }; // packs outside the harbour carry their own names
   function put(p) {
     for (const [x, z, y, a, k, h] of p.door) { const o = { x, z, y, a: a / 256 * 6.28318, k, h: h / 10, o: 0, w: 0, hold: 0, m: null, pk: p }; D.push(o); add(grid, cell(x, z), o); }
-    for (const [b, n, num, x, z, u, v, a, y, h, f] of p.room) { const o = { b, n, num, x, z, u, v, a: a / 256 * 6.28318, y, h, f, pk: p }; rooms.push(o); spread(o, k => add(rg, k, o)); }
-    const L = (p.lifts || []).map(([b, x, z, a, y, h, n]) => ({ b, x, z, a, y, h, n: Math.abs(n), climb: n < 0, pk: p }));
+    for (const [b, n, num, x, z, u, v, a, y, h, f] of p.room) { const o = { b: nid(p, b), n: nid(p, n), num, x, z, u, v, a: a / 256 * 6.28318, y, h, f, pk: p }; rooms.push(o); spread(o, k => add(rg, k, o)); }
+    const L = (p.lifts || []).map(([b, x, z, a, y, h, n]) => ({ b: nid(p, b), x, z, a, y, h, n: Math.abs(n), climb: n < 0, pk: p }));
     // a few lift points landed in a wall: move them to the nearest spot that is open on every floor
     const free = (x, y, z) => { const c = q => { const i = w.get(FL(x), q, FL(z)); if (i === undefined || SIM.solid(x, q + .5, z)) return false; for (const [i, j] of [[.27, .27], [.27, -.27], [-.27, .27], [-.27, -.27]]) if (SIM.solid(x + i, q + .5, z + j)) return false; return true; }; return c(y) && c(y + 1) && SIM.solid(x, y - .5, z); };
     for (const l of L) { if (l.climb) continue; const all = (x, z) => { for (let k = 0; k < l.n; k++) if (!free(x, l.y + k * l.h, z)) return false; return true; }; if (all(l.x, l.z)) continue; let b = null, bd = 99; for (let j = -5; j < 6; j++) for (let q = -5; q < 6; q++) { const x = FL(l.x) + q + .5, z = FL(l.z) + j + .5, d = H_(q, j); if (d < bd && all(x, z)) { bd = d; b = [x, z]; } } if (b) [l.x, l.z] = b; else l.n = 0; }

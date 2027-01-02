@@ -7,7 +7,7 @@ import pack
 P = pack.P; WEB = C6.WEB; W, D = 2176, 3456
 SEAM = [(4, j) for j in range(7)] + [(i, 6) for i in range(4)]
 def harbour():
-    s, m, m2 = pack.read_harbour(os.environ.get('HARBOUR', WEB)); assert R.NAMES[:len(m['names'])] == m['names'] and R.FURN[:len(m2['furn'])] == m2['furn']
+    s, m, m2 = pack.read_harbour(os.environ.get('HARBOUR', f'{R.GEN}/harbour')); assert R.NAMES[:len(m['names'])] == m['names'] and R.FURN[:len(m2['furn'])] == m2['furn']
     s['mud'] = m['names'].index('mud'); pack.plaza(s, m['names']); return pack.pad(s, 2560, 3584), m2
 def join(h, rt, o, a, b):
     """pack (a, b) of both sources as one source with its corner at the pack's own"""
